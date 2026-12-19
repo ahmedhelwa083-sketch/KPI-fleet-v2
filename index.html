@@ -4288,13 +4288,7 @@
     }
 
   
-      #executiveDashboardBody div:has(> button[onclick^="setExecBellScope"]) {
-        display: flex !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        gap: 6px !important;
-        flex-shrink: 0 !important;
-      }
+
       #executiveDashboardBody div:has(> #execBellMonthInput) {
         display: flex !important;
         flex-wrap: nowrap !important;
@@ -4406,7 +4400,332 @@
           height: 68px !important;
         }
       }
+
+      /* === V12 Fix: Bell Curve Scope Bar (1 Row Desktop | Clean 2x2 Grid Mobile — Zero Overflow!) === */
+      #execBellMonthInput {
+        width: 146px !important;
+        min-width: 132px !important;
+        font-size: 0.80rem !important;
+      }
+      @media (min-width: 721px) {
+        #executiveDashboardBody .exec-bell-scope-bar {
+          display: flex !important;
+          flex-wrap: nowrap !important;
+          align-items: center !important;
+          gap: 6px !important;
+          width: auto !important;
+        }
+      }
+      @media (max-width: 720px) {
+        #executiveDashboardBody .exec-bell-scope-bar {
+          display: grid !important;
+          grid-template-columns: 1fr 1fr !important;
+          gap: 6px !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          overflow: visible !important;
+        }
+        #executiveDashboardBody .exec-bell-scope-bar > span {
+          width: 100% !important;
+          margin-left: 0 !important;
+          box-sizing: border-box !important;
+          justify-content: space-between !important;
+        }
+        #executiveDashboardBody .exec-bell-scope-bar #execBellMonthInput {
+          width: auto !important;
+          min-width: 0 !important;
+          flex: 1 1 auto !important;
+          font-size: 0.78rem !important;
+        }
+        #executiveDashboardBody .exec-bell-scope-bar > button[onclick^="setExecBellScope"] {
+          width: 100% !important;
+          min-width: 0 !important;
+          white-space: nowrap !important;
+          font-size: 0.76rem !important;
+          padding: 6px 6px !important;
+          text-align: center !important;
+          box-sizing: border-box !important;
+        }
+      }
 </style>
+
+  <style id="elabdPolishV13">
+    /* === v13: Header Alignment & Pure White + Solid Matte Gold === */
+    .topbar {
+      padding-top: 6px !important;
+    }
+    .topbar-head {
+      align-items: start !important;
+      padding-top: 2px !important;
+    }
+    .topbar-dept {
+      align-self: start !important;
+      padding-top: 0 !important;
+      margin-top: 0 !important;
+    }
+    .topbar-dept .dept-company,
+    .topbar-dept .dept-main,
+    .topbar-brand-title,
+    .topbar-title h1,
+    .topbar-title h1 * {
+      background: none !important;
+      background-image: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      -webkit-text-fill-color: #ffffff !important;
+      color: #ffffff !important;
+      line-height: 1.38 !important;
+      padding-bottom: 2px !important;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35) !important;
+    }
+    .topbar-dept .dept-sub,
+    .topbar-dept span:not(.dept-company):not(.dept-main),
+    .topbar-title .sub,
+    .topbar-title small,
+    .topbar-title p {
+      background: none !important;
+      background-image: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      -webkit-text-fill-color: #e5c97a !important;
+      color: #e5c97a !important;
+      line-height: 1.38 !important;
+      padding-bottom: 2px !important;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35) !important;
+    }
+
+    /* === v13: Sleek Auto-Hiding Save Lamp (Green/Amber/Red Dot) === */
+    #hdrSaveLamp {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 0 !important;
+      padding: 4px !important;
+      border-radius: 999px !important;
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      font-size: 0.72rem !important;
+      font-weight: 800 !important;
+      color: #111827 !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      cursor: pointer !important;
+      transition: all 0.22s ease !important;
+      vertical-align: middle !important;
+    }
+    #hdrSaveLamp #hdrSaveDot {
+      width: 10px !important;
+      height: 10px !important;
+      border-radius: 50% !important;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+      display: inline-block !important;
+      flex-shrink: 0 !important;
+    }
+    #hdrSaveLamp #hdrSaveTxt {
+      display: inline-block !important;
+      max-width: 0 !important;
+      opacity: 0 !important;
+      overflow: hidden !important;
+      margin-right: 0 !important;
+      transition: max-width 0.25s ease, opacity 0.2s ease, margin 0.2s ease !important;
+    }
+    #hdrSaveLamp.is-expanded {
+      gap: 5px !important;
+      padding: 3px 9px !important;
+      background: #ffffff !important;
+      border-color: #d8bbb5 !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12) !important;
+    }
+    #hdrSaveLamp.is-expanded #hdrSaveTxt {
+      max-width: 82px !important;
+      opacity: 1 !important;
+      margin-right: 2px !important;
+    }
+
+    /* === v13: Bell Curve Scope Bar (3 Clean Controls) === */
+    @media (min-width: 721px) {
+      .exec-bell-scope-bar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 6px !important;
+      }
+    }
+    @media (max-width: 720px) {
+      .exec-bell-scope-bar {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+      .exec-bell-scope-bar > span:first-child {
+        grid-column: 1 / -1 !important;
+        justify-content: space-between !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .exec-bell-scope-bar > span:first-child input[type="month"] {
+        flex: 1 !important;
+        width: auto !important;
+      }
+      .exec-bell-scope-bar > button {
+        width: 100% !important;
+        text-align: center !important;
+        padding: 6px 8px !important;
+      }
+    }
+
+    /* === v13: Driver Card Top Action Bar (2x2 Mobile / 1 Row Desktop) === */
+    .driver-card-actionbar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+      width: 100%;
+    }
+    @media (min-width: 721px) {
+      .driver-card-actionbar {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    .driver-card-actionbar .dca-btn {
+      width: 100% !important;
+      justify-content: center !important;
+      text-align: center !important;
+      padding: 8px 10px !important;
+      font-size: 0.80rem !important;
+      font-weight: 800 !important;
+      white-space: nowrap !important;
+    }
+    .driver-card-actionbar .dca-excel-neutral {
+      background: #fdf2f2 !important;
+      border: 1.5px solid #c48f93 !important;
+      color: #111827 !important;
+    }
+    .driver-card-actionbar .dca-excel-neutral:hover {
+      background: #fae5e5 !important;
+      border-color: #923438 !important;
+    }
+
+    /* === v13: Driver List Card Footer Single Row === */
+    .d-card .d-foot {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+    }
+
+    /* === v13: Driver Monthly Log Day Status Colors (Crisp Black Text) === */
+    .month-day-cell {
+      background: #ffffff !important;
+      border: 1.5px solid #cbd5e1 !important;
+      color: #111827 !important;
+    }
+    .month-day-cell.has-data {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+    .month-day-cell.is-absent {
+      background: #fee2e2 !important;
+      border-color: #dc2626 !important;
+      border-width: 2px !important;
+    }
+    .month-day-cell.is-annual {
+      background: #fef3c7 !important;
+      border-color: #d97706 !important;
+      border-width: 2px !important;
+    }
+    .month-day-cell.is-rest {
+      background: #e0f2fe !important;
+      border-color: #0284c7 !important;
+      border-width: 2px !important;
+    }
+    .month-day-cell.is-sick {
+      background: #f3e8ff !important;
+      border-color: #9333ea !important;
+      border-width: 2px !important;
+    }
+    .month-day-cell.is-status {
+      background: #f1f5f9 !important;
+      border-color: #64748b !important;
+      border-width: 2px !important;
+    }
+    .month-day-cell .month-day-no,
+    .month-day-cell .month-day-state,
+    .month-day-cell .month-day-action {
+      color: #111827 !important;
+    }
+
+    /* === v13: Readiness Head Date + Details Clean Stack === */
+    .readiness-head {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      gap: 6px !important;
+      text-align: center !important;
+    }
+    .readiness-head > div:first-child {
+      justify-content: center !important;
+    }
+    .readiness-head > button,
+    .readiness-head .readiness-toggle-btn {
+      min-width: 140px !important;
+      justify-content: center !important;
+    }
+
+    /* === v13: Normal Intro Tab (Remove Yellow Highlight) === */
+    #mainTabBtn_intro {
+      background: #ffffff !important;
+      border: 1.5px solid #e5ccc6 !important;
+      color: #111827 !important;
+      font-weight: 800 !important;
+    }
+    #mainTabBtn_intro:hover {
+      background: #fef8f7 !important;
+      border-color: #923438 !important;
+      color: #923438 !important;
+    }
+  
+    /* === v13.1 Exact Header Classes: Pure White Titles + Solid Matte Gold Subtitles === */
+    .topbar .topbar-org {
+      align-self: start !important;
+      margin-top: 0 !important;
+      padding-top: 0 !important;
+    }
+    .topbar .topbar-org-name,
+    .topbar .topbar-app-ar {
+      background: none !important;
+      background-image: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      -webkit-text-fill-color: #ffffff !important;
+      color: #ffffff !important;
+      line-height: 1.35 !important;
+      padding-bottom: 1px !important;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35) !important;
+    }
+    .topbar .topbar-org-dept,
+    .topbar .topbar-app-en {
+      background: none !important;
+      background-image: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      -webkit-text-fill-color: #e5c97a !important;
+      color: #e5c97a !important;
+      line-height: 1.38 !important;
+      padding-bottom: 2px !important;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35) !important;
+    }
+    #mainTabBtn_intro .ms-ico,
+    #mainTabBtn_intro svg {
+      background: #fef8f7 !important;
+      color: #923438 !important;
+      stroke: #923438 !important;
+    }
+  </style>
 </head>
 <body>
 
@@ -4462,7 +4781,7 @@
     <div class="no-print home-search-dock" style="margin-bottom:10px;">
       <span class="save-btn-group" style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0; white-space:nowrap;">
         <button type="button" id="directSaveBtn" class="btn dock-btn-save" onclick="saveAndAutoClean()" title="حفظ فوري ثم تنظيف الذاكرة المؤقتة تلقائياً بعد التأكد من نجاح الحفظ" style="white-space:nowrap; flex-shrink:0;">حفظ البيانات</button>
-        <span id="hdrSaveLamp" title="وقت آخر حفظ فعلي" style="display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:999px; background:#1f2937; font-size:0.74rem; font-weight:700; color:#f9fafb; white-space:nowrap; flex-shrink:0; cursor:default;"><span id="hdrSaveDot" style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block; flex-shrink:0;"></span><span id="hdrSaveTxt" dir="ltr" style="unicode-bidi:isolate;">--:--</span></span>
+        <span id="hdrSaveLamp" role="button" tabindex="0" onclick="window.__flashSaveLamp && window.__flashSaveLamp(4000)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.__flashSaveLamp&&window.__flashSaveLamp(4000);}" title="اضغط لعرض وقت آخر حفظ" aria-label="حالة الحفظ" class="save-lamp-dot-only"><span id="hdrSaveDot"></span><span id="hdrSaveTxt" dir="ltr" style="unicode-bidi:isolate;">--:--</span></span>
       </span>
       <button type="button" id="saveAndExitBtn" class="btn btn-soft dock-btn-clean" onclick="saveAndExitApp()" style="border:1.5px solid #923438;color:#6f1926;font-weight:800;" title="التأكد من حفظ جميع البيانات قبل الخروج">
         ↩ حفظ وخروج
@@ -4512,7 +4831,7 @@
           <span class="nav-ico-box"><svg class="ms-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
           <span>الإعدادات والنسخ</span>
         </button>
-        <button type="button" id="mainTabBtn_intro" class="main-nav-btn btn-gold-intro" onclick="openPresentationModal()">
+        <button type="button" id="mainTabBtn_intro" class="main-nav-btn" onclick="openPresentationModal()">
           <span class="nav-ico-box" style="background:#fef08a; color:#854d0e;"><svg class="ms-ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg></span>
           <span>مقدمة وشرح المنظومة</span>
         </button>
@@ -4626,7 +4945,7 @@
       <div class="readiness-head">
         <div style="font-size:0.83rem; font-weight:900; color:#6e2328; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="readiness-title-ico"><svg class="ms-ico" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></span>
-          <span>تمام التشغيل اليومي</span>
+          <span>تمام اليوم</span>
           <span class="rd-date-pill" style="display:inline-flex; align-items:center; gap:4px; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:8px; padding:2px 6px;">
             <span id="readinessDateLbl" onclick="const inp=document.getElementById('readinessDateInput'); if(inp){ try{ inp.showPicker(); }catch(_){ inp.classList.remove('hidden'); inp.focus(); inp.click(); } }" title="اضغط لاختيار أي تاريخ" style="color:#111827; padding:1px 4px; font-size:0.84rem; font-weight:800; letter-spacing:0.3px; cursor:pointer; white-space:nowrap;"></span>
             <span class="date-stepper-col" title="تغيير اليوم">
@@ -8808,13 +9127,11 @@
 
     <!-- بطاقة السائق الكاملة -->
     <div id="driverCardBox" class="hidden print-all">
-      <div class="row-flex no-print" style="justify-content:space-between; margin-bottom:10px;">
-        <button type="button" class="btn btn-soft" onclick="backToList()">→ العودة لقائمة السائقين</button>
-        <div class="row-flex">
-          <button type="button" class="btn btn-excel" onclick="exportDriverExcel(activeCode)">📊 Excel للسائق</button>
-          <button type="button" class="btn btn-soft" onclick="openDriverBehavioralModal(activeCode)">📋 السجل السلوكي</button>
-          <button type="button" class="btn btn-soft" onclick="editActiveDriverModal()">✏️ تعديل بيانات السائق</button>
-        </div>
+      <div class="driver-card-actionbar no-print">
+        <button type="button" class="btn btn-soft dca-btn" onclick="backToList()">→ رجوع للقائمة</button>
+        <button type="button" class="btn dca-btn dca-excel-neutral" onclick="exportDriverExcel(activeCode)">📊 Excel للسائق</button>
+        <button type="button" class="btn btn-soft dca-btn" onclick="openDriverBehavioralModal(activeCode)">📋 السجل السلوكي</button>
+        <button type="button" class="btn btn-soft dca-btn" onclick="editActiveDriverModal()">✏️ تعديل البيانات</button>
       </div>
 
       <!-- بيانات السائق ومحدد التاريخ -->
@@ -9020,7 +9337,13 @@
           </div>
           <div class="row-flex" style="gap:6px;">
             <label for="monthEditorPicker" style="font-size:0.74rem; font-weight:800;">الشهر</label>
-            <input type="month" id="monthEditorPicker" class="input" style="width:auto; padding:5px 8px;" onchange="onMonthEditorChange(this.value)">
+            <span style="display:inline-flex; align-items:center; gap:3px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:1px 4px;">
+              <input type="month" id="monthEditorPicker" class="input" style="width:auto; border:none; background:transparent; padding:4px 4px; color:#111827;" onchange="onMonthEditorChange(this.value)">
+              <span class="date-stepper-col" title="تغيير الشهر">
+                <button type="button" class="date-step-btn" onclick="window.__stepMonthEditor && window.__stepMonthEditor(1)" aria-label="الشهر التالي" style="padding:0 3px;font-size:0.62rem;line-height:1;">▲</button>
+                <button type="button" class="date-step-btn" onclick="window.__stepMonthEditor && window.__stepMonthEditor(-1)" aria-label="الشهر السابق" style="padding:0 3px;font-size:0.62rem;line-height:1;">▼</button>
+              </span>
+            </span>
             <button type="button" class="btn btn-primary" style="padding:6px 10px; font-size:0.72rem;" onclick="addTodayToMonthEditor()">＋ تسجيل اليوم المحدد</button>
           </div>
         </div>
@@ -9445,10 +9768,7 @@
       </div>
       <div id="batchOtTableWrap" style="max-height:54vh; overflow-y:auto;"></div>
       <div class="row-flex" style="justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px solid #e7d1cd;">
-        <button type="button" class="btn btn-soft" style="padding:5px 11px; font-size:0.78rem; font-weight:800;" onclick="batchOtMobileNav('up')">▲ فوق</button>
-        <button type="button" class="btn btn-soft" style="padding:5px 11px; font-size:0.78rem; font-weight:800;" onclick="batchOtMobileNav('down')">▼ تحت</button>
-        <button type="button" class="btn btn-soft" style="padding:5px 11px; font-size:0.78rem; font-weight:800;" onclick="batchOtMobileNav('right')">▶ دخول</button>
-        <button type="button" class="btn btn-soft" style="padding:5px 11px; font-size:0.78rem; font-weight:800;" onclick="batchOtMobileNav('left')">◀ انصراف</button>
+
         <button type="button" class="btn btn-amber" style="padding:5px 12px; font-size:0.78rem; font-weight:900;" onclick="saveBatchOtEntries()">💾 حفظ</button>
       </div>
     </div>
@@ -9825,7 +10145,7 @@
   <div id="presentationModal" class="modal-bg hidden" style="z-index:1260;" onclick="if(event.target===this) closePresentationModal()">
     <div class="modal-box" style="max-width:860px; max-height:90vh; overflow-y:auto;">
       <div class="row-flex no-print" style="justify-content:space-between; margin-bottom:10px; border-bottom:2px solid #e09890; padding-bottom:8px;">
-        <h3 style="margin:0; font-size:1.05rem; font-weight:900; color:#923438;">📖 مقدمة وشرح منظومة El-Abd FleetPro</h3>
+        <h3 style="margin:0; font-size:1.05rem; font-weight:900; color:#923438;">📖 مقدمة وشرح مركز تحكم الأسطول</h3>
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closePresentationModal()">✕</button>
       </div>
 
@@ -9833,7 +10153,7 @@
         <!-- الغلاف التنفيذي -->
         <div class="pres-hero">
           <div style="font-size:0.74rem; font-weight:800; color:#fef8f7; opacity:0.9;">شركة العبد للأغذية • إدارة التوزيع</div>
-          <h2 style="margin:4px 0 6px; font-size:1.15rem; font-weight:900; color:#ffffff;">منظومة El-Abd FleetPro لقياس الأداء التشغيلي وحوكمة الأسطول</h2>
+          <h2 style="margin:4px 0 6px; font-size:1.15rem; font-weight:900; color:#ffffff;">مركز تحكم الأسطول (Fleet Control Center) — شركة العبد للأغذية</h2>
           <p style="margin:0; font-size:0.83rem; color:#fef8f7; line-height:1.65;">
             منصة تحليلية موحدة تحوّل بيانات التشغيل اليومي للأسطول إلى مؤشرات قياس كمية ومعدلات مقارنة بسياسة الشركة، لدعم القرار التنفيذي وضبط التكلفة وتقليل الفاقد التشغيلي.
           </p>
@@ -9854,7 +10174,7 @@
             <div class="pres-kpi-lbl">رقابة دورة الإضافي ومؤشر فجوة التعيين (÷ 26)</div>
           </div>
           <div class="pres-kpi-card">
-            <div class="pres-kpi-val">12 كم/س</div>
+            <div class="pres-kpi-val">معدل كم/س</div>
             <div class="pres-kpi-lbl">قياس إنتاجية المسافة ومعدل استهلاك ساعات التشغيل</div>
           </div>
         </div>
@@ -10521,7 +10841,11 @@ function doPost(e) {
       const dotEl = document.getElementById("hdrSaveDot");
       const txtEl = document.getElementById("hdrSaveTxt");
       if (dotEl && txtEl) {
-        if (saveOk) {
+        if (saveOk === "pending") {
+          dotEl.style.background = "#f59e0b";
+          dotEl.style.boxShadow = "0 0 8px #f59e0b";
+        }
+        if (saveOk && saveOk !== "pending") {
           dotEl.style.background = "#22c55e";
           dotEl.style.boxShadow = "0 0 8px #22c55e";
           let rawT = customTimeStr || "";
@@ -12053,17 +12377,16 @@ function doPost(e) {
         return `
           <div class="d-card ${escAttr(licAlert.cardClass)}" onclick="openDriver('${escAttr(d.code)}')">
             <div>
-              <div class="row-flex" style="justify-content:space-between; gap:5px;">
-                <div class="row-flex" style="gap:5px;">
-                  <span class="code-tag">كود ${escHtml(d.code)}</span>
-                  ${getLicenseBadgeHtml(d.licenseDegree)}
-                </div>
-                <span class="${escAttr(licAlert.badgeClass)}">${escHtml(licAlert.status === "expired" || licAlert.status === "expiring_soon" ? "🪪 " + licAlert.badgeText : licAlert.badgeText)}</span>
+              <div class="row-flex" style="gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="code-tag">كود ${escHtml(d.code)}</span>
+                ${photoSrc ? `<img src="${escAttr(photoSrc)}" alt="${escAttr(d.name)}" class="d-card-photo" onclick="event.stopPropagation();" />` : ""}
+                <div class="d-name" style="margin-top:0; color:#111827 !important;">${escHtml(d.name)}</div>
               </div>
 
-              <div class="row-flex" style="gap:9px; align-items:center; margin-top:8px;">
-                ${photoSrc ? `<img src="${escAttr(photoSrc)}" alt="${escAttr(d.name)}" class="d-card-photo" onclick="event.stopPropagation();" />` : ""}
-                <div class="d-name" style="margin-top:0;">${escHtml(d.name)}${shiftTagHtml(d.code)}</div>
+              <div class="row-flex" style="gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+                ${getLicenseBadgeHtml(d.licenseDegree)}
+                <span class="${escAttr(licAlert.badgeClass)}">${escHtml(licAlert.status === "expired" || licAlert.status === "expiring_soon" ? "🪪 " + licAlert.badgeText : licAlert.badgeText)}</span>
+                ${shiftTagHtml(d.code)}
               </div>
 
               <div class="d-meta-list">
@@ -12956,7 +13279,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const iso = `${monthStr}-${String(i + 1).padStart(2, "0")}`;
         const r = dayMap[iso] || blankDayLog();
         const has = dayHasData(dayMap[iso]);
-        const cls = r.absent ? " is-absent" : (r.dayStatus ? " is-status" : (has ? " has-data" : ""));
+        const _ds = String(r.dayStatus || "").toLowerCase();
+        const cls = r.absent ? " is-absent"
+          : ((_ds === "annual" || _ds === "half_annual" || _ds.includes("سنو")) ? " is-annual"
+          : ((_ds === "rest" || _ds.includes("راحة")) ? " is-rest"
+          : ((_ds === "sick" || _ds.includes("مرض")) ? " is-sick"
+          : (_ds ? " is-status"
+          : (has ? " has-data" : "")))));
         return `<button type="button" class="month-day-cell${cls}" onclick="openMonthEditorDay('${iso}')">
           <div class="month-day-no">يوم ${i + 1} <span style="font-size:.68rem; color:var(--muted);">(${iso})</span></div>
           <div class="month-day-state">${escHtml(monthDaySummary(r, drv.code, iso))}</div>
@@ -15484,33 +15813,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       try {
         const ok = saveStore(true);
         if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = true;
-        if (navigator.onLine !== false) {
-          const fsPush = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
-            ? Promise.resolve(window.ElAbdFirestore.push(false))
-            : Promise.resolve(false);
-          fsPush.then(okFs => {
-            if (okFs) {
-              if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
-              // Mirror silently to legacy RTDB without alarming user if RTDB fails
-              if (typeof cloudPushNow === "function") {
-                try { cloudPushNow(false, true); } catch (_) {}
-              }
-            } else if (typeof cloudPushNow === "function") {
-              Promise.resolve(cloudPushNow(false, true)).then(okRt => {
-                if (okRt && typeof _hasLocalUnpushedEdits !== "undefined") {
-                  _hasLocalUnpushedEdits = false;
-                }
-              }).catch(() => {});
-            }
-          }).catch(() => {});
-        }
+        try { localStorage.setItem("elabd_cloud_dirty", "1"); } catch (_) {}
+
         const raw = localStorage.getItem(STORE_KEY);
         const saved = JSON.parse(raw || "null");
         if (!ok || !saved || !Array.isArray(saved.drivers) || saved.drivers.length !== state.drivers.length) {
           throw new Error("save_clean_failed");
         }
         let removedCount = 0;
-        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed"]);
+        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty"]);
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
           if (!k || keepKeys.has(k)) continue;
@@ -15521,8 +15832,64 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
         const logsCount = saved.logs ? Object.keys(saved.logs).length : 0;
         const sizeKb = Math.round(((raw || "").length * 2) / 1024);
-        updateHeaderBadges(saved.lastSavedAt, true);
-        toast(`✓ تم الحفظ والتنظيف التلقائي (${removedCount} عنصر قديم • ${sizeKb}KB • ${saved.drivers.length} سائق • ${logsCount} سجل)`);
+
+        if (navigator.onLine === false) {
+          updateHeaderBadges(saved.lastSavedAt, "pending");
+          if (window.__flashSaveLamp) window.__flashSaveLamp(4500);
+          toast(`✓ تم الحفظ على الجهاز فقط (${saved.drivers.length} سائق) — أوفلاين، سيُرفع للسحابة تلقائياً عند عودة النت`);
+          return;
+        }
+
+        // Show pending state until Firestore confirms upload
+        updateHeaderBadges(saved.lastSavedAt, "pending");
+        const pushAttempt = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
+          ? Promise.race([
+              Promise.resolve(window.ElAbdFirestore.push(false)).catch(() => false),
+              new Promise(res => setTimeout(() => res(false), 7000))
+            ])
+          : Promise.resolve(false);
+
+        pushAttempt.then(okFs => {
+          if (okFs) {
+            if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
+            try { localStorage.removeItem("elabd_cloud_dirty"); } catch (_) {}
+            updateHeaderBadges(saved.lastSavedAt, true);
+            if (window.__flashSaveLamp) window.__flashSaveLamp(4000);
+            toast(`✓ تم الحفظ على الجهاز والسحابة (${removedCount} قديم • ${sizeKb}KB • ${saved.drivers.length} سائق • ${logsCount} سجل)`);
+            if (typeof cloudPushNow === "function") {
+              try { cloudPushNow(false, true); } catch (_) {}
+            }
+          } else {
+            // Try RTDB fallback silently before flagging failure
+            const rtdbAttempt = (typeof cloudPushNow === "function")
+              ? Promise.race([
+                  Promise.resolve(cloudPushNow(false, true)).catch(() => false),
+                  new Promise(res => setTimeout(() => res(false), 5000))
+                ])
+              : Promise.resolve(false);
+            rtdbAttempt.then(okRt => {
+              if (okRt) {
+                if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
+                try { localStorage.removeItem("elabd_cloud_dirty"); } catch (_) {}
+                updateHeaderBadges(saved.lastSavedAt, true);
+                if (window.__flashSaveLamp) window.__flashSaveLamp(4000);
+                toast(`✓ تم الحفظ والمزامنة (${saved.drivers.length} سائق • ${logsCount} سجل)`);
+              } else {
+                updateHeaderBadges(saved.lastSavedAt, false);
+                if (window.__flashSaveLamp) window.__flashSaveLamp(5000);
+                toast("⚠️ اتحفظ على الجهاز فقط — تعذر الرفع للسحابة (سيُعاد الرفع تلقائياً عند توفر الاتصال)");
+              }
+            }).catch(() => {
+              updateHeaderBadges(saved.lastSavedAt, false);
+              if (window.__flashSaveLamp) window.__flashSaveLamp(5000);
+              toast("⚠️ اتحفظ على الجهاز فقط — تعذر الرفع للسحابة");
+            });
+          }
+        }).catch(() => {
+          updateHeaderBadges(saved.lastSavedAt, false);
+          if (window.__flashSaveLamp) window.__flashSaveLamp(5000);
+          toast("⚠️ اتحفظ على الجهاز فقط — تعذر الرفع للسحابة");
+        });
       } catch (_) {
         updateHeaderBadges("", false);
         toast("⚠️ تعذر التنظيف التلقائي — جاري تحميل نسخة احتياطية لحماية بياناتك...");
@@ -15835,15 +16202,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             </div>
             <div class="exec-bell-scope-bar">
               <span style="display:inline-flex; align-items:center; gap:3px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:1px 4px; margin-left:4px;">
-                <input type="month" id="execBellMonthInput" value="${escHtml(cur.monthStr || '')}" onchange="window.__setExecMonth && window.__setExecMonth(this.value)" style="border:none; background:transparent; color:#111827; font-size:0.74rem; font-weight:800; padding:2px 2px; width:102px; cursor:pointer;">
+                <input type="month" id="execBellMonthInput" value="${escHtml(cur.monthStr || '')}" onclick="if(typeof execBellScope!=='undefined' && execBellScope!=='month'){setExecBellScope('month');}" onchange="window.__setExecMonth && window.__setExecMonth(this.value)" style="border:none; background:transparent; color:#111827; font-size:0.74rem; font-weight:800; padding:2px 2px; width:102px; cursor:pointer;">
                 <span class="date-stepper-col" title="تغيير الشهر">
                   <button type="button" class="date-step-btn" onclick="window.__stepExecMonth && window.__stepExecMonth(1)" aria-label="الشهر التالي" style="padding:0 3px;font-size:0.62rem;line-height:1;">▲</button>
                   <button type="button" class="date-step-btn" onclick="window.__stepExecMonth && window.__stepExecMonth(-1)" aria-label="الشهر السابق" style="padding:0 3px;font-size:0.62rem;line-height:1;">▼</button>
                 </span>
               </span>
-              <button type="button" onclick="setExecBellScope('month')" style="padding:4px 8px; border-radius:8px; font-size:0.78rem; font-weight:800; white-space:nowrap; cursor:pointer; border:1px solid ${execBellScope==='month' ? '#832232' : '#d8bbb5'}; background:${execBellScope==='month' ? '#832232' : '#fff'}; color:${execBellScope==='month' ? '#fff' : '#6e2328'};">الشهر (${escHtml(cur.monthStr || '')})</button>
-              <button type="button" onclick="setExecBellScope('h1')" style="padding:4px 8px; border-radius:8px; font-size:0.78rem; font-weight:800; white-space:nowrap; cursor:pointer; border:1px solid ${execBellScope==='h1' ? '#832232' : '#d8bbb5'}; background:${execBellScope==='h1' ? '#832232' : '#fff'}; color:${execBellScope==='h1' ? '#fff' : '#6e2328'};">النصف الأول (1–6)</button>
-              <button type="button" onclick="setExecBellScope('h2')" style="padding:4px 8px; border-radius:8px; font-size:0.78rem; font-weight:800; white-space:nowrap; cursor:pointer; border:1px solid ${execBellScope==='h2' ? '#832232' : '#d8bbb5'}; background:${execBellScope==='h2' ? '#832232' : '#fff'}; color:${execBellScope==='h2' ? '#fff' : '#6e2328'};">النصف الثاني (7–12)</button>
+              <button type="button" onclick="setExecBellScope('h1')" style="padding:4px 8px; border-radius:8px; font-size:0.78rem; font-weight:800; white-space:nowrap; cursor:pointer; border:1px solid ${execBellScope==='h1' ? '#832232' : '#d8bbb5'}; background:${execBellScope==='h1' ? '#832232' : '#fff'}; color:${execBellScope==='h1' ? '#fff' : '#6e2328'};">النصف الأول</button>
+              <button type="button" onclick="setExecBellScope('h2')" style="padding:4px 8px; border-radius:8px; font-size:0.78rem; font-weight:800; white-space:nowrap; cursor:pointer; border:1px solid ${execBellScope==='h2' ? '#832232' : '#d8bbb5'}; background:${execBellScope==='h2' ? '#832232' : '#fff'}; color:${execBellScope==='h2' ? '#fff' : '#6e2328'};">النصف الثاني</button>
             </div>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:0.78rem; font-weight:800;">
               <span style="display:inline-flex; align-items:center; gap:5px; color:#8c4a46;">
@@ -22021,8 +22387,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const overCapPct = totalDrv ? Math.round((overCapCount / totalDrv) * 1000) / 10 : 0;
       const overallDevPct = plannedOt > 0 ? Math.round(((mean - plannedOt) / plannedOt) * 1000) / 10 : 0;
       const overallDevLabel = overallDevPct > 0
-        ? `▲ +${overallDevPct}% فوق السقف`
-        : (overallDevPct < 0 ? `▼ ${overallDevPct}% تحت السقف` : `● 0% مطابق للسقف`);
+        ? `متوسط الساعات ▲ +${overallDevPct}% عن السقف`
+        : (overallDevPct < 0 ? `متوسط الساعات ▼ ${overallDevPct}% عن السقف` : `متوسط الساعات ● 0% مطابق للسقف`);
       const overallDevCol = overallDevPct > 0 ? "#b91c1c" : "#166534";
 
       const W = 640, H = 262, padL = 50, padR = 26, padT = 48, padB = 42;
@@ -22158,7 +22524,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:14px; font-size:0.73rem; font-weight:800; color:#6f1926; margin:8px 0 10px;">
             <span><span style="display:inline-block; width:14px; height:3px; background:linear-gradient(90deg,#1d5675,#6f1926,#b91c1c); vertical-align:middle; margin-left:4px; border-radius:2px;"></span>منحنى التوزيع الفعلي</span>
             <span><span style="display:inline-block; width:14px; height:2px; border-top:2px dashed #d4a24c; vertical-align:middle; margin-left:4px;"></span>التوزيع الطبيعي</span>
-            <span><span style="display:inline-block; width:9px; height:9px; background:#b91c1c; border-radius:50%; vertical-align:middle; margin-left:4px;"></span>تجاوز السقف (+${plannedOt} س): ${overCapCount} سائق (${overCapPct}%)</span>
+            <span><span style="display:inline-block; width:9px; height:9px; background:#b91c1c; border-radius:50%; vertical-align:middle; margin-left:4px;"></span>السائقون فوق السقف (+${plannedOt} س): ${overCapCount} (${overCapPct}%)</span>
           </div>
           <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px; margin-top:4px; font-size:0.82rem; font-weight:900;">
             <span style="background:#f8f1f0; border:1px solid #e2cac5; color:#6f1926; padding:5px 12px; border-radius:999px;">الإجمالي: ${totalDrv} سائق (100%)</span>
@@ -23121,7 +23487,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.19-v11";
+      const APP_SCHEMA_VERSION = "2026.12.19-v13";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -24094,15 +24460,94 @@ if ('serviceWorker' in navigator) {
         };
       }
 
-      // Capture-phase popstate for folder-like Driver Card & SubTab step-back before fallback exits app
-      window.addEventListener("popstate", function(ev) {
-        const cardBox = document.getElementById("driverCardBox");
-        const isCardOpen = cardBox && !cardBox.classList.contains("hidden");
-        const hasOpenModal = Array.from(document.querySelectorAll(".modal-bg")).some(el =>
+      // v13: Save Lamp auto-expanding timer
+      let __saveLampTimer = null;
+      window.__flashSaveLamp = function(ms = 4000) {
+        const el = document.getElementById("hdrSaveLamp");
+        if (!el) return;
+        el.classList.add("is-expanded");
+        clearTimeout(__saveLampTimer);
+        __saveLampTimer = setTimeout(() => {
+          el.classList.remove("is-expanded");
+        }, Math.max(1500, Number(ms) || 4000));
+      };
+
+      // v13: Month Editor vertical ▲▼ stepper
+      window.__stepMonthEditor = function(delta) {
+        const inp = document.getElementById("monthEditorPicker");
+        const cur = (inp && inp.value) || (typeof activeDay === "string" ? activeDay.slice(0, 7) : "2026-12");
+        if (!/^\d{4}-\d{2}$/.test(cur)) return;
+        const [y, m] = cur.split("-").map(Number);
+        const dt = new Date(y, m - 1 + Number(delta || 0), 1);
+        const next = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+        if (inp) inp.value = next;
+        if (typeof onMonthEditorChange === "function") onMonthEditorChange(next);
+      };
+
+      // v13: Reliable Cloud Sync on Online Reconnect + PC Tab Focus / Return
+      let __lastAutoPullTs = 0;
+      const __runAutoSyncOnResume = (forcePush) => {
+        if (navigator.onLine === false) return;
+        const isDirty = (() => {
+          try { return localStorage.getItem("elabd_cloud_dirty") === "1" || (typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits); }
+          catch (_) { return false; }
+        })();
+        if (isDirty || forcePush) {
+          if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function") {
+            Promise.resolve(window.ElAbdFirestore.push(false)).then(ok => {
+              if (ok) {
+                if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
+                try { localStorage.removeItem("elabd_cloud_dirty"); } catch (_) {}
+                if (typeof updateHeaderBadges === "function") updateHeaderBadges("", true);
+              }
+            }).catch(() => {});
+          }
+          return;
+        }
+        const now = Date.now();
+        if (now - __lastAutoPullTs < 8000) return;
+        __lastAutoPullTs = now;
+        if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && window.firebase && firebase.firestore) {
+          window.ElAbdFirestore.pull(true).catch(() => {});
+        }
+      };
+      window.addEventListener("online", () => __runAutoSyncOnResume(false));
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) __runAutoSyncOnResume(false);
+      });
+      window.addEventListener("focus", () => __runAutoSyncOnResume(false));
+
+      // v13: Helper to close topmost visible modal cleanly
+      window.__closeTopModalDirect = function() {
+        const openModals = Array.from(document.querySelectorAll(".modal-bg")).filter(el =>
           el.id !== "appLockOverlay" && el.id !== "pinOverlay" && !el.classList.contains("hidden") &&
           window.getComputedStyle(el).display !== "none"
         );
-        if (hasOpenModal || !isCardOpen) return;
+        if (!openModals.length) return false;
+        const top = openModals[openModals.length - 1];
+        const id = top.id || "";
+        if (id === "executiveDashboardModal" && typeof closeExecutiveDashboard === "function") closeExecutiveDashboard();
+        else if (id === "opsAnalyticsModal" && typeof closeOpsAnalytics === "function") closeOpsAnalytics();
+        else if (id === "presentationModal" && typeof closePresentationModal === "function") closePresentationModal();
+        else if (id === "batchOtModal" && typeof closeBatchOtModal === "function") closeBatchOtModal();
+        else top.classList.add("hidden");
+        return true;
+      };
+
+      // Capture-phase popstate for folder-like Driver Card & Modal step-back on Mobile
+      window.addEventListener("popstate", function(ev) {
+        const openModals = Array.from(document.querySelectorAll(".modal-bg")).filter(el =>
+          el.id !== "appLockOverlay" && el.id !== "pinOverlay" && !el.classList.contains("hidden") &&
+          window.getComputedStyle(el).display !== "none"
+        );
+        if (openModals.length) {
+          window.__closeTopModalDirect();
+          ev.stopImmediatePropagation();
+          return;
+        }
+        const cardBox = document.getElementById("driverCardBox");
+        const isCardOpen = cardBox && !cardBox.classList.contains("hidden");
+        if (!isCardOpen) return;
 
         const st = (ev && ev.state) || {};
         _navLock = true;
@@ -24160,15 +24605,34 @@ if ('serviceWorker' in navigator) {
           const curNavTab = (window.__fleetNavStack && window.__fleetNavStack.length > 1)
             ? window.__fleetNavStack[window.__fleetNavStack.length - 1]
             : "save";
-          if (openModals.length || (cardBox && !cardBox.classList.contains("hidden")) || curNavTab !== "save") {
+          if (openModals.length) {
             ev.preventDefault();
-            history.back();
+            window.__closeTopModalDirect();
+            return;
+          }
+          if (cardBox && !cardBox.classList.contains("hidden")) {
+            ev.preventDefault();
+            if (typeof window.backToList === "function") window.backToList(true);
+            return;
+          }
+          if (curNavTab !== "save") {
+            ev.preventDefault();
+            if (typeof window.setMainNavTab === "function") window.setMainNavTab("save");
+            return;
           }
           return;
         }
 
         if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(ev.key)) return;
-        if (isTextEditable(document.activeElement)) return;
+        // v13: Keyboard arrow navigation inside Quick Overtime modal inputs
+        const _ae = document.activeElement;
+        if (_ae && _ae.matches && (_ae.matches(".batch-ot-in, .batch-ot-out, .batch-drv-ot-in, .batch-drv-ot-out")) && typeof window.batchOtMobileNav === "function") {
+          const map = { ArrowUp: "up", ArrowDown: "down", ArrowRight: "right", ArrowLeft: "left" };
+          ev.preventDefault();
+          window.batchOtMobileNav(map[ev.key]);
+          return;
+        }
+        if (isTextEditable(_ae)) return;
         if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
 
         const list = getVisibleFocusables();
@@ -24220,4 +24684,44 @@ if ('serviceWorker' in navigator) {
       setInterval(_normSaveLamp, 1500);
     })();
   </script>
+<style id="elabdFinalHeaderV13">
+  header.topbar .topbar-org {
+    align-self: start !important;
+    margin-top: -2px !important;
+    padding-top: 0 !important;
+  }
+  header.topbar .topbar-org-name,
+  header.topbar .topbar-app-ar {
+    background: none !important;
+    background-image: none !important;
+    -webkit-background-clip: border-box !important;
+    background-clip: border-box !important;
+    -webkit-text-fill-color: #ffffff !important;
+    color: #ffffff !important;
+    line-height: 1.32 !important;
+    padding-bottom: 1px !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35) !important;
+  }
+  header.topbar .topbar-org-dept,
+  header.topbar .topbar-app-en {
+    background: none !important;
+    background-image: none !important;
+    -webkit-background-clip: border-box !important;
+    background-clip: border-box !important;
+    -webkit-text-fill-color: #e5c97a !important;
+    color: #e5c97a !important;
+    line-height: 1.38 !important;
+    padding-bottom: 2px !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35) !important;
+  }
+  #mainTabBtn_intro .ms-ico {
+    background: #fef8f7 !important;
+    border: 1px solid #f0d7d3 !important;
+    color: #923438 !important;
+  }
+  #mainTabBtn_intro .ms-ico svg {
+    stroke: #923438 !important;
+    color: #923438 !important;
+  }
+</style>
 </body></html>
