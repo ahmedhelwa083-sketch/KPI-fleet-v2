@@ -9586,7 +9586,7 @@
           <div class="admin-hub-card-desc">لفت النظر يخصم 1 درجة من الجدارات، والجزاء بالأيام يسمّع في بند 3 (درجة أداء السائق).</div>
         </button>
         <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTravelAllowanceModal)">
-          <div class="admin-hub-card-title">🚐 بدل سفر الإسكندرية (وردية 3 الفجر)</div>
+          <div class="admin-hub-card-title">🚐 بدل سفر السائقين</div>
           <div class="admin-hub-card-desc">حصر السائقين الذين خرجوا في وردية 3 الفجر خلال الشهر أو دورة (16←15) وحساب البدل وتصدير Excel.</div>
         </button>
         <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openGpsImportModal)">
@@ -14721,7 +14721,93 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       return { driver: drv, skipped: false, added: false, renamed };
     }
 
-    function applyScheduleRows(rows) {
+    function parseXlsxFillColors(entries, customSheetKey = null) {
+      try {
+        if (!entries || !entries["xl/styles.xml"]) return null;
+        const parser = new DOMParser();
+        const stDoc = parser.parseFromString(entries["xl/styles.xml"], "application/xml");
+
+        const classifyRgbHex = (rawHex) => {
+          const hex = String(rawHex || "").replace(/^#/, "").trim();
+          const rgb = hex.length === 8 ? hex.slice(2) : hex;
+          if (!/^[0-9a-fA-F]{6}$/.test(rgb)) return "other";
+          const r = parseInt(rgb.slice(0, 2), 16);
+          const g = parseInt(rgb.slice(2, 4), 16);
+          const b = parseInt(rgb.slice(4, 6), 16);
+          // Pure white / near-white => treat as no fill
+          if (r >= 245 && g >= 245 && b >= 245) return "none";
+          // Transparent / black default in some malformed files
+          if (hex.length === 8 && hex.slice(0, 2) === "00") return "none";
+          // Yellow family (bright yellow, soft yellow, gold/light yellow)
+          if (r >= 200 && g >= 180 && (r - g) <= 40 && (g - r) <= 15 && (g - b) >= 25 && (r - b) >= 35) return "yellow";
+          return "other";
+        };
+
+        const fillTags = [];
+        stDoc.querySelectorAll("fills > fill").forEach(fNode => {
+          const pf = fNode.querySelector("patternFill");
+          if (!pf) { fillTags.push("none"); return; }
+          const pType = (pf.getAttribute("patternType") || "none").toLowerCase();
+          if (pType === "none") { fillTags.push("none"); return; }
+          const fg = pf.querySelector("fgColor");
+          if (!fg) { fillTags.push("none"); return; }
+          const rgb = fg.getAttribute("rgb");
+          const idx = fg.getAttribute("indexed");
+          const theme = fg.getAttribute("theme");
+          if (rgb) {
+            fillTags.push(classifyRgbHex(rgb));
+          } else if (idx !== null && idx !== "") {
+            const n = Number(idx);
+            // 64/65 = system bg/none, 9 = white
+            if (n === 64 || n === 65 || n === 9) fillTags.push("none");
+            else if ([5, 6, 13, 19, 26, 27, 43, 51].includes(n)) fillTags.push("yellow");
+            else fillTags.push("other");
+          } else if (theme !== null && theme !== "") {
+            const t = Number(theme);
+            // theme 0 = white/background
+            if (t === 0) fillTags.push("none");
+            // theme 7 often accent4 gold/yellow in Office themes; treat any non-white theme safely as "other" unless yellow RGB
+            else fillTags.push("other");
+          } else {
+            fillTags.push("none");
+          }
+        });
+
+        const xfTags = [];
+        stDoc.querySelectorAll("cellXfs > xf").forEach(xf => {
+          const fid = Number(xf.getAttribute("fillId") || 0);
+          xfTags.push(fillTags[fid] || "none");
+        });
+
+        const sheetKey = (customSheetKey && entries[customSheetKey]) ? customSheetKey : (
+          Object.keys(entries).find(k => /xl\/worksheets\/sheet1\.xml/i.test(k))
+          || Object.keys(entries).find(k => /xl\/worksheets\/sheet\d+\.xml/i.test(k))
+        );
+        if (!sheetKey) return null;
+        const doc = parser.parseFromString(entries[sheetKey], "application/xml");
+        const colToIdx = ref => {
+          const letters = (ref || "").replace(/\d+/g, "");
+          let n = 0;
+          for (let i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
+          return n - 1;
+        };
+        const out = [];
+        doc.querySelectorAll("sheetData > row").forEach(rNode => {
+          const rowArr = [];
+          rNode.querySelectorAll("c").forEach(cNode => {
+            const idx = colToIdx(cNode.getAttribute("r"));
+            const sAttr = cNode.getAttribute("s");
+            rowArr[idx] = (sAttr !== null && sAttr !== "") ? (xfTags[Number(sAttr)] || "none") : "none";
+          });
+          out.push(rowArr);
+        });
+        return out;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function applyScheduleRows(rows, fillRows = null) {
       if (!rows || rows.length < 3) throw new Error("empty schedule");
       let dateRowIdx = -1;
       let dateCols = [];
@@ -14780,6 +14866,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             if (parsed.type === "shift") {
               rec.shiftStartDate = iso;
               rec.checkIn = parsed.time;
+              if (parsed.time === "03:00") {
+                const _fillTag = (fillRows && fillRows[r] && fillRows[r][col]) || "none";
+                rec.travelDest = (_fillTag === "yellow") ? "اسكندرية" : "كفر الشيخ";
+              } else {
+                delete rec.travelDest;
+              }
               rec.absent = false;
               rec.dayStatus = "";
               if (rec.extraNote && ["راحة", "إجازة سنوية", "مرضي", "غياب"].includes(rec.extraNote.trim())) {
@@ -15073,7 +15165,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           } else {
             const firstKey = sheetNames[0] ? sheetMap[sheetNames[0]] : undefined;
             const rows = parseXlsxRows(entries, firstKey);
-            applyScheduleRows(rows);
+            const fillRows = parseXlsxFillColors(entries, sheetMap[sheetNames[0]] || null);
+            applyScheduleRows(rows, fillRows);
           }
         }
       } catch (err) {
@@ -15095,7 +15188,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const entryKey = p.sheetMap[sName];
       closeScheduleSheetPickerModal();
       const rows = parseXlsxRows(p.entries, entryKey);
-      applyScheduleRows(rows);
+      const fillRows = parseXlsxFillColors(p.entries, entryKey);
+      applyScheduleRows(rows, fillRows);
       toast(`✓ تم استيراد جدول المواعيد من تابة: ${sName}`);
     }
 
@@ -21011,7 +21105,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             keyOrId: key,
             code: d.code,
             name: d.name,
-            dest: ov.dest || "اسكندرية",
+            dest: ov.dest || rec.travelDest || "اسكندرية",
             date: dt,
             amount: ov.amount !== undefined ? Number(ov.amount) : defaultRate,
             supervisor: ov.supervisor !== undefined ? ov.supervisor : "رسلان"
@@ -21499,7 +21593,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   <div id="travelAllowanceModal" class="modal-bg hidden" style="z-index:1268;" onclick="if(event.target===this) closeTravelAllowanceModal()">
     <div class="modal-box" style="max-width:860px; max-height:92vh; overflow-y:auto;">
       <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;">
-        <h3 style="margin:0; font-size:1rem; font-weight:900; color:#923438;">🚐 بدل سفر السائقين — إسكندرية (كل 10 أيام)</h3>
+        <h3 style="margin:0; font-size:1rem; font-weight:900; color:#8e2f36;">🚐 بدل سفر السائقين</h3>
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeTravelAllowanceModal()">✕</button>
       </div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; margin-bottom:10px;">
@@ -23485,7 +23579,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.19-v15";
+      const APP_SCHEMA_VERSION = "2026.12.19-v16";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
