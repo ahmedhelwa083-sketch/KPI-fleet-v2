@@ -3851,8 +3851,7 @@
       }
 
       /* Keep white text crisp inside dark/colored buttons & headers */
-      .topbar, .topbar *,
-      .btn-primary, .btn-primary *,
+            .btn-primary, .btn-primary *,
       .btn-wa, .btn-wa *,
       .btn-excel, .btn-excel *,
       [id^="mainTabBtn_"].active, [id^="mainTabBtn_"].active *,
@@ -3862,6 +3861,233 @@
     }
   </style>
 
+
+  <style id="elabdLayoutPolishV9">
+    @media screen {
+      /* === 3-Zone Header: Right (Company/Dept) | Center (App AR+EN) | Left (Logo) with TRUE Gold Typography === */
+      header.topbar {
+        background: linear-gradient(135deg, #a33c42 0%, #862c32 100%) !important;
+        border-bottom: 3px solid #d4a853 !important;
+        padding: 10px 18px !important;
+      }
+      header.topbar .topbar-head {
+        display: grid !important;
+        grid-template-columns: 1fr auto 1fr !important;
+        align-items: center !important;
+        gap: 12px !important;
+        width: 100% !important;
+      }
+      header.topbar .topbar-org {
+        grid-column: 1 !important;
+        justify-self: start !important;
+        text-align: right !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+      }
+      header.topbar .topbar-org-name {
+        font-family: 'Cairo', system-ui, sans-serif !important;
+        font-size: 1.08rem !important;
+        font-weight: 900 !important;
+        color: #f6d57a !important;
+        letter-spacing: 0.2px !important;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+        line-height: 1.22 !important;
+      }
+      header.topbar .topbar-org-dept {
+        font-family: 'Cairo', system-ui, sans-serif !important;
+        font-size: 0.85rem !important;
+        font-weight: 700 !important;
+        color: #efd48a !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.30) !important;
+        line-height: 1.2 !important;
+      }
+      header.topbar .topbar-center {
+        grid-column: 2 !important;
+        justify-self: center !important;
+        text-align: center !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 2px !important;
+        order: unset !important;
+      }
+      header.topbar .topbar-app-ar {
+        font-family: 'Cairo', system-ui, sans-serif !important;
+        font-size: 1.26rem !important;
+        font-weight: 900 !important;
+        color: #fae094 !important;
+        letter-spacing: 0.3px !important;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.38) !important;
+        line-height: 1.2 !important;
+      }
+      header.topbar .topbar-app-en {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+        font-size: 0.78rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 1.5px !important;
+        text-transform: uppercase !important;
+        color: #efd48a !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+        line-height: 1.2 !important;
+      }
+      header.topbar .topbar-logo-wrap {
+        grid-column: 3 !important;
+        justify-self: end !important;
+        order: unset !important;
+      }
+      header.topbar .topbar-logo-wrap img {
+        max-height: 54px !important;
+        width: auto !important;
+        border-radius: 10px !important;
+      }
+      @media (max-width: 720px) {
+        header.topbar { padding: 8px 10px !important; }
+        header.topbar .topbar-head {
+          grid-template-columns: 1fr auto !important;
+          grid-template-rows: auto auto !important;
+          gap: 6px 8px !important;
+        }
+        header.topbar .topbar-org { grid-column: 1 !important; grid-row: 1 !important; }
+        header.topbar .topbar-org-name { font-size: 0.92rem !important; }
+        header.topbar .topbar-org-dept { font-size: 0.75rem !important; }
+        header.topbar .topbar-logo-wrap { grid-column: 2 !important; grid-row: 1 !important; }
+        header.topbar .topbar-logo-wrap img { max-height: 40px !important; }
+        header.topbar .topbar-center {
+          grid-column: 1 / -1 !important;
+          grid-row: 2 !important;
+          padding-top: 4px !important;
+          border-top: 1px solid rgba(246, 213, 122, 0.28) !important;
+          width: 100% !important;
+        }
+        header.topbar .topbar-app-ar { font-size: 1.00rem !important; }
+        header.topbar .topbar-app-en { font-size: 0.66rem !important; letter-spacing: 1px !important; }
+      }
+
+      /* === Top Utility Bar: Zero clipping on PC & Zero overlap on Mobile === */
+      .wrap {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-x: clip !important;
+      }
+      div.no-print.home-search-dock {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 8px 10px !important;
+        overflow: visible !important;
+      }
+      div.no-print.home-search-dock > * {
+        box-sizing: border-box !important;
+        min-width: 0 !important;
+      }
+      div.no-print.home-search-dock .save-btn-group {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+      }
+      div.no-print.home-search-dock #directSaveBtn,
+      div.no-print.home-search-dock #saveAndExitBtn {
+        white-space: nowrap !important;
+        flex: 0 0 auto !important;
+        padding: 6px 12px !important;
+        font-size: 0.84rem !important;
+        height: 36px !important;
+      }
+      div.no-print.home-search-dock .dock-search {
+        flex: 1 1 200px !important;
+        max-width: 300px !important;
+      }
+      div.no-print.home-search-dock .dock-date {
+        flex: 0 0 auto !important;
+        max-width: 220px !important;
+      }
+      @media (max-width: 720px) {
+        div.no-print.home-search-dock .save-btn-group {
+          flex: 1 1 100% !important;
+          justify-content: flex-start !important;
+        }
+        div.no-print.home-search-dock #directSaveBtn {
+          flex: 1 1 auto !important;
+        }
+        div.no-print.home-search-dock #hdrSaveLamp {
+          flex: 0 0 auto !important;
+        }
+        div.no-print.home-search-dock #saveAndExitBtn {
+          flex: 0 0 auto !important;
+        }
+        div.no-print.home-search-dock .dock-search {
+          flex: 1 1 100% !important;
+          max-width: 100% !important;
+        }
+        div.no-print.home-search-dock .dock-date {
+          flex: 1 1 auto !important;
+          max-width: 100% !important;
+        }
+      }
+
+      /* === Compact Executive / Ops Launch Cards === */
+      .dash-hub-grid {
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+      }
+      .dash-hub-card {
+        padding: 6px 12px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        border-radius: 10px !important;
+        align-items: center !important;
+      }
+      .dash-hub-card-title {
+        font-size: 0.88rem !important;
+        line-height: 1.2 !important;
+      }
+      .dash-hub-card-ico {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        border-radius: 8px !important;
+      }
+      .dash-hub-card-ico svg {
+        width: 17px !important;
+        height: 17px !important;
+      }
+
+      /* === Compact «التمام اليومي» & «توزيع الورديات» === */
+      .readiness-bar {
+        padding: 6px 10px !important;
+        margin-bottom: 8px !important;
+        border-radius: 10px !important;
+      }
+      .readiness-tabs {
+        gap: 6px !important;
+      }
+      .readiness-tab-btn {
+        padding: 4px 10px !important;
+        font-size: 0.80rem !important;
+        font-weight: 700 !important;
+        height: auto !important;
+        min-height: 28px !important;
+        border-radius: 8px !important;
+      }
+      .readiness-tab-btn svg {
+        width: 13px !important;
+        height: 13px !important;
+      }
+      .readiness-grid-6 > * {
+        padding: 5px 8px !important;
+        font-size: 0.82rem !important;
+        border-radius: 8px !important;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -3897,13 +4123,13 @@
   <!-- الشريط العلوي المباشر (بدون أي مربع أسفل العنوان الرئيسي) -->
   <header class="topbar">
     <div class="topbar-head">
-      
-      <div class="topbar-title">
-        <h1 style="display:flex; flex-direction:column; align-items:center; gap:3px; margin:0; line-height:1.25; text-align:center;">
-          <span style="font-weight:800; font-size:1.12em;">شركة العبد للأغذية</span>
-          <span style="font-weight:700; font-size:0.86em; opacity:0.95;">إدارة التوزيع</span>
-          <span style="font-weight:600; font-size:0.78em; opacity:0.90;">مركز تحكم الأسطول</span>
-        </h1>
+      <div class="topbar-org">
+        <div class="topbar-org-name">شركة العبد للأغذية</div>
+        <div class="topbar-org-dept">إدارة التوزيع</div>
+      </div>
+      <div class="topbar-title topbar-center">
+        <div class="topbar-app-ar">مركز تحكم الأسطول</div>
+        <div class="topbar-app-en" dir="ltr">Fleet Control Center</div>
         <span id="hdrDriversCount" class="hidden">77</span>
       </div>
       <div class="topbar-logo-wrap">
@@ -3915,9 +4141,10 @@
   <main class="wrap">
     <!-- شريط البحث الموحد والتاريخ المرن والحفظ المباشر -->
     <div class="no-print home-search-dock" style="margin-bottom:10px;">
-      <button type="button" id="directSaveBtn" class="btn dock-btn-save" onclick="saveAndAutoClean()" title="حفظ فوري ثم تنظيف الذاكرة المؤقتة تلقائياً بعد التأكد من نجاح الحفظ">
-        حفظ البيانات <span id="hdrSaveLamp" style="display:inline-flex; align-items:center; gap:4px; margin-right:6px; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,0.22); font-size:0.72rem; font-weight:700; color:#fff; vertical-align:middle;"><span id="hdrSaveDot" style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block;"></span><span id="hdrSaveTxt" dir="ltr" style="unicode-bidi:isolate;">9:12 AM</span></span>
-      </button>
+      <span class="save-btn-group" style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0; white-space:nowrap;">
+        <button type="button" id="directSaveBtn" class="btn dock-btn-save" onclick="saveAndAutoClean()" title="حفظ فوري ثم تنظيف الذاكرة المؤقتة تلقائياً بعد التأكد من نجاح الحفظ" style="white-space:nowrap; flex-shrink:0;">حفظ البيانات</button>
+        <span id="hdrSaveLamp" title="وقت آخر حفظ فعلي" style="display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:999px; background:#1f2937; font-size:0.74rem; font-weight:700; color:#f9fafb; white-space:nowrap; flex-shrink:0; cursor:default;"><span id="hdrSaveDot" style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block; flex-shrink:0;"></span><span id="hdrSaveTxt" dir="ltr" style="unicode-bidi:isolate;">--:--</span></span>
+      </span>
       <button type="button" id="saveAndExitBtn" class="btn btn-soft dock-btn-clean" onclick="saveAndExitApp()" style="border:1.5px solid #923438;color:#6f1926;font-weight:800;" title="التأكد من حفظ جميع البيانات قبل الخروج">
         ↩ حفظ وخروج
       </button>
@@ -4035,7 +4262,7 @@
         <div style="width:100%; border-top:1px dashed var(--border); margin-top:4px; padding-top:6px; display:flex; gap:5px; flex-wrap:wrap; align-items:center; justify-content:center;">
           <input type="url" id="cloudSyncUrlInput" class="input" style="min-width:210px; flex:1; max-width:390px; padding:5px 8px; font-size:0.72rem;" placeholder="رابط مزامنة السحابة" onchange="saveCloudSyncUrl(this.value)">
           <button type="button" class="btn btn-excel" style="padding:5px 9px; font-size:0.72rem;" onclick="cloudPushNow(true)">☁️ حفظ على السحابة</button>
-          <button type="button" class="btn btn-primary" style="padding:5px 9px; font-size:0.72rem;" onclick="cloudPullNow(true)">⬇️ سحب</button>
+          <button type="button" class="btn btn-primary" style="padding:5px 9px; font-size:0.72rem;" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.pull(false) : cloudPullNow(true))">⬇️ سحب</button>
           <button type="button" class="btn btn-soft" style="padding:5px 9px; font-size:0.72rem;" onclick="openCloudScriptModal()">كود الربط</button>
         </div>
       </div>
@@ -9972,8 +10199,27 @@ function doPost(e) {
         if (saveOk) {
           dotEl.style.background = "#22c55e";
           dotEl.style.boxShadow = "0 0 8px #22c55e";
-          const _shortTime = customTimeStr ? String(customTimeStr).replace(/(:[\d٠-٩]{2}):[\d٠-٩]{2}/g, "$1") : "";
-          txtEl.textContent = _shortTime ? (window.__fmtTimeEn ? window.__fmtTimeEn(_shortTime) : _shortTime) : "✓";
+          let rawT = customTimeStr || "";
+          if (!rawT && typeof state !== "undefined" && state && state.lastSavedAt) {
+            rawT = String(state.lastSavedAt);
+          }
+          const _mTime = rawT.match(/(\d{1,2}:\d{2})(?::\d{2})?\s*([صم]|AM|PM)?/i);
+          let _shortTime = _mTime ? (_mTime[1] + (_mTime[2] ? " " + _mTime[2] : "")) : "";
+          if (!_shortTime && rawT) {
+            _shortTime = rawT.replace(/(:[\d٠-٩]{2}):[\d٠-٩]{2}/g, "$1");
+          }
+          if (_shortTime) {
+            txtEl.textContent = window.__fmtTimeEn ? window.__fmtTimeEn(_shortTime) : _shortTime;
+          } else {
+            const curTxt = (txtEl.textContent || "").trim();
+            if (!curTxt || curTxt === "--:--" || curTxt === "✓") {
+              try {
+                txtEl.textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+              } catch (_) {
+                txtEl.textContent = "✓";
+              }
+            }
+          }
         } else {
           dotEl.style.background = "#ef4444";
           dotEl.style.boxShadow = "0 0 8px #ef4444";
@@ -16411,7 +16657,20 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       renderDriversGrid();
       if (state.cloudSyncUrl) _isInitialCloudPullPending = true;
       setTimeout(() => {
-        if (state.cloudSyncUrl) cloudPullNow(false);
+        if (typeof updateHeaderBadges === "function") updateHeaderBadges(state.lastSavedAt || "", true);
+        if (navigator.onLine === false) return;
+        let __fsTries = 0;
+        const __tryFsAutoPull = () => {
+          if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && window.firebase && firebase.firestore) {
+            window.ElAbdFirestore.pull(true).catch(() => {});
+          } else if (__fsTries < 12) {
+            __fsTries++;
+            setTimeout(__tryFsAutoPull, 500);
+          } else if (state.cloudSyncUrl) {
+            cloudPullNow(false);
+          }
+        };
+        __tryFsAutoPull();
       }, 0);
     }
 
@@ -20850,6 +21109,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </tr>`;
       }).join("");
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style>
+
+  
 </head><body dir="rtl">
         <h3>شيت الكيلومتر الشهري — بند 2 (الشهر: ${escHtml(mStr)} | المستهدف: ${target} كم/ساعة)</h3>
         <table border="1" style="border-collapse:collapse;">
@@ -22528,7 +22789,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.19-v8";
+      const APP_SCHEMA_VERSION = "2026.12.19-v9";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -22608,23 +22869,29 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         } catch (_) {}
 
         let stillPending = hadUnpushed;
-        if (stillPending && navigator.onLine !== false) {
-          try {
-            if (typeof toast === "function") toast("⏳ جاري رفع آخر التعديلات للسحابة قبل الخروج...");
-            let pushed = false;
-            if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function") {
-              const fsOk = await window.ElAbdFirestore.push(false);
-              if (fsOk) pushed = true;
-            }
-            if (!pushed && typeof cloudPushNow === "function") {
-              const rtOk = await cloudPushNow(false, true);
-              if (rtOk) pushed = true;
-            }
-            if (pushed) {
-              stillPending = false;
-              if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
-            }
-          } catch (_) {}
+        let cloudVerified = false;
+        if (navigator.onLine !== false) {
+          if (stillPending) {
+            try {
+              if (typeof toast === "function") toast("⏳ جاري رفع آخر التعديلات للسحابة قبل الخروج...");
+              let pushed = false;
+              if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function") {
+                const fsOk = await window.ElAbdFirestore.push(false);
+                if (fsOk) pushed = true;
+              }
+              if (!pushed && typeof cloudPushNow === "function") {
+                const rtOk = await cloudPushNow(false, true);
+                if (rtOk) pushed = true;
+              }
+              if (pushed) {
+                stillPending = false;
+                cloudVerified = true;
+                if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
+              }
+            } catch (_) {}
+          } else {
+            cloudVerified = true;
+          }
         }
 
         if (stillPending) {
@@ -22632,38 +22899,38 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (!go) return;
         } else {
           if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
-          if (typeof toast === "function") toast("✓ تم الحفظ والخروج بأمان");
         }
 
         try {
           if (typeof APP_LOCK_SESSION_KEY === "string") sessionStorage.removeItem(APP_LOCK_SESSION_KEY);
         } catch (_) {}
 
-        // Try closing app window directly (never show password lock screen)
-        try { window.close(); } catch (_) {}
-        try {
-          if (window.opener) { window.close(); return; }
-        } catch (_) {}
+        const overlay = document.getElementById("appLockOverlay");
+        if (overlay) { overlay.classList.add("hidden"); overlay.style.display = "none"; }
 
-        // Android PWA / mobile fallback: step out of history stack or show clean closed message
-        setTimeout(() => {
-          const overlay = document.getElementById("appLockOverlay");
-          if (overlay) { overlay.classList.add("hidden"); overlay.style.display = "none"; }
-          try {
-            if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && history.length > 1) {
-              history.go(-(history.length));
-              return;
-            }
-          } catch (_) {}
-          document.body.innerHTML = `
-            <div dir="rtl" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8f1f0;font-family:'Cairo',sans-serif;padding:24px;text-align:center;">
-              <div style="background:#fff;border:2px solid #923438;border-radius:16px;padding:28px 24px;max-width:360px;box-shadow:0 8px 24px rgba(146,52,56,0.12);">
-                <div style="font-size:2rem;margin-bottom:8px;">✅</div>
-                <div style="font-size:1.15rem;font-weight:900;color:#832232;margin-bottom:6px;">تم الحفظ والخروج بأمان</div>
-                <div style="font-size:0.9rem;color:#4b5563;margin-bottom:16px;">يمكنك الآن إغلاق نافذة التطبيق.</div>
+        const savedAtTxt = (typeof state !== "undefined" && state && state.lastSavedAt)
+          ? (window.__fmtTimeEn ? window.__fmtTimeEn(String(state.lastSavedAt)) : String(state.lastSavedAt))
+          : "";
+        const statusSub = stillPending
+          ? "تم الحفظ محلياً على جهازك (بدون رفع آخر تعديل للسحابة لعدم توفر الاتصال)."
+          : (cloudVerified
+            ? "تم تأكيد الحفظ محلياً وعلى السحابة بنجاح."
+            : "تم تأكيد الحفظ محلياً على جهازك بنجاح.");
+
+        document.body.innerHTML = `
+          <div id="safeExitScreen" dir="rtl" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#f8f1f0 0%,#efe3e1 100%);font-family:'Cairo',system-ui,sans-serif;padding:24px;text-align:center;">
+            <div style="background:#fff;border:2px solid #a33c42;border-top:5px solid #d4a853;border-radius:18px;padding:34px 26px;max-width:420px;width:100%;box-shadow:0 14px 36px rgba(146,52,56,0.16);">
+              <div style="width:68px;height:68px;margin:0 auto 14px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:2.1rem;color:#15803d;border:2px solid #86efac;">✓</div>
+              <div style="font-size:1.35rem;font-weight:900;color:#8f3137;margin-bottom:8px;">تم الحفظ والخروج بأمان</div>
+              <div style="font-size:0.95rem;font-weight:700;color:#1f2937;margin-bottom:8px;">${statusSub}</div>
+              ${savedAtTxt ? `<div style="font-size:0.82rem;color:#4b5563;margin-bottom:18px;">آخر حفظ: <span dir="ltr" style="font-weight:800;color:#111827;">${savedAtTxt}</span></div>` : `<div style="margin-bottom:18px;"></div>`}
+              <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                <button type="button" onclick="window.location.reload()" style="background:#a33c42;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:0.92rem;font-weight:800;cursor:pointer;font-family:inherit;">فتح التطبيق مرة أخرى</button>
+                <button type="button" onclick="try{window.close();}catch(_){}" style="background:#f3f4f6;color:#111827;border:1px solid #d1d5db;border-radius:10px;padding:10px 18px;font-size:0.92rem;font-weight:700;cursor:pointer;font-family:inherit;">إغلاق النافذة</button>
               </div>
-            </div>`;
-        }, 120);
+              <div style="font-size:0.78rem;color:#6b7280;margin-top:14px;">يمكنك الآن إغلاق نافذة التطبيق أو سحب التطبيق للأعلى بأمان.</div>
+            </div>
+          </div>`;
       };
 
       // Wrap Manager/Executive Dashboards so Back ALWAYS returns cleanly to Home
@@ -23307,27 +23574,45 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
   }
 
-  async function pullFromFirestore() {
-    if (_fsBusy) return;
+  async function pullFromFirestore(silent = false) {
+    if (_fsBusy) return false;
     const db = getFs();
-    if (!db) return showFsToast('مكتبة Firestore لسه بتتحمل — جرب بعد ثانية', '#b45309');
-    if (typeof state === 'undefined') return showFsToast('افتح البرنامج بالرمز أولاً', '#b45309');
+    if (!db) {
+      if (!silent) showFsToast('مكتبة Firestore لسه بتتحمل — جرب بعد ثانية', '#b45309');
+      return false;
+    }
+    if (typeof state === 'undefined') {
+      if (!silent) showFsToast('افتح البرنامج بالرمز أولاً', '#b45309');
+      return false;
+    }
+    if (silent && typeof _hasLocalUnpushedEdits !== 'undefined' && _hasLocalUnpushedEdits) {
+      return false;
+    }
     _fsBusy = true;
     setFsBusy(true, 'جارٍ السحب...');
     try {
-      const [metaSnap, kpiSnap, logsSnap] = await Promise.all([
-        db.collection('fleet_v2').doc('meta').get(),
-        db.collection('fleet_v2_kpi').get(),
-        db.collection('fleet_v2_logs').get()
-      ]);
+      const metaSnap = await db.collection('fleet_v2').doc('meta').get();
       if (!metaSnap.exists) {
         _fsBusy = false;
         setFsBusy(false, 'Firestore');
-        return showFsToast('قاعدة Firestore فارغة — اضغط «⬆ رفع الكل» أولاً', '#b45309');
+        if (!silent) showFsToast('قاعدة Firestore فارغة — اضغط «⬆ رفع الكل» أولاً', '#b45309');
+        return false;
       }
       const metaPayload = metaSnap.data().payload;
-      _lastFsSigs.meta = fastSig(metaPayload);
       const meta = JSON.parse(metaPayload);
+      const remoteEpoch = Number(meta.savedAtEpoch || 0);
+      const localEpoch = Number((typeof state !== 'undefined' && state && state.savedAtEpoch) || 0);
+      if (silent && localEpoch > 0 && remoteEpoch > 0 && remoteEpoch <= localEpoch) {
+        _fsBusy = false;
+        setFsBusy(false, 'Firestore ✓');
+        if (typeof updateHeaderBadges === 'function') updateHeaderBadges(state.lastSavedAt || '', true);
+        return true;
+      }
+      const [kpiSnap, logsSnap] = await Promise.all([
+        db.collection('fleet_v2_kpi').get(),
+        db.collection('fleet_v2_logs').get()
+      ]);
+      _lastFsSigs.meta = fastSig(metaPayload);
 
       const kpi = {};
       kpiSnap.forEach(doc => {
@@ -23354,14 +23639,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (typeof saveStore === 'function') saveStore(false);
         if (typeof render === 'function') render();
       }
+      if (typeof updateHeaderBadges === 'function') updateHeaderBadges(merged.lastSavedAt || '', true);
       _fsBusy = false;
       setFsBusy(false, 'Firestore ✓');
-      showFsToast(`✅ تم السحب من Firestore (${(meta.drivers || []).length} سائق)`, '#15803d');
+      if (!silent) showFsToast(`✅ تم السحب من Firestore (${(meta.drivers || []).length} سائق)`, '#15803d');
+      else showFsToast('✓ تم تحديث البيانات تلقائياً من السحابة', '#15803d');
+      return true;
     } catch (err) {
       _fsBusy = false;
       setFsBusy(false, 'Firestore');
       console.error('Firestore pull error:', err);
-      showFsToast('فشل السحب من Firestore: ' + (err.message || err.code || 'تحقق من الإنترنت'), '#b91c1c');
+      if (!silent) showFsToast('فشل السحب من Firestore: ' + (err.message || err.code || 'تحقق من الإنترنت'), '#b91c1c');
+      return false;
     }
   }
 
