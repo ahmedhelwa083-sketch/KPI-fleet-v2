@@ -14764,7 +14764,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (showToastMsg) toast("☁️✓ تم الحفظ والمزامنة على السحابة بنجاح");
         return true;
       } catch (_) {
-        if (showToastMsg) toast("⚠️ تعذر الاتصال بالسحابة — تأكد من الإنترنت وصلاحية Rules في Firebase");
+        if (showToastMsg && !(window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")) toast("⚠️ تعذر الاتصال بالسحابة — تأكد من الإنترنت وصلاحية Rules في Firebase");
         return false;
       } finally {
         _isCloudPushInFlight = false;
@@ -14920,17 +14920,25 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       try {
         const ok = saveStore(true);
         if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = true;
-        if (typeof cloudPushNow === "function" && navigator.onLine !== false) {
-          Promise.resolve(cloudPushNow(true, true)).then(pushed => {
-            if (pushed && typeof _hasLocalUnpushedEdits !== "undefined") {
-              _hasLocalUnpushedEdits = false;
+        if (navigator.onLine !== false) {
+          const fsPush = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
+            ? Promise.resolve(window.ElAbdFirestore.push(false))
+            : Promise.resolve(false);
+          fsPush.then(okFs => {
+            if (okFs) {
+              if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
+              // Mirror silently to legacy RTDB without alarming user if RTDB fails
+              if (typeof cloudPushNow === "function") {
+                try { cloudPushNow(false, true); } catch (_) {}
+              }
+            } else if (typeof cloudPushNow === "function") {
+              Promise.resolve(cloudPushNow(false, true)).then(okRt => {
+                if (okRt && typeof _hasLocalUnpushedEdits !== "undefined") {
+                  _hasLocalUnpushedEdits = false;
+                }
+              }).catch(() => {});
             }
-          }).catch(() => {
-            if (typeof toast === "function") toast("⚠️ تم الحفظ محلياً فقط — تعذر الرفع للسحابة حالياً");
-          });
-        }
-        if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function") {
-          setTimeout(() => { try { window.ElAbdFirestore.push(false); } catch (_) {} }, 120);
+          }).catch(() => {});
         }
         const raw = localStorage.getItem(STORE_KEY);
         const saved = JSON.parse(raw || "null");
@@ -22527,7 +22535,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.19-v6";
+      const APP_SCHEMA_VERSION = "2026.12.19-v7";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -22607,11 +22615,22 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         } catch (_) {}
 
         let stillPending = hadUnpushed;
-        if (stillPending && typeof cloudPushNow === "function" && navigator.onLine !== false) {
+        if (stillPending && navigator.onLine !== false) {
           try {
             if (typeof toast === "function") toast("⏳ جاري رفع آخر التعديلات للسحابة قبل الخروج...");
-            const pushed = await cloudPushNow(true, true);
-            if (pushed) stillPending = false;
+            let pushed = false;
+            if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function") {
+              const fsOk = await window.ElAbdFirestore.push(false);
+              if (fsOk) pushed = true;
+            }
+            if (!pushed && typeof cloudPushNow === "function") {
+              const rtOk = await cloudPushNow(false, true);
+              if (rtOk) pushed = true;
+            }
+            if (pushed) {
+              stillPending = false;
+              if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = false;
+            }
           } catch (_) {}
         }
 
@@ -23272,8 +23291,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         clearTimeout(safetyTimer);
         _fsBusy = false;
         setFsBusy(false, 'Firestore ✓');
+        if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false;
         if (forceAll) showFsToast('⚡ البيانات متزامنة بالفعل على Firestore', '#15803d');
-        return;
+        return true;
       }
 
       setFsBusy(true, 'جارٍ الحفظ...');
@@ -23281,13 +23301,16 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       clearTimeout(safetyTimer);
       _fsBusy = false;
       setFsBusy(false, 'Firestore ✓');
+      if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false;
       showFsToast(`✅ تم الحفظ على Firestore (${opsCount} تحديث سريع)`, '#15803d');
+      return true;
     } catch (err) {
       clearTimeout(safetyTimer);
       _fsBusy = false;
       setFsBusy(false, 'Firestore');
       console.error('Firestore push error:', err);
       if (forceAll) showFsToast('فشل الرفع لـ Firestore: ' + (err.message || err.code || 'تحقق من الإنترنت'), '#b91c1c');
+      return false;
     }
   }
 
