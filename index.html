@@ -10077,7 +10077,7 @@ function doPost(e) {
         const APP_BUILD_TAG = "ELABD_FLEET_MASTER_FINAL";
         if (embedded && (
           !parsed ||
-          parsed._localBuildTag !== APP_BUILD_TAG ||
+          !Array.isArray(parsed.drivers) || parsed.drivers.length === 0 ||
           (Number(embedded.savedAtEpoch) || 0) > (Number(parsed.savedAtEpoch) || 0)
         )) {
           parsed = embedded;
@@ -14652,11 +14652,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       }
       if (showToastMsg) clearTimeout(_autoCloudPushTimer);
       if (_isCloudPushInFlight) {
-        if (!showToastMsg) { _cloudPushQueued = true; return false; }
-        if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === 'function') {
-          window.ElAbdFirestore.push(true);
+        _cloudPushQueued = true;
+        if (!showToastMsg) return false;
+        // Wait briefly for in-flight push to finish, then push the latest state
+        let waited = 0;
+        while (_isCloudPushInFlight && waited < 12000) {
+          await new Promise(r => setTimeout(r, 150));
+          waited += 150;
         }
-        return false;
+        if (_isCloudPushInFlight) return false;
       }
       if (!showToastMsg && _isInitialCloudPullPending) {
         _cloudPushQueued = true;
@@ -14914,11 +14918,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function saveAndAutoClean() {
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       try {
-        const _prevUnpushed = (typeof _hasLocalUnpushedEdits !== "undefined") ? Boolean(_hasLocalUnpushedEdits) : false;
         const ok = saveStore(true);
-        if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function") { setTimeout(() => window.ElAbdFirestore.push(false), 50); }
-        if (!_prevUnpushed && typeof _hasLocalUnpushedEdits !== "undefined") {
-          _hasLocalUnpushedEdits = false;
+        if (typeof _hasLocalUnpushedEdits !== "undefined") _hasLocalUnpushedEdits = true;
+        if (typeof cloudPushNow === "function" && navigator.onLine !== false) {
+          Promise.resolve(cloudPushNow(true, true)).then(pushed => {
+            if (pushed && typeof _hasLocalUnpushedEdits !== "undefined") {
+              _hasLocalUnpushedEdits = false;
+            }
+          }).catch(() => {
+            if (typeof toast === "function") toast("⚠️ تم الحفظ محلياً فقط — تعذر الرفع للسحابة حالياً");
+          });
+        }
+        if (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function") {
+          setTimeout(() => { try { window.ElAbdFirestore.push(false); } catch (_) {} }, 120);
         }
         const raw = localStorage.getItem(STORE_KEY);
         const saved = JSON.parse(raw || "null");
@@ -22515,7 +22527,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.19-v5";
+      const APP_SCHEMA_VERSION = "2026.12.19-v6";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -22585,7 +22597,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       // Close completely WITHOUT showing password overlay
       window.saveAndExitApp = async function() {
-        const hadUnpushed = (typeof _hasLocalUnpushedEdits !== "undefined" && Boolean(_hasLocalUnpushedEdits));
+        const hadUnpushed = (
+          (typeof _hasLocalUnpushedEdits !== "undefined" && Boolean(_hasLocalUnpushedEdits)) ||
+          (typeof _hasPendingCloudPush !== "undefined" && Boolean(_hasPendingCloudPush)) ||
+          (typeof _isCloudPushInFlight !== "undefined" && Boolean(_isCloudPushInFlight))
+        );
         try {
           if (typeof flushLocalSaveNow === "function") flushLocalSaveNow();
         } catch (_) {}
