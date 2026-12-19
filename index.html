@@ -5,7 +5,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>مركز تحكم الأسطول — Fleet Control Center | v2</title>
+  <title>شركة العبد للأغذية — مركز تحكم الأسطول</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" onload="this.onload=null;this.rel=\'stylesheet\'">
@@ -3524,10 +3524,345 @@
 
 
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#923438">
+  <meta name="theme-color" content="#a33c42">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="أسطول العبد">
+
+  <style id="elabdReadabilityUpgradeV4">
+    /* === El-Abd Lighter Signature Burgundy & High-Contrast Readability (Screen Only) === */
+    @media screen {
+      :root {
+        --bg: #f6f2f1 !important;
+        --surface: #ffffff !important;
+        --surface-alt: #fbf8f7 !important;
+        --primary: #a33c42 !important;
+        --primary-mid: #96343a !important;
+        --accent: #b04b50 !important;
+        --accent-dark: #8f3137 !important;
+        --text: #111827 !important;
+        --muted: #27272a !important;
+        --border: #d8c7c4 !important;
+      }
+
+      body {
+        color: #111827 !important;
+        background: #f6f2f1 !important;
+      }
+
+      /* Topbar Header: Professional balanced El-Abd gradient */
+      .topbar {
+        background: linear-gradient(135deg, #a33c42 0%, #92353b 100%) !important;
+        border-bottom: 3px solid #d4a853 !important;
+        box-shadow: 0 3px 12px rgba(146, 53, 59, 0.22) !important;
+        padding: 10px 18px !important;
+      }
+      .topbar .topbar-head {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        flex-wrap: wrap !important;
+      }
+      .topbar .topbar-dept { order: 1 !important; }
+      .topbar .topbar-title { order: 2 !important; flex: 1 1 auto !important; text-align: center !important; }
+      .topbar .topbar-logo-wrap { order: 3 !important; }
+      .topbar h1 { font-size: 1.18rem !important; color: #fff !important; }
+      @media (max-width: 640px) {
+        .topbar { padding: 8px 10px !important; }
+        .topbar h1 { font-size: 0.96rem !important; }
+      }
+
+      /* Replace harsh dark wine buttons with lighter signature El-Abd burgundy */
+      .btn-primary,
+      .main-tb-btn.active,
+      .toolbar-tab-btn.active,
+      .sub-tab.active,
+      .sub-tab-btn.active,
+      button.active[id^="subBtn"],
+      .admin-hub-back-btn {
+        background: #a33c42 !important;
+        border-color: #8f3137 !important;
+        color: #ffffff !important;
+      }
+      .btn-primary:hover,
+      .main-tb-btn.active:hover,
+      .sub-tab.active:hover {
+        background: #8f3137 !important;
+      }
+
+      /* Main toolbar tab titles: slightly larger, comfortable weight (not heavy bold) */
+      .main-tb-btn,
+      .toolbar-tab-btn,
+      .main-toolbar button,
+      [id^="mainTabBtn_"] {
+        font-size: 0.98rem !important;
+        font-weight: 700 !important;
+        color: #111827;
+      }
+      .main-tb-btn.active,
+      .toolbar-tab-btn.active,
+      [id^="mainTabBtn_"].active {
+        color: #ffffff !important;
+        font-weight: 700 !important;
+      }
+
+      /* Sub-items & internal labels: crisp BLACK, same font, one size bigger */
+      .sub-tab,
+      .sub-tab-btn,
+      [id^="subBtn"],
+      .quick-action-btn,
+      .tool-chip,
+      .dock-btn,
+      .section-title,
+      .panel-title,
+      .kpi-title,
+      .kpi-item-title,
+      .stat-lbl,
+      .card-sub,
+      .admin-hub-title,
+      .admin-hub-card h4,
+      .admin-hub-card strong {
+        color: #111827 !important;
+        font-size: 0.90rem !important;
+      }
+      [id^="subBtn"].active {
+        color: #ffffff !important;
+        background: #a33c42 !important;
+        border-color: #8f3137 !important;
+      }
+
+      /* Descriptions, notes, hints, muted labels: high-contrast dark charcoal, readable floor */
+      .kpi-desc,
+      .kpi-note,
+      .admin-hub-desc,
+      .admin-hub-card p,
+      .admin-hub-card div,
+      .muted,
+      .hint,
+      .stat-sub,
+      .day-note,
+      small {
+        color: #1f2937 !important;
+      }
+      .kpi-desc,
+      .admin-hub-desc,
+      .admin-hub-card p {
+        font-size: 0.82rem !important;
+        line-height: 1.5 !important;
+      }
+
+      /* Global control dock: constrain date picker width on Desktop PC */
+      @media (min-width: 900px) {
+        .global-date-pill,
+        .dock-date {
+          max-width: 240px !important;
+          flex: 0 0 240px !important;
+        }
+        .global-search-wrap,
+        .dock-search {
+          max-width: 340px !important;
+          flex: 1 1 260px !important;
+        }
+        .exec-dash-entry-grid,
+        .dashboard-entry-cards,
+        .ops-launch-row {
+          max-width: 960px !important;
+          margin-left: auto !important;
+          margin-right: auto !important;
+        }
+      }
+
+      /* Compact Executive & Ops Analytics Dashboard launch cards on PC */
+      .exec-launch-card,
+      .ops-launch-card,
+      button[onclick*="openExecutiveDashboard"],
+      button[onclick*="openOpsAnalyticsModal"] {
+        padding: 12px 16px !important;
+        min-height: 62px !important;
+      }
+
+      /* Admin Tools Hub cards: pure white, clear border, black title + dark desc */
+      #adminToolsHubModal .admin-hub-card,
+      #adminToolsHubModal [onclick] {
+        background: #ffffff;
+        border-color: #cbd5e1;
+      }
+      #adminToolsHubModal h3,
+      #adminToolsHubModal h4,
+      #adminToolsHubModal strong {
+        color: #111827 !important;
+      }
+
+      /* Monthly Calendar Grid (.month-day-cell): high-contrast black text & clear borders */
+      .month-day-cell {
+        background: #ffffff !important;
+        border: 1.5px solid #cbd5e1 !important;
+        color: #111827 !important;
+        padding: 9px 10px !important;
+        border-radius: 10px !important;
+        text-align: right !important;
+        transition: border-color 0.15s, box-shadow 0.15s !important;
+      }
+      .month-day-cell:hover,
+      .month-day-cell:focus-visible {
+        border-color: #a33c42 !important;
+        box-shadow: 0 0 0 2px rgba(163, 60, 66, 0.22) !important;
+        outline: none !important;
+      }
+      .month-day-cell .month-day-no {
+        color: #111827 !important;
+        font-size: 0.92rem !important;
+        font-weight: 800 !important;
+        margin-bottom: 4px !important;
+      }
+      .month-day-cell .month-day-no span {
+        color: #374151 !important;
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+      }
+      .month-day-cell .month-day-state {
+        color: #111827 !important;
+        font-size: 0.84rem !important;
+        font-weight: 600 !important;
+        line-height: 1.45 !important;
+      }
+      .month-day-cell .month-day-action {
+        display: inline-block !important;
+        margin-top: 5px !important;
+        color: #1f2937 !important;
+        font-size: 0.78rem !important;
+        font-weight: 700 !important;
+      }
+      .month-day-cell.is-empty {
+        background: #f8fafc !important;
+        border-style: dashed !important;
+        border-color: #cbd5e1 !important;
+      }
+      .month-day-cell.is-absent {
+        background: #fef2f2 !important;
+        border-color: #dc2626 !important;
+      }
+      .month-day-cell.is-rest {
+        background: #eff6ff !important;
+        border-color: #2563eb !important;
+      }
+      .month-day-cell.is-annual,
+      .month-day-cell.is-sick {
+        background: #fefce8 !important;
+        border-color: #ca8a04 !important;
+      }
+
+      /* KPI Cards & compact stat strip inside driver card */
+      .kpi-card,
+      .kpi-row {
+        background: #ffffff !important;
+        border: 1px solid #d1d5db !important;
+        color: #111827 !important;
+        border-radius: 10px !important;
+      }
+      @media (min-width: 900px) {
+        #viewTech .kpi-row,
+        #viewAdmin .kpi-row,
+        #viewComp .kpi-row,
+        .kpi-card {
+          max-width: 1120px;
+          margin-left: auto;
+          margin-right: auto;
+        }
+      }
+      .kpi-stat-box,
+      .summary-stat,
+      .mini-stat {
+        padding: 8px 10px !important;
+      }
+
+      /* Active search dropdown item highlight for ArrowUp/ArrowDown */
+      .search-jump-item.kb-active {
+        background: #fdecec !important;
+        color: #111827 !important;
+        border-right: 3px solid #a33c42 !important;
+        font-weight: 700 !important;
+      }
+
+
+      /* === تمام التشغيل اليومي: High-contrast crisp black text & balanced grid === */
+      .readiness-bar {
+        background: #ffffff !important;
+        border: 1.5px solid #cbd5e1 !important;
+        color: #111827 !important;
+      }
+      .readiness-bar .readiness-title,
+      .readiness-bar strong,
+      .readiness-bar span,
+      .readiness-bar .readiness-stat-label {
+        color: #111827 !important;
+      }
+      .readiness-bar button.active,
+      .readiness-bar .readiness-tab.active {
+        background: #a33c42 !important;
+        border-color: #8f3137 !important;
+        color: #ffffff !important;
+      }
+      .readiness-bar button.active *,
+      .readiness-bar .readiness-tab.active * {
+        color: #ffffff !important;
+      }
+      .readiness-grid-6 {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+      }
+      .readiness-grid-6 > * {
+        background: #fbf8f7 !important;
+        border: 1.5px solid #d1d5db !important;
+        color: #111827 !important;
+        font-weight: 700 !important;
+        font-size: 0.88rem !important;
+      }
+      .readiness-grid-6 > * span,
+      .readiness-grid-6 > * strong {
+        color: #111827 !important;
+        font-weight: 800 !important;
+      }
+      /* Compact filter chips row so more badges fit on mobile */
+      #filterChips .chip {
+        padding: 5px 10px !important;
+        font-size: 0.82rem !important;
+        font-weight: 700 !important;
+        color: #111827 !important;
+        border-width: 1.5px !important;
+      }
+      #filterChips .chip.active {
+        background: #a33c42 !important;
+        border-color: #8f3137 !important;
+        color: #ffffff !important;
+      }
+      #filterChips .chip.active * {
+        color: #ffffff !important;
+      }
+
+      /* Visible keyboard focus ring for PC arrow navigation */
+      .kb-focus-ring,
+      button:focus-visible,
+      a:focus-visible,
+      [role="button"]:focus-visible {
+        outline: 2px solid #a33c42 !important;
+        outline-offset: 2px !important;
+      }
+
+      /* Keep white text crisp inside dark/colored buttons & headers */
+      .topbar, .topbar *,
+      .btn-primary, .btn-primary *,
+      .btn-wa, .btn-wa *,
+      .btn-excel, .btn-excel *,
+      [id^="mainTabBtn_"].active, [id^="mainTabBtn_"].active *,
+      [id^="subBtn"].active, [id^="subBtn"].active * {
+        color: #ffffff;
+      }
+    }
+  </style>
+
 </head>
 <body>
 
@@ -3567,13 +3902,14 @@
         <span>إدارة التوزيع • قسم الحركة</span>
         <span id="hdrSaveLamp" style="display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.25); font-size:0.7rem; font-weight:800; color:#fff;">
           <span id="hdrSaveDot" style="width:9px; height:9px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; display:inline-block;"></span>
-          <span id="hdrSaveTxt">تم الحفظ (٠٩:١٢ ص)</span>
+          <span id="hdrSaveTxt">تم الحفظ (09:12 AM)</span>
         </span>
       </div>
       <div class="topbar-title">
         <h1 style="display:flex; flex-direction:column; align-items:center; gap:2px; margin:0; line-height:1.25;">
-          <span>مركز تحكم الأسطول</span>
-          <span style="font-size:0.72em; font-weight:700; opacity:0.9; font-family:system-ui,Segoe UI,sans-serif; letter-spacing:0.3px;">Fleet Control Center</span>
+          <span style="font-weight:800; font-size:1.05em;">شركة العبد للأغذية</span>
+          <span style="font-weight:700; font-size:0.86em; opacity:0.96;">مركز تحكم الأسطول</span>
+          <span style="font-size:0.68em; font-weight:600; opacity:0.92; font-family:system-ui,Segoe UI,sans-serif; letter-spacing:0.4px;">El-Abd Foods — Fleet Control Center</span>
         </h1>
         <span id="hdrDriversCount" class="hidden">77</span>
       </div>
@@ -3752,7 +4088,11 @@
         <div style="font-size:0.83rem; font-weight:900; color:#6e2328; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="readiness-title-ico"><svg class="ms-ico" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></span>
           <span>تمام التشغيل اليومي</span>
-          <span id="readinessDateLbl" style="background:#fdf9f8; border:1px solid #dfcac5; color:#6e2328; padding:2px 9px; border-radius:7px; font-size:0.8rem; font-weight:900; letter-spacing:0.2px;"></span>
+          <span style="display:inline-flex; align-items:center; gap:3px; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:8px; padding:1px 4px;">
+            <button type="button" onclick="window.__stepReadinessDay && window.__stepReadinessDay(1)" title="اليوم التالي" style="border:none; background:transparent; color:#111827; font-size:1rem; font-weight:900; padding:0 6px; cursor:pointer; line-height:1.3;">›</button>
+            <span id="readinessDateLbl" onclick="const inp=document.getElementById('readinessDateInput'); if(inp){ try{ inp.showPicker(); }catch(_){ inp.classList.remove('hidden'); inp.focus(); inp.click(); } }" title="اضغط لاختيار أي تاريخ" style="color:#111827; padding:2px 6px; font-size:0.86rem; font-weight:800; letter-spacing:0.3px; cursor:pointer;"></span>
+            <button type="button" onclick="window.__stepReadinessDay && window.__stepReadinessDay(-1)" title="اليوم السابق" style="border:none; background:transparent; color:#111827; font-size:1rem; font-weight:900; padding:0 6px; cursor:pointer; line-height:1.3;">‹</button>
+          </span>
           <span class="dmy-date-wrap"><input type="date" id="readinessDateInput" class="hidden" onchange="onReadinessDateChange(this.value)" lang="en-GB" data-dmy-enhanced="1"><span class="dmy-date-display is-empty">DD/MM/YYYY</span></span>
           <button type="button" id="readinessToggleBtn" class="btn btn-soft" style="padding:3px 10px; font-size:0.72rem; background:#f4e4e1; border-color:#d8bbb5; color:#6e2328;" onclick="toggleReadinessBar()">▼ التفاصيل</button>
         </div>
@@ -3776,8 +4116,8 @@
       <button type="button" class="chip active" style="white-space:nowrap; flex-shrink:0;" data-f="all" onclick="setFilter('all')">الكل (<span id="chipAllCount">76</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="lic_alert" onclick="setFilter('lic_alert')">🪪 تنبيهات الرخص (<span id="chipLicAlertCount">2</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="hc_alert" onclick="setFilter('hc_alert')">🏥 تنبيهات الصحية (<span id="chipHcAlertCount">32</span>)</button>
-      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="issues" onclick="setFilter('issues')">غياب وجزاءات</button>
-      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="ot_alarm" onclick="setFilter('ot_alarm')">إضافي 45س+</button>
+      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="issues" onclick="setFilter('issues')">غياب وجزاءات (<span id="chipIssuesCount">0</span>)</button>
+      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="ot_alarm" onclick="setFilter('ot_alarm')">إضافي 45س+ (<span id="chipOtAlarmCount">0</span>)</button>
     </div>
 
 <!-- مجلد دليل وبطاقات السائقين (مطوي افتراضياً ويُفتح تلقائياً عند البحث أو الفلترة) -->
@@ -9087,7 +9427,7 @@
             <input type="month" id="execDashMonthInput" class="input" style="width:auto; padding:3px 6px; font-size:0.8rem; background:#fdf9f8; color:#6e2328; border:1px solid #dfcac5; border-radius:6px; font-weight:800;" onchange="renderExecutiveDashboard(this.value)">
           </div>
           <button type="button" class="btn" style="padding:7px 13px; font-size:0.78rem; font-weight:800; border-radius:9px; background:#fdf9f8; color:#6e2328; border:1px solid #e2cac5;" onclick="printWeeklyFollowupPdf()">تقرير المتابعة PDF</button>
-          <button type="button" class="btn" style="padding:6px 12px; font-size:0.88rem; font-weight:900; border-radius:9px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.35);" onclick="closeExecutiveDashboard()">✕</button>
+          <button type="button" class="btn" style="padding:6px 12px; font-size:0.88rem; font-weight:900; border-radius:9px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.35);" onclick="history.back(); setTimeout(()=>{ if(document.getElementById('executiveDashboardModal') && !document.getElementById('executiveDashboardModal').classList.contains('hidden')) closeExecutiveDashboard(); }, 40);">↩ رجوع</button>
         </div>
       </div>
       <div id="executiveDashboardBody" style="display:grid; gap:14px; padding:18px 20px;"></div>
@@ -9662,16 +10002,27 @@ function doPost(e) {
       if (archB) archB.textContent = Array.isArray(state.archivedDrivers) ? state.archivedDrivers.length : 0;
       const licCntEl = document.getElementById("chipLicAlertCount");
       const hcCntEl = document.getElementById("chipHcAlertCount");
-      if (licCntEl || hcCntEl) {
-        let lc = 0, hc = 0;
+      const issCntEl = document.getElementById("chipIssuesCount");
+      const otCntEl = document.getElementById("chipOtAlarmCount");
+      if (licCntEl || hcCntEl || issCntEl || otCntEl) {
+        let lc = 0, hc = 0, ic = 0, oc = 0;
         state.drivers.forEach(d => {
           const la = getLicenseExpiryAlert(d.licenseExpiry, state.serviceRefDate);
           const ha = getHealthCertAlert(d.healthCertExpiry, state.serviceRefDate);
           if (la.status === "expired" || la.status === "expiring_soon") lc++;
           if (ha.status === "expired" || ha.status === "expiring_soon") hc++;
+          if (issCntEl || otCntEl) {
+            try {
+              const st = calcDriverSummary(d.code, activeDay);
+              if (issCntEl && (st.roll.absDays > 0 || Number(st.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, st.monthStr) > 0)) ic++;
+              if (otCntEl && (st.otAlarm.level === "exceeded" || st.otAlarm.level === "warning")) oc++;
+            } catch (_) {}
+          }
         });
         if (licCntEl) licCntEl.textContent = lc;
         if (hcCntEl) hcCntEl.textContent = hc;
+        if (issCntEl) issCntEl.textContent = ic;
+        if (otCntEl) otCntEl.textContent = oc;
       }
     }
 
@@ -9867,7 +10218,7 @@ function doPost(e) {
       clearTimeout(_localSaveTimer);
       _localSaveTimer = null;
       _hasPendingLocalSave = false;
-      const nowStr = state.lastSavedAt || new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const nowStr = state.lastSavedAt || new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
       idbPutState(state);
       let lsOk = false;
       const payloadStr = JSON.stringify(compactStateForCloud(state));
@@ -9898,7 +10249,7 @@ function doPost(e) {
     }
     function saveStore(immediate = false) {
       if (!_postUnlockDone || !_storeHydrated) return false;
-      const nowStr = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const nowStr = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
       state.lastSavedAt = nowStr;
       state.savedAtEpoch = Date.now();
       state._localBuildTag = "ELABD_FLEET_MASTER_FINAL";
@@ -10928,6 +11279,7 @@ function doPost(e) {
           <h2>السجل اليومي التفصيلي للحضور والإضافي والملاحظات</h2>
           <table border="1"><thead><tr>${dThHtml}</tr></thead><tbody>${dTrHtml}</tbody></table>
         
+
 
 
 
@@ -17372,9 +17724,39 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       dd.classList.remove("hidden");
     }
 
+    window._searchDropdownIdx = -1;
     function onGlobalSearchKeydown(ev) {
-      if (ev.key !== "Enter") return;
+      const dd = document.getElementById("searchJumpDropdown");
+      const items = dd && !dd.classList.contains("hidden") ? Array.from(dd.querySelectorAll(".search-jump-item")) : [];
+      if (ev.key === "ArrowDown" && items.length) {
+        ev.preventDefault();
+        window._searchDropdownIdx = (window._searchDropdownIdx + 1) % items.length;
+        items.forEach((el, i) => el.classList.toggle("kb-active", i === window._searchDropdownIdx));
+        items[window._searchDropdownIdx].scrollIntoView({ block: "nearest" });
+        return;
+      }
+      if (ev.key === "ArrowUp" && items.length) {
+        ev.preventDefault();
+        window._searchDropdownIdx = (window._searchDropdownIdx - 1 + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle("kb-active", i === window._searchDropdownIdx));
+        items[window._searchDropdownIdx].scrollIntoView({ block: "nearest" });
+        return;
+      }
+      if (ev.key === "Escape") {
+        if (dd && !dd.classList.contains("hidden")) {
+          dd.classList.add("hidden");
+          window._searchDropdownIdx = -1;
+          ev.stopPropagation();
+        }
+        return;
+      }
+      if (ev.key !== "Enter") { window._searchDropdownIdx = -1; return; }
       ev.preventDefault();
+      if (items.length && window._searchDropdownIdx >= 0 && items[window._searchDropdownIdx]) {
+        items[window._searchDropdownIdx].click();
+        window._searchDropdownIdx = -1;
+        return;
+      }
       const inp = document.getElementById("searchInput");
       const raw = String((inp && inp.value) || "").trim();
       if (!raw) return;
@@ -17384,7 +17766,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const matches = state.drivers.filter(d =>
         normArSearch(d.code).includes(q) || normArSearch(d.name).includes(q)
       );
-      if (matches.length === 1) { jumpToDriverFromSearch(matches[0].code); }
+      if (matches.length >= 1) { jumpToDriverFromSearch(matches[0].code); }
     }
 
     function jumpToDriverFromSearch(code) {
@@ -20633,7 +21015,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <span style="font-size:0.72rem; font-weight:700; color:#fde68a; font-family:system-ui,Segoe UI,sans-serif;">Operational Analytics</span>
           </div>
         </div>
-        <button type="button" class="btn" style="padding:4px 10px; font-size:0.84rem; font-weight:900; border-radius:8px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.35);" onclick="closeOpsAnalyticsModal()">✕</button>
+        <button type="button" class="btn" style="padding:4px 10px; font-size:0.84rem; font-weight:900; border-radius:8px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.35);" onclick="history.back(); setTimeout(()=>{ if(document.getElementById('opsAnalyticsModal') && !document.getElementById('opsAnalyticsModal').classList.contains('hidden')) closeOpsAnalyticsModal(); }, 40);">↩ رجوع</button>
       </div>
 
       <div style="padding:8px 16px 0;">
@@ -21429,16 +21811,16 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const bx = cx - barW / 2;
         const by = baseLineY - bh;
         const dotY = padT + plotH - (Math.min(maxInc, rate) / maxInc) * plotH;
-        const nearDot = Math.abs(dotY - (by - 7)) < 20;
-        const putInsideBar = nearDot && bh >= 28;
-        const lblY = putInsideBar ? (by + 16) : Math.max(14, by - 8);
-        const lblFill = putInsideBar ? "#ffffff" : (avgOt >= 3 ? "#b91c1c" : (avgOt >= 2 ? "#9a6700" : "#1d5675"));
-        const lblStroke = putInsideBar ? "none" : "#ffffff";
+        const isZeroOt = avgOt <= 0.01;
+        const nearThresh = Math.abs((by - 9) - threshY) < 12;
+        const lblY = isZeroOt ? (baseLineY + 13) : (nearThresh ? Math.max(14, by - 16) : Math.max(14, by - 8));
+        const lblFill = avgOt >= 3 ? "#b91c1c" : (avgOt >= 2 ? "#9a6700" : "#1d5675");
+        const lblStroke = "#ffffff";
         const fillId = avgOt >= 3 ? "url(#shiftRedGrad)" : (avgOt >= 2 ? "url(#shiftAmberGrad)" : "url(#shiftBlueGrad)");
         return `
           <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="6" fill="${fillId}"></rect>
-          <text x="${cx.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" font-size="9.4" font-weight="800" font-family="Cairo, system-ui, Segoe UI, sans-serif" fill="${lblFill}" stroke="${lblStroke}" stroke-width="${putInsideBar ? 0 : 2.6}" stroke-linejoin="round" style="paint-order:stroke fill;">${avgOt} س</text>
-          <text x="${cx.toFixed(1)}" y="${baseLineY + 17}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Cairo, system-ui, Segoe UI, sans-serif" fill="#4a1620" direction="ltr" unicode-bidi="bidi-override">${escHtml(r.shift)}</text>
+          <text x="${cx.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" font-size="9.4" font-weight="800" font-family="Cairo, system-ui, Segoe UI, sans-serif" fill="${lblFill}" stroke="${lblStroke}" stroke-width="2.6" stroke-linejoin="round" style="paint-order:stroke fill;">${avgOt} س</text>
+          <text x="${cx.toFixed(1)}" y="${baseLineY + (isZeroOt ? 25 : 17)}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Cairo, system-ui, Segoe UI, sans-serif" fill="#4a1620" direction="ltr" unicode-bidi="bidi-override">${escHtml(r.shift)}</text>
           <text x="${cx.toFixed(1)}" y="${baseLineY + 31}" text-anchor="middle" font-size="8.2" font-weight="700" font-family="Cairo, system-ui, Segoe UI, sans-serif" fill="#6e4e47">${r.days} يوم</text>`;
       }).join("");
 
@@ -21505,7 +21887,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#b91c1c;margin-left:3px;"></span>3س+ سهر</span>
             <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#a0662a;margin-left:3px;"></span>2–3س</span>
             <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#1d5675;margin-left:3px;"></span>أقل من 2س</span>
-            <span><span style="display:inline-block;width:13px;height:2.5px;background:#d4a24c;vertical-align:middle;margin-left:3px;"></span>نسبة المخالفات/الحوادث %</span>
+            <span><span style="display:inline-block;width:13px;height:2.5px;background:#d4a24c;vertical-align:middle;margin-left:3px;"></span>نسبة المخالفات %</span>
           </div>
 
         </div>`;
@@ -22133,7 +22515,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.19-v3";
+      const APP_SCHEMA_VERSION = "2026.12.19-v5";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -22972,4 +23354,193 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <!-- /PWA Service Worker -->
+
+  <script id="universalBackAndKeyboardV4">
+    (function() {
+      
+      window.__stepReadinessDay = function(delta) {
+        try {
+          const cur = (typeof activeDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(activeDay))
+            ? activeDay
+            : (document.getElementById("readinessDateInput")?.value || new Date().toISOString().slice(0, 10));
+          const [y, m, d] = cur.split("-").map(Number);
+          const dt = new Date(y, m - 1, d + Number(delta || 0));
+          const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+          if (typeof onReadinessDateChange === "function") onReadinessDateChange(iso);
+        } catch (_) {}
+      };
+      window.__fmtTimeEn = function(val) {
+        const map = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+        return String(val || "")
+          .replace(/[٠-٩]/g, ch => map[ch] || ch)
+          .replace(/\s*ص\b/g, " AM")
+          .replace(/\s*م\b/g, " PM");
+      };
+      let _navLock = false;
+      const pushHist = (obj) => {
+        if (_navLock || typeof window.__fleetPushView !== "function") return;
+        try { history.pushState(obj, "", ""); } catch (_) {}
+      };
+
+      // Wrap openDriver & backToList so Back ALWAYS returns from Driver Card to Drivers List
+      const _origOpenDriver = window.openDriver;
+      if (typeof _origOpenDriver === "function") {
+        window.openDriver = function(code, fromPop) {
+          const res = _origOpenDriver.call(this, code);
+          if (!fromPop) pushHist({ fleetDriver: String(code), fleetSubTab: "daily" });
+          return res;
+        };
+      }
+      const _origBackToList = window.backToList;
+      if (typeof _origBackToList === "function") {
+        window.backToList = function(fromPop) {
+          const res = _origBackToList.call(this);
+          if (!fromPop && history.state && history.state.fleetDriver) {
+            try { history.replaceState({ fleetTab: "save", fleetRoot: false }, "", ""); } catch (_) {}
+          }
+          return res;
+        };
+      }
+
+      // Wrap switchSubTab so Back steps through Daily <-> Month <-> Year <-> Card <-> Tech <-> Admin <-> Comp
+      const _origSwitchSubTab = window.switchSubTab;
+      if (typeof _origSwitchSubTab === "function") {
+        window.switchSubTab = function(tab, fromPop) {
+          const res = _origSwitchSubTab.call(this, tab);
+          if (!fromPop && typeof activeCode !== "undefined" && activeCode) {
+            const cur = history.state || {};
+            if (cur.fleetSubTab !== tab) {
+              pushHist({ fleetDriver: String(activeCode), fleetSubTab: tab });
+            }
+          }
+          return res;
+        };
+      }
+
+      // Capture-phase popstate for folder-like Driver Card & SubTab step-back before fallback exits app
+      window.addEventListener("popstate", function(ev) {
+        const cardBox = document.getElementById("driverCardBox");
+        const isCardOpen = cardBox && !cardBox.classList.contains("hidden");
+        const hasOpenModal = Array.from(document.querySelectorAll(".modal-bg")).some(el =>
+          el.id !== "appLockOverlay" && el.id !== "pinOverlay" && !el.classList.contains("hidden") &&
+          window.getComputedStyle(el).display !== "none"
+        );
+        if (hasOpenModal || !isCardOpen) return;
+
+        const st = (ev && ev.state) || {};
+        _navLock = true;
+        try {
+          if (st.fleetDriver && st.fleetSubTab && typeof window.switchSubTab === "function") {
+            if (typeof activeCode !== "undefined" && String(activeCode) !== String(st.fleetDriver) && typeof window.openDriver === "function") {
+              window.openDriver(st.fleetDriver, true);
+            }
+            window.switchSubTab(st.fleetSubTab, true);
+            ev.stopImmediatePropagation();
+          } else if (typeof window.backToList === "function") {
+            window.backToList(true);
+            ev.stopImmediatePropagation();
+          }
+        } finally {
+          setTimeout(() => { _navLock = false; }, 60);
+        }
+      }, true);
+
+      // Global Desktop PC Keyboard Arrow Navigation (Up / Down / Left / Right + Enter + Escape)
+      function isTextEditable(el) {
+        if (!el) return false;
+        const tag = (el.tagName || "").toUpperCase();
+        if (tag === "TEXTAREA" || tag === "SELECT") return true;
+        if (tag === "INPUT") {
+          const t = (el.type || "text").toLowerCase();
+          return !["button", "submit", "reset", "checkbox", "radio"].includes(t);
+        }
+        return Boolean(el.isContentEditable);
+      }
+
+      function getVisibleFocusables() {
+        const openModals = Array.from(document.querySelectorAll(".modal-bg")).filter(el =>
+          !el.classList.contains("hidden") && window.getComputedStyle(el).display !== "none"
+        );
+        const scope = openModals.length ? openModals[openModals.length - 1] : document.body;
+        const sel = 'button:not([disabled]), a[href], [role="button"], .month-day-cell, .driver-card, .admin-hub-card';
+        return Array.from(scope.querySelectorAll(sel)).filter(el => {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return false;
+          const st = window.getComputedStyle(el);
+          return st.visibility !== "hidden" && st.display !== "none";
+        });
+      }
+
+      document.addEventListener("keydown", function(ev) {
+        if (ev.key === "Escape" || (ev.key === "Backspace" && !isTextEditable(ev.target))) {
+          if (ev.target && ev.target.id === "searchInput" && ev.key === "Backspace") return;
+          if (ev.target && ev.target.id === "searchInput" && ev.key === "Escape") return;
+          const openModals = Array.from(document.querySelectorAll(".modal-bg")).filter(el =>
+            el.id !== "appLockOverlay" && el.id !== "pinOverlay" && !el.classList.contains("hidden") &&
+            window.getComputedStyle(el).display !== "none"
+          );
+          const cardBox = document.getElementById("driverCardBox");
+          const curNavTab = (window.__fleetNavStack && window.__fleetNavStack.length > 1)
+            ? window.__fleetNavStack[window.__fleetNavStack.length - 1]
+            : "save";
+          if (openModals.length || (cardBox && !cardBox.classList.contains("hidden")) || curNavTab !== "save") {
+            ev.preventDefault();
+            history.back();
+          }
+          return;
+        }
+
+        if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(ev.key)) return;
+        if (isTextEditable(document.activeElement)) return;
+        if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+
+        const list = getVisibleFocusables();
+        if (!list.length) return;
+        const cur = document.activeElement;
+        if (!cur || !list.includes(cur)) {
+          ev.preventDefault();
+          list[0].focus();
+          return;
+        }
+
+        const cr = cur.getBoundingClientRect();
+        const cx = cr.left + cr.width / 2;
+        const cy = cr.top + cr.height / 2;
+        let best = null;
+        let bestScore = Infinity;
+
+        for (const el of list) {
+          if (el === cur) continue;
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          const dx = x - cx;
+          const dy = y - cy;
+          let ok = false, primary = 0, cross = 0;
+          if (ev.key === "ArrowRight") { ok = dx > 6; primary = dx; cross = Math.abs(dy); }
+          else if (ev.key === "ArrowLeft") { ok = dx < -6; primary = -dx; cross = Math.abs(dy); }
+          else if (ev.key === "ArrowDown") { ok = dy > 6; primary = dy; cross = Math.abs(dx); }
+          else if (ev.key === "ArrowUp") { ok = dy < -6; primary = -dy; cross = Math.abs(dx); }
+          if (!ok) continue;
+          const score = primary + cross * 2.1;
+          if (score < bestScore) { bestScore = score; best = el; }
+        }
+        if (best) {
+          ev.preventDefault();
+          best.focus();
+          best.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      });
+
+      const _normSaveLamp = () => {
+        const el = document.getElementById("hdrSaveTxt");
+        if (el && el.textContent) {
+          const next = window.__fmtTimeEn(el.textContent);
+          if (next !== el.textContent) el.textContent = next;
+        }
+      };
+      _normSaveLamp();
+      setInterval(_normSaveLamp, 1500);
+    })();
+  </script>
 </body></html>
