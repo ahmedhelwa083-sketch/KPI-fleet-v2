@@ -17427,7 +17427,20 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function closeQuickLookupModal() { document.getElementById("quickLookupModal").classList.add("hidden"); }
 
     /* === مركز الأدوات الإدارية === */
-    function openAdminToolsHub() { document.getElementById("adminToolsHubModal").classList.remove("hidden"); }
+    function openAdminToolsHub() {
+      const hub = document.getElementById("adminToolsHubModal");
+      if (!hub) return;
+      hub.classList.remove("hidden");
+      window._adminHubReturnPending = false;
+      window._activeAdminSubModal = null;
+      if (!window.__fleetModalStack) window.__fleetModalStack = [];
+      if (!window.__fleetModalStack.includes("adminToolsHubModal")) {
+        window.__fleetModalStack.push("adminToolsHubModal");
+      }
+      try {
+        history.pushState({ fleetModal: "adminToolsHubModal", hubRoot: true }, "", "");
+      } catch (_) {}
+    }
     function closeAdminToolsHub() { document.getElementById("adminToolsHubModal").classList.add("hidden"); }
 
     /* === تفريغ سريع لدفتر الإضافي (دورة 16 -> 15) === */
@@ -22908,7 +22921,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(r => { if (r && r.update) r.update().catch(() => {}); }).catch(() => {});
   });
 }
 </script>

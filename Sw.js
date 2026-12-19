@@ -1,4 +1,4 @@
-const CACHE_NAME = 'elabd-fleet-v1';
+const CACHE_NAME = 'elabd-fleet-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -42,7 +42,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first with background update (Stale-While-Revalidate) for app shell, fonts, and SDK scripts
+  // Network-First for HTML / navigation so updates appear immediately on mobile
+  const isHtml =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html');
+
+  if (isHtml) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first with background refresh for static icons / fonts / SDK scripts
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
@@ -54,7 +75,6 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => cached);
-
       return cached || networkFetch;
     })
   );
