@@ -21730,27 +21730,51 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
     window._adminHubReturnPending = false;
     window._activeAdminSubModal = null;
+    function _markAdminSubModal(target) {
+      if (!target || target.id === 'adminToolsHubModal') return false;
+      target.classList.add('admin-sub-fullscreen');
+      target.dataset.fromAdminHub = '1';
+      window._activeAdminSubModal = target;
+      window._adminHubReturnPending = true;
+      const closeBtns = target.querySelectorAll('button[onclick*="close"]');
+      closeBtns.forEach(btn => {
+        if ((btn.textContent || '').trim() === '✕') {
+          btn.dataset.origLabel = '✕';
+          btn.textContent = '→ رجوع';
+          btn.style.fontWeight = '900';
+          btn.style.padding = '5px 14px';
+        }
+      });
+      if (window.__fleetModalStack) {
+        if (!window.__fleetModalStack.includes('adminToolsHubModal')) {
+          window.__fleetModalStack.push('adminToolsHubModal');
+        }
+        if (target.id && !window.__fleetModalStack.includes(target.id)) {
+          window.__fleetModalStack.push(target.id);
+        }
+      }
+      try {
+        history.pushState({ fleetModal: target.id || 'adminSub', fromAdminHub: true }, '', '');
+      } catch (_) {}
+      return true;
+    }
     function openFromAdminHub(openFn) {
       window._adminHubReturnPending = true;
+      window.__fleetClosingHubForSub = true;
       closeAdminToolsHub();
+      window.__fleetClosingHubForSub = false;
       if (typeof openFn === "function") openFn();
-      setTimeout(() => {
+      const grabSub = () => {
         const openModals = Array.from(document.querySelectorAll('.modal-bg:not(.hidden)')).filter(m => m.id !== 'adminToolsHubModal');
         const target = openModals[openModals.length - 1];
-        if (target) {
-          target.classList.add('admin-sub-fullscreen');
-          window._activeAdminSubModal = target;
-          const closeBtns = target.querySelectorAll('button[onclick*="close"]');
-          closeBtns.forEach(btn => {
-            if ((btn.textContent || '').trim() === '✕') {
-              btn.dataset.origLabel = '✕';
-              btn.textContent = '→ رجوع';
-              btn.style.fontWeight = '900';
-              btn.style.padding = '5px 14px';
-            }
-          });
+        if (target) _markAdminSubModal(target);
+      };
+      grabSub();
+      setTimeout(() => {
+        if (!window._activeAdminSubModal || window._activeAdminSubModal.classList.contains('hidden')) {
+          grabSub();
         }
-      }, 15);
+      }, 25);
     }
     (function setupAdminHubBackReturn() {
       const closeFnNames = [
@@ -22200,8 +22224,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (__fleetHandlingPop) return;
         const openNow = Array.from(document.querySelectorAll(".modal-bg")).filter(isVisibleModal);
         const openIds = new Set(openNow.map(el => el.id).filter(Boolean));
-        // Remove any closed modals from stack
-        window.__fleetModalStack = window.__fleetModalStack.filter(id => openIds.has(id));
+        // Remove closed modals from stack, while keeping adminToolsHubModal as parent during sub-modal navigation
+        window.__fleetModalStack = window.__fleetModalStack.filter(id => {
+          if (id === "adminToolsHubModal" && (window._adminHubReturnPending || window.__fleetClosingHubForSub || window._activeAdminSubModal)) {
+            return true;
+          }
+          return openIds.has(id);
+        });
         // Push newly opened modals onto stack + browser history
         openNow.forEach(el => {
           if (!el.id) return;
@@ -22244,9 +22273,20 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const el = document.getElementById(topId);
           if (el) {
             __fleetHandlingPop = true;
-            const wasAdminSub = el.classList.contains("admin-sub-fullscreen") || window._activeAdminSubModal === el || (window._adminHubReturnPending && el.id !== "adminToolsHubModal");
+            const wasAdminSub = (el.id !== "adminToolsHubModal") && (
+              el.classList.contains("admin-sub-fullscreen") ||
+              el.dataset.fromAdminHub === "1" ||
+              window._activeAdminSubModal === el ||
+              window._adminHubReturnPending ||
+              Boolean(ev && ev.state && ev.state.fromAdminHub)
+            );
             el.classList.add("hidden");
             el.classList.remove("admin-sub-fullscreen");
+            if (el.dataset) delete el.dataset.fromAdminHub;
+            el.querySelectorAll('button[data-orig-label]').forEach(btn => {
+              btn.textContent = btn.dataset.origLabel || '✕';
+              delete btn.dataset.origLabel;
+            });
             if (wasAdminSub) {
               window._activeAdminSubModal = null;
               window._adminHubReturnPending = false;
@@ -22259,6 +22299,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
                 try { history.pushState({ fleetModal: "adminToolsHubModal" }, "", ""); } catch (_) {}
                 setTimeout(() => { __fleetHandlingPop = false; }, 60);
                 return;
+              }
+            }
+            if (el.id === "adminToolsHubModal") {
+              window._activeAdminSubModal = null;
+              window._adminHubReturnPending = false;
+              window.__fleetModalStack = window.__fleetModalStack.filter(id => id !== "adminToolsHubModal");
+              if (typeof window.switchMainToolbarTab === "function") {
+                const curTab = (window.__fleetNavStack && window.__fleetNavStack[window.__fleetNavStack.length - 1]) || "save";
+                if (curTab !== "save") window.switchMainToolbarTab("save", true);
               }
             }
             setTimeout(() => { __fleetHandlingPop = false; }, 60);
