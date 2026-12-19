@@ -66,7 +66,7 @@
     }
 
     /* مقدمة البرنامج: (RTL) أول عمود = اليمين
-       إدارة التوزيع • قسم الحركة ← أعلى اليمين | العنوان ← منتصف السطر | لوجو العبد ← أعلى الشمال */
+       إدارة التوزيع ← أعلى اليمين | العنوان ← منتصف السطر | لوجو العبد ← أعلى الشمال */
     .topbar-head {
       display: grid;
       grid-template-columns: 1fr minmax(0, 2fr) 1fr;
@@ -3564,9 +3564,8 @@
         gap: 12px !important;
         flex-wrap: wrap !important;
       }
-      .topbar .topbar-dept { order: 1 !important; }
-      .topbar .topbar-title { order: 2 !important; flex: 1 1 auto !important; text-align: center !important; }
-      .topbar .topbar-logo-wrap { order: 3 !important; }
+      .topbar .topbar-title { order: 1 !important; flex: 1 1 auto !important; text-align: center !important; }
+      .topbar .topbar-logo-wrap { order: 2 !important; flex-shrink: 0 !important; }
       .topbar h1 { font-size: 1.18rem !important; color: #fff !important; }
       @media (max-width: 640px) {
         .topbar { padding: 8px 10px !important; }
@@ -3898,18 +3897,12 @@
   <!-- الشريط العلوي المباشر (بدون أي مربع أسفل العنوان الرئيسي) -->
   <header class="topbar">
     <div class="topbar-head">
-      <div class="topbar-dept" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span>إدارة التوزيع • قسم الحركة</span>
-        <span id="hdrSaveLamp" style="display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.25); font-size:0.7rem; font-weight:800; color:#fff;">
-          <span id="hdrSaveDot" style="width:9px; height:9px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; display:inline-block;"></span>
-          <span id="hdrSaveTxt">تم الحفظ (09:12 AM)</span>
-        </span>
-      </div>
+      
       <div class="topbar-title">
-        <h1 style="display:flex; flex-direction:column; align-items:center; gap:2px; margin:0; line-height:1.25;">
-          <span style="font-weight:800; font-size:1.05em;">شركة العبد للأغذية</span>
-          <span style="font-weight:700; font-size:0.86em; opacity:0.96;">مركز تحكم الأسطول</span>
-          <span style="font-size:0.68em; font-weight:600; opacity:0.92; font-family:system-ui,Segoe UI,sans-serif; letter-spacing:0.4px;">El-Abd Foods — Fleet Control Center</span>
+        <h1 style="display:flex; flex-direction:column; align-items:center; gap:3px; margin:0; line-height:1.25; text-align:center;">
+          <span style="font-weight:800; font-size:1.12em;">شركة العبد للأغذية</span>
+          <span style="font-weight:700; font-size:0.86em; opacity:0.95;">إدارة التوزيع</span>
+          <span style="font-weight:600; font-size:0.78em; opacity:0.90;">مركز تحكم الأسطول</span>
         </h1>
         <span id="hdrDriversCount" class="hidden">77</span>
       </div>
@@ -3923,7 +3916,7 @@
     <!-- شريط البحث الموحد والتاريخ المرن والحفظ المباشر -->
     <div class="no-print home-search-dock" style="margin-bottom:10px;">
       <button type="button" id="directSaveBtn" class="btn dock-btn-save" onclick="saveAndAutoClean()" title="حفظ فوري ثم تنظيف الذاكرة المؤقتة تلقائياً بعد التأكد من نجاح الحفظ">
-        حفظ البيانات
+        حفظ البيانات <span id="hdrSaveLamp" style="display:inline-flex; align-items:center; gap:4px; margin-right:6px; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,0.22); font-size:0.72rem; font-weight:700; color:#fff; vertical-align:middle;"><span id="hdrSaveDot" style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block;"></span><span id="hdrSaveTxt" dir="ltr" style="unicode-bidi:isolate;">9:12 AM</span></span>
       </button>
       <button type="button" id="saveAndExitBtn" class="btn btn-soft dock-btn-clean" onclick="saveAndExitApp()" style="border:1.5px solid #923438;color:#6f1926;font-weight:800;" title="التأكد من حفظ جميع البيانات قبل الخروج">
         ↩ حفظ وخروج
@@ -9980,7 +9973,7 @@ function doPost(e) {
           dotEl.style.background = "#22c55e";
           dotEl.style.boxShadow = "0 0 8px #22c55e";
           const _shortTime = customTimeStr ? String(customTimeStr).replace(/(:[\d٠-٩]{2}):[\d٠-٩]{2}/g, "$1") : "";
-          txtEl.textContent = _shortTime ? `تم الحفظ (${_shortTime})` : "تم الحفظ";
+          txtEl.textContent = _shortTime ? (window.__fmtTimeEn ? window.__fmtTimeEn(_shortTime) : _shortTime) : "✓";
         } else {
           dotEl.style.background = "#ef4444";
           dotEl.style.boxShadow = "0 0 8px #ef4444";
@@ -10218,7 +10211,7 @@ function doPost(e) {
       clearTimeout(_localSaveTimer);
       _localSaveTimer = null;
       _hasPendingLocalSave = false;
-      const nowStr = state.lastSavedAt || new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      const nowStr = state.lastSavedAt || new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
       idbPutState(state);
       let lsOk = false;
       const payloadStr = JSON.stringify(compactStateForCloud(state));
@@ -10249,7 +10242,7 @@ function doPost(e) {
     }
     function saveStore(immediate = false) {
       if (!_postUnlockDone || !_storeHydrated) return false;
-      const nowStr = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      const nowStr = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
       state.lastSavedAt = nowStr;
       state.savedAtEpoch = Date.now();
       state._localBuildTag = "ELABD_FLEET_MASTER_FINAL";
@@ -15518,7 +15511,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       box.innerHTML = `<div class="official-card" style="padding:18px;">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #923438; padding-bottom:8px; margin-bottom:14px;">
-          <div><strong>إدارة التوزيع • قسم الحركة — شركة العبد للأغذية</strong><br/><span style="font-size:0.86rem;">ملخص المتابعة التنفيذي المختصر (بالأرقام فقط) — شهر ${escHtml(mStr)}</span></div>
+          <div><strong>إدارة التوزيع — شركة العبد للأغذية</strong><br/><span style="font-size:0.86rem;">ملخص المتابعة التنفيذي المختصر (بالأرقام فقط) — شهر ${escHtml(mStr)}</span></div>
           <img src="${CARD_LOGO}" alt="" style="height:42px;">
         </div>
 
@@ -22535,7 +22528,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.19-v7";
+      const APP_SCHEMA_VERSION = "2026.12.19-v8";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -23410,10 +23403,14 @@ if ('serviceWorker' in navigator) {
       };
       window.__fmtTimeEn = function(val) {
         const map = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
-        return String(val || "")
+        let out = String(val || "")
           .replace(/[٠-٩]/g, ch => map[ch] || ch)
-          .replace(/\s*ص\b/g, " AM")
-          .replace(/\s*م\b/g, " PM");
+          .replace(/\s*ص(?=$|\s|\))/g, " AM")
+          .replace(/\s*م(?=$|\s|\))/g, " PM")
+          .replace(/\b0([1-9]):/g, "$1:");
+        // Extract just the time token for compact lamp beside Save button
+        const tm = out.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i);
+        return tm ? tm[1].toUpperCase() : out.replace(/تم الحفظ\s*/g, "").replace(/[()]/g, "").trim();
       };
       let _navLock = false;
       const pushHist = (obj) => {
