@@ -22133,11 +22133,30 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.17-v2";
+      const APP_SCHEMA_VERSION = "2026.12.19-v3";
       window.__fleetNavStack = ["save"];
-      try {
-        localStorage.setItem("elabd_app_schema_version", APP_SCHEMA_VERSION);
-      } catch (_) {}
+      window.__fleetModalStack = [];
+      let __fleetHandlingPop = false;
+      try { localStorage.setItem("elabd_app_schema_version", APP_SCHEMA_VERSION); } catch (_) {}
+
+      const isVisibleModal = (el) => {
+        if (!el || !el.classList || !el.classList.contains("modal-bg")) return false;
+        if (el.id === "appLockOverlay" || el.id === "pinOverlay" || el.id === "lockScreen") return false;
+        if (el.classList.contains("hidden")) return false;
+        const st = window.getComputedStyle(el);
+        return st.display !== "none" && st.visibility !== "hidden";
+      };
+
+      const pushView = (stateObj) => {
+        if (__fleetHandlingPop) return;
+        try {
+          const cur = history.state || {};
+          if (stateObj.fleetModal && cur.fleetModal === stateObj.fleetModal) return;
+          if (stateObj.fleetTab && cur.fleetTab === stateObj.fleetTab && !cur.fleetModal) return;
+          history.pushState(stateObj, "", "");
+        } catch (_) {}
+      };
+      window.__fleetPushView = pushView;
 
       function ensureUnifiedBackBar(tabKey) {
         const panel = document.getElementById("mainTabPanel_" + tabKey);
@@ -22164,7 +22183,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             const top = window.__fleetNavStack[window.__fleetNavStack.length - 1];
             if (top !== tabKey) {
               window.__fleetNavStack.push(tabKey);
-              try { history.pushState({ fleetTab: tabKey }, "", ""); } catch (_) {}
+              if (tabKey !== "save") pushView({ fleetTab: tabKey });
             }
           }
         };
@@ -22182,6 +22201,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
       };
 
+      // Close completely WITHOUT showing password overlay
       window.saveAndExitApp = async function() {
         const hadUnpushed = (typeof _hasLocalUnpushedEdits !== "undefined" && Boolean(_hasLocalUnpushedEdits));
         try {
@@ -22208,48 +22228,64 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         try {
           if (typeof APP_LOCK_SESSION_KEY === "string") sessionStorage.removeItem(APP_LOCK_SESSION_KEY);
         } catch (_) {}
+
+        // Try closing app window directly (never show password lock screen)
+        try { window.close(); } catch (_) {}
         try {
-          if (typeof window.close === "function" && window.opener) {
-            window.close();
-            return;
-          }
+          if (window.opener) { window.close(); return; }
         } catch (_) {}
-        try {
-          const ov = document.getElementById("appLockOverlay");
-          const inp = document.getElementById("appLockInput");
-          if (inp) inp.value = "";
-          if (ov) { ov.classList.remove("hidden"); ov.style.display = ""; }
-        } catch (_) {}
+
+        // Android PWA / mobile fallback: step out of history stack or show clean closed message
+        setTimeout(() => {
+          const overlay = document.getElementById("appLockOverlay");
+          if (overlay) { overlay.classList.add("hidden"); overlay.style.display = "none"; }
+          try {
+            if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && history.length > 1) {
+              history.go(-(history.length));
+              return;
+            }
+          } catch (_) {}
+          document.body.innerHTML = `
+            <div dir="rtl" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8f1f0;font-family:'Cairo',sans-serif;padding:24px;text-align:center;">
+              <div style="background:#fff;border:2px solid #923438;border-radius:16px;padding:28px 24px;max-width:360px;box-shadow:0 8px 24px rgba(146,52,56,0.12);">
+                <div style="font-size:2rem;margin-bottom:8px;">✅</div>
+                <div style="font-size:1.15rem;font-weight:900;color:#832232;margin-bottom:6px;">تم الحفظ والخروج بأمان</div>
+                <div style="font-size:0.9rem;color:#4b5563;margin-bottom:16px;">يمكنك الآن إغلاق نافذة التطبيق.</div>
+              </div>
+            </div>`;
+        }, 120);
       };
 
-      // === Universal Modal + Tab Back-Button Stack (Mobile & Chrome) ===
-      window.__fleetModalStack = window.__fleetModalStack || [];
-      let __fleetHandlingPop = false;
-      const isVisibleModal = (el) => {
-        if (!el || !el.classList || !el.classList.contains("modal-bg")) return false;
-        if (el.id === "pinOverlay" || el.id === "lockScreen") return false;
-        if (el.classList.contains("hidden")) return false;
-        const st = window.getComputedStyle(el);
-        return st.display !== "none" && st.visibility !== "hidden";
-      };
+      // Wrap Manager/Executive Dashboards so Back ALWAYS returns cleanly to Home
+      ["openExecutiveDashboard", "openOpsAnalyticsModal"].forEach(fnName => {
+        const origFn = window[fnName];
+        if (typeof origFn === "function") {
+          window[fnName] = function() {
+            const res = origFn.apply(this, arguments);
+            const id = fnName === "openExecutiveDashboard" ? "executiveDashboardModal" : "opsAnalyticsModal";
+            pushView({ fleetModal: id, returnHome: true });
+            return res;
+          };
+        }
+      });
 
       const syncModalStack = () => {
         if (__fleetHandlingPop) return;
         const openNow = Array.from(document.querySelectorAll(".modal-bg")).filter(isVisibleModal);
         const openIds = new Set(openNow.map(el => el.id).filter(Boolean));
-        // Remove closed modals from stack, while keeping adminToolsHubModal as parent during sub-modal navigation
+        // Keep adminToolsHubModal in stack while a sub-modal launched from it is open
         window.__fleetModalStack = window.__fleetModalStack.filter(id => {
           if (id === "adminToolsHubModal" && (window._adminHubReturnPending || window.__fleetClosingHubForSub || window._activeAdminSubModal)) {
             return true;
           }
           return openIds.has(id);
         });
-        // Push newly opened modals onto stack + browser history
         openNow.forEach(el => {
           if (!el.id) return;
           if (!window.__fleetModalStack.includes(el.id)) {
             window.__fleetModalStack.push(el.id);
-            try { history.pushState({ fleetModal: el.id }, "", ""); } catch (_) {}
+            const isFromHub = el.dataset.fromAdminHub === "1" || el.classList.contains("admin-sub-fullscreen");
+            pushView({ fleetModal: el.id, fromAdminHub: isFromHub });
           }
         });
       };
@@ -22270,8 +22306,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (_) {}
       try { history.replaceState({ fleetTab: "save", fleetRoot: true }, "", ""); } catch (_) {}
+
+      const closeModalEl = (el) => {
+        if (!el) return;
+        el.classList.add("hidden");
+        el.classList.remove("admin-sub-fullscreen");
+        if (el.dataset) delete el.dataset.fromAdminHub;
+        el.querySelectorAll('button[data-orig-label]').forEach(btn => {
+          btn.textContent = btn.dataset.origLabel || '✕';
+          delete btn.dataset.origLabel;
+        });
+      };
+
       window.addEventListener("popstate", function(ev) {
-        // 1) Close the topmost open modal first (e.g., Travel Allowance -> Admin Tools -> Home)
         const openNow = Array.from(document.querySelectorAll(".modal-bg")).filter(isVisibleModal);
         let topId = null;
         while (window.__fleetModalStack.length) {
@@ -22282,25 +22329,22 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (!topId && openNow.length) {
           topId = openNow[openNow.length - 1].id;
         }
+
         if (topId) {
           const el = document.getElementById(topId);
           if (el) {
             __fleetHandlingPop = true;
             const wasAdminSub = (el.id !== "adminToolsHubModal") && (
               el.classList.contains("admin-sub-fullscreen") ||
-              el.dataset.fromAdminHub === "1" ||
+              (el.dataset && el.dataset.fromAdminHub === "1") ||
               window._activeAdminSubModal === el ||
               window._adminHubReturnPending ||
               Boolean(ev && ev.state && ev.state.fromAdminHub)
             );
-            el.classList.add("hidden");
-            el.classList.remove("admin-sub-fullscreen");
-            if (el.dataset) delete el.dataset.fromAdminHub;
-            el.querySelectorAll('button[data-orig-label]').forEach(btn => {
-              btn.textContent = btn.dataset.origLabel || '✕';
-              delete btn.dataset.origLabel;
-            });
+            closeModalEl(el);
+
             if (wasAdminSub) {
+              // Step 1: Sub-tool -> Admin Tools Hub (no extra pushState race!)
               window._activeAdminSubModal = null;
               window._adminHubReturnPending = false;
               const hubEl = document.getElementById("adminToolsHubModal");
@@ -22309,32 +22353,35 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
                 if (!window.__fleetModalStack.includes("adminToolsHubModal")) {
                   window.__fleetModalStack.push("adminToolsHubModal");
                 }
-                try { history.pushState({ fleetModal: "adminToolsHubModal" }, "", ""); } catch (_) {}
-                setTimeout(() => { __fleetHandlingPop = false; }, 60);
-                return;
               }
+              setTimeout(() => { __fleetHandlingPop = false; }, 60);
+              return;
             }
+
             if (el.id === "adminToolsHubModal") {
+              // Step 2: Admin Tools Hub -> Home ("save")
               window._activeAdminSubModal = null;
               window._adminHubReturnPending = false;
               window.__fleetModalStack = window.__fleetModalStack.filter(id => id !== "adminToolsHubModal");
               if (typeof window.switchMainToolbarTab === "function") {
-                const curTab = (window.__fleetNavStack && window.__fleetNavStack[window.__fleetNavStack.length - 1]) || "save";
-                if (curTab !== "save") window.switchMainToolbarTab("save", true);
+                window.switchMainToolbarTab("save", true);
               }
+              setTimeout(() => { __fleetHandlingPop = false; }, 60);
+              return;
+            }
+
+            // Any other modal (including Executive Dashboard / Ops Analytics) -> Home if nothing else open
+            const stillOpen = Array.from(document.querySelectorAll(".modal-bg")).some(isVisibleModal);
+            if (!stillOpen && typeof window.switchMainToolbarTab === "function") {
+              window.switchMainToolbarTab("save", true);
             }
             setTimeout(() => { __fleetHandlingPop = false; }, 60);
-            // Keep a sentinel state so the next Back press stays inside the app if another modal/tab is open
-            const stillOpen = Array.from(document.querySelectorAll(".modal-bg")).some(isVisibleModal);
-            const curTab = (window.__fleetNavStack && window.__fleetNavStack[window.__fleetNavStack.length - 1]) || "save";
-            if (stillOpen || curTab !== "save") {
-              try { history.pushState({ fleetModalGuard: true }, "", ""); } catch (_) {}
-            }
             return;
           }
         }
-        // 2) Otherwise step back through toolbar tabs until Home ("save")
-        const targetTab = (ev.state && ev.state.fleetTab) ? ev.state.fleetTab : null;
+
+        // Fallback: step back through toolbar tabs until Home ("save")
+        const targetTab = (ev && ev.state && ev.state.fleetTab) ? ev.state.fleetTab : null;
         if (targetTab && targetTab !== "save") {
           if (typeof window.switchMainToolbarTab === "function") window.switchMainToolbarTab(targetTab, true);
           return;
@@ -22342,7 +22389,6 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const curTop = (window.__fleetNavStack && window.__fleetNavStack[window.__fleetNavStack.length - 1]) || "save";
         if (curTop !== "save") {
           window.fleetGoBack();
-          try { history.pushState({ fleetTab: "save", fleetRoot: true }, "", ""); } catch (_) {}
         }
       });
     })();
