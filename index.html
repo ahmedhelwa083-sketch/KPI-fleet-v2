@@ -4363,7 +4363,7 @@
         border-radius: 50% !important;
       }
       header.topbar .topbar-logo-wrap img {
-        width: 78px !important;
+        width: 98px !important;
         height: 78px !important;
         border-radius: 50% !important;
         object-fit: cover !important;
@@ -9672,6 +9672,7 @@
         <button type="button" class="btn btn-excel" onclick="exportBulkAnnualQuotaExcel()">📤 تصدير كشف الأرصدة Excel</button>
         <button type="button" class="btn btn-amber" onclick="saveBulkAnnualQuotas()">💾 حفظ جميع الأرصدة</button>
       </div>
+      <div id="bulkQuotaStatusBanner" style="display:none; margin-bottom:8px; padding:8px 12px; border-radius:8px; font-size:0.82rem; font-weight:800; border:1px solid #86efac; background:#f0fdf4; color:#166534;"></div>
       <div id="bulkAnnualQuotaWrap" style="max-height:52vh; overflow:auto; -webkit-overflow-scrolling:touch;"></div>
     </div>
   </div>
@@ -11326,9 +11327,46 @@ function doPost(e) {
 
     function toast(msg, ms) {
       const el = document.getElementById("toastBox");
+      if (el) {
+        el.textContent = msg;
+        el.style.display = "block";
+      }
+      // Also show a persistent crisp inline confirmation banner inside any currently open modal on save/import actions
+      try {
+        const sMsg = String(msg || "");
+        const isSaveOrImport = /(?:تم |حفظ|استيراد|اعتماد|تحديث|✓)/.test(sMsg);
+        if (isSaveOrImport) {
+          const openModals = document.querySelectorAll(".modal-bg:not(.hidden) .modal-box");
+          const topBox = openModals.length ? openModals[openModals.length - 1] : null;
+          if (topBox) {
+            let mb = topBox.querySelector(".global-modal-save-banner");
+            if (!mb) {
+              mb = document.createElement("div");
+              mb.className = "global-modal-save-banner";
+              mb.style.cssText = "margin:8px 0; padding:8px 12px; border-radius:8px; font-size:0.82rem; font-weight:800; border:1px solid #86efac; background:#f0fdf4; color:#166534; display:flex; align-items:center; justify-content:space-between; gap:8px;";
+              const hdr = topBox.firstElementChild;
+              if (hdr && hdr.nextSibling) topBox.insertBefore(mb, hdr.nextSibling);
+              else topBox.appendChild(mb);
+            }
+            const isWarn = sMsg.includes("⚠") || sMsg.includes("تعذر") || sMsg.includes("فشل");
+            mb.style.background = isWarn ? "#fffbeb" : "#f0fdf4";
+            mb.style.borderColor = isWarn ? "#fcd34d" : "#86efac";
+            mb.style.color = isWarn ? "#92400e" : "#166534";
+            mb.innerHTML = "";
+            const sp = document.createElement("span");
+            sp.textContent = sMsg;
+            const xBtn = document.createElement("button");
+            xBtn.type = "button";
+            xBtn.textContent = "✕";
+            xBtn.style.cssText = "background:transparent; border:none; cursor:pointer; font-weight:900; color:inherit; font-size:0.85rem;";
+            xBtn.onclick = () => { mb.style.display = "none"; };
+            mb.appendChild(sp);
+            mb.appendChild(xBtn);
+            mb.style.display = "flex";
+          }
+        }
+      } catch (_) {}
       if (!el) return;
-      el.textContent = msg;
-      el.style.display = "block";
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => {
         el.style.display = "none";
@@ -13899,16 +13937,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const healthCertExpiry = (document.getElementById("drvFormHealthCertExpiry").value || "").trim();
       const rawAnnualQ = (document.getElementById("drvFormAnnualQuota").value || "").trim();
       const annualQuota = rawAnnualQ === "" ? null : Math.max(0, Number(rawAnnualQ));
+      const _sTshirt = (document.getElementById("drvFormUniTshirt").value || "").trim();
+      const _sPants = (document.getElementById("drvFormUniPants").value || "").trim();
+      const _sShoes = (document.getElementById("drvFormUniShoes").value || "").trim();
       const uniform = {
         summer: {
-          tshirt: (document.getElementById("drvFormUniTshirt").value || "").trim(),
-          pants: (document.getElementById("drvFormUniPants").value || "").trim(),
-          shoes: (document.getElementById("drvFormUniShoes").value || "").trim()
+          tshirt: _sTshirt,
+          pants: _sPants,
+          shoes: _sShoes
         },
         winter: {
-          tshirt: (document.getElementById("drvFormUniWinTshirt").value || "").trim(),
-          pants: (document.getElementById("drvFormUniWinPants").value || "").trim(),
-          shoes: (document.getElementById("drvFormUniWinShoes").value || "").trim(),
+          tshirt: (document.getElementById("drvFormUniWinTshirt").value || "").trim() || _sTshirt,
+          pants: (document.getElementById("drvFormUniWinPants").value || "").trim() || _sPants,
+          shoes: (document.getElementById("drvFormUniWinShoes").value || "").trim() || _sShoes,
           jacket: (document.getElementById("drvFormUniJacket").value || "").trim()
         }
       };
@@ -18283,7 +18324,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       saveStore();
       renderBulkAnnualQuotaTable();
       if (activeCode) renderCard();
-      toast(`✓ تم حفظ أرصدة الإجازة السنوية (${updated} تعديل)`);
+      const _msgQ = `✓ تم حفظ أرصدة الإجازة السنوية بنجاح (${updated} تعديل) — ${new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}`;
+      const _qb = document.getElementById("bulkQuotaStatusBanner");
+      if (_qb) { _qb.style.display = "block"; _qb.textContent = _msgQ; }
+      toast(_msgQ);
     }
 
     function exportBulkAnnualQuotaExcel() {
@@ -18355,7 +18399,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         saveStore();
         renderBulkAnnualQuotaTable();
         if (activeCode) renderCard();
-        toast(isRemainingMode ? `✓ تم استيراد المتبقي من HR لـ ${updated} سائق (حُسب الافتتاحي تلقائياً = المتبقي + المستهلك)` : `✓ تم استيراد الرصيد الافتتاحي لـ ${updated} سائق`);
+        const _impMsg = isRemainingMode
+          ? `✓ تم استيراد وحفظ المتبقي من HR لـ ${updated} سائق (حُسب الافتتاحي تلقائياً = المتبقي + المستهلك)`
+          : `✓ تم استيراد وحفظ الرصيد الافتتاحي لـ ${updated} سائق`;
+        const _qbImp = document.getElementById("bulkQuotaStatusBanner");
+        if (_qbImp) { _qbImp.style.display = "block"; _qbImp.textContent = _impMsg; }
+        toast(_impMsg);
       } catch (err) {
         console.error("importBulkAnnualQuotaExcel error:", err);
         toast("⚠️ تعذر قراءة ملف الأرصدة — تأكد أنه .xlsx أو .csv وبعمود الكود والرصيد");
@@ -23632,7 +23681,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.20-v18";
+      const APP_SCHEMA_VERSION = "2026.12.20-v20";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -24693,6 +24742,11 @@ if ('serviceWorker' in navigator) {
         else if (id === "presentationModal" && typeof closePresentationModal === "function") closePresentationModal();
         else if (id === "batchOtModal" && typeof closeBatchOtModal === "function") closeBatchOtModal();
         else top.classList.add("hidden");
+        if (id !== "adminToolsHubModal" && (window._activeAdminSubModal === top || window._adminHubReturnPending)) {
+          window._activeAdminSubModal = null;
+          window._adminHubReturnPending = false;
+          if (typeof openAdminToolsHub === "function") setTimeout(() => openAdminToolsHub(), 10);
+        }
         return true;
       };
 
@@ -25603,6 +25657,135 @@ if ('serviceWorker' in navigator) {
 
 
   <style id="unifiedElAbdThemeV17">
+    
+    /* === Bulk Annual Quota Table Polish (Crisp Grid, Taller PC View) === */
+    #bulkAnnualQuotaModal .modal-box {
+      max-width: 1220px !important;
+      max-height: 96vh !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #bulkAnnualQuotaWrap {
+      max-height: calc(92vh - 155px) !important;
+      min-height: 400px !important;
+      overflow: auto !important;
+      border: 1px solid #d9c39a !important;
+      border-radius: 10px !important;
+      background: #ffffff !important;
+    }
+    #bulkAnnualQuotaWrap table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      font-size: 0.85rem !important;
+    }
+    #bulkAnnualQuotaWrap thead th {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 2 !important;
+      background: #8e2f36 !important;
+      color: #ffffff !important;
+      border: 1px solid #a8545a !important;
+      padding: 8px 10px !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+      font-weight: 800 !important;
+    }
+    #bulkAnnualQuotaWrap tbody td {
+      border: 1px solid #e7d8be !important;
+      padding: 6px 10px !important;
+      text-align: center !important;
+      vertical-align: middle !important;
+      color: #1f2937 !important;
+    }
+    #bulkAnnualQuotaWrap tbody tr:nth-child(even) td {
+      background: #fef8f7 !important;
+    }
+    #bulkAnnualQuotaWrap tbody tr:hover td {
+      background: #f9eeee !important;
+    }
+    #bulkAnnualQuotaWrap tbody td:nth-child(2) {
+      text-align: right !important;
+      font-weight: 700 !important;
+      white-space: nowrap !important;
+    }
+    #bulkAnnualQuotaWrap tbody td:last-child {
+      font-weight: 900 !important;
+      color: #8e2f36 !important;
+      background: rgba(162, 66, 73, 0.06) !important;
+    }
+    #bulkAnnualQuotaWrap .bulk-quota-inp {
+      width: 78px !important;
+      text-align: center !important;
+      font-weight: 800 !important;
+      background: #ffffff !important;
+      border: 1px solid #d9c39a !important;
+      border-radius: 6px !important;
+      padding: 4px 6px !important;
+    }
+
+    
+    /* === Global Crisp Grid Styling for ALL Modal Tables Across the Entire App === */
+    .modal-box table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+    .modal-box table thead th {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 2 !important;
+      background: #8e2f36 !important;
+      color: #ffffff !important;
+      border: 1px solid #a8545a !important;
+      padding: 8px 10px !important;
+      text-align: center !important;
+      font-weight: 800 !important;
+      white-space: nowrap !important;
+    }
+    .modal-box table tbody td {
+      border: 1px solid #e7d8be !important;
+      padding: 6px 8px !important;
+      text-align: center !important;
+      vertical-align: middle !important;
+    }
+    .modal-box table tbody tr:nth-child(even) td {
+      background: #fef8f7;
+    }
+    .modal-box table tbody tr:hover td {
+      background: #f9eeee;
+    }
+    .modal-box table td input.input,
+    .modal-box table td select.input {
+      border: 1px solid #d9c39a !important;
+      background: #ffffff !important;
+      border-radius: 6px !important;
+      padding: 3px 6px !important;
+      text-align: center !important;
+    }
+    #travelAllowanceModal .modal-box {
+      max-width: 1200px !important;
+      max-height: 96vh !important;
+    }
+    #travelAllowanceModal table td:nth-child(4) input,
+    #travelAllowanceModal table td:nth-child(4) select {
+      min-width: 102px !important;
+      width: 100% !important;
+    }
+    #travelAllowanceModal table td:nth-child(7) input {
+      min-width: 92px !important;
+    }
+    #travelAllowanceModal .dmy-date-wrap {
+      flex-shrink: 0 !important;
+    }
+    #travelAllowanceTableWrap,
+    #travelAllowanceModal [id*="TableWrap"],
+    #travelAllowanceModal [id*="tableWrap"] {
+      max-height: calc(92vh - 230px) !important;
+      overflow: auto !important;
+      border: 1px solid #d9c39a !important;
+      border-radius: 10px !important;
+      background: #ffffff !important;
+    }
+
     /* === Unified El-Abd Brand Palette (Lighter Warm Burgundy for Active Keys) === */
     :root {
       --elabd-burgundy: #8e2f36;
@@ -25661,35 +25844,56 @@ if ('serviceWorker' in navigator) {
     /* === Desktop-Only Layout Polish (strictly >= 900px; mobile untouched) === */
     @media (min-width: 900px) {
       main.wrap {
-        padding-top: 8px !important;
+        padding-top: 4px !important;
       }
 
-      /* A. Bigger, prouder company title in header; move center app title down to toolbar center */
+      /* A. Restored balanced header: bigger company title RIGHT, app title CENTER, slightly larger logo LEFT */
       header.topbar .topbar-org-name {
-        font-size: 1.65rem !important;
+        font-size: 1.55rem !important;
         line-height: 1.2 !important;
       }
       header.topbar .topbar-org-dept {
-        font-size: 1.12rem !important;
+        font-size: 1.05rem !important;
         margin-top: 3px !important;
       }
       header.topbar .topbar-title.topbar-center {
-        display: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+      }
+      header.topbar .topbar-app-ar {
+        font-size: 1.4rem !important;
+        font-weight: 900 !important;
+        color: #ffffff !important;
+      }
+      header.topbar .topbar-app-en {
+        font-size: 0.85rem !important;
+        font-weight: 700 !important;
+        color: rgba(255,255,255,0.92) !important;
+        letter-spacing: 1px !important;
+      }
+      header.topbar .topbar-logo-wrap img {
+        width: 66px !important;
+        height: 66px !important;
       }
       header.topbar .topbar-head {
         justify-content: space-between !important;
-        padding: 10px 22px !important;
+        align-items: center !important;
+        padding: 8px 22px !important;
       }
 
-      /* B. Top toolbar dock: RIGHT [lamp+save+exit] | CENTER [app title] | LEFT [search+date+quick+clear] */
+      /* B. Top toolbar dock: RIGHT [lamp+save+exit] | open clean center | LEFT [compact code search+date+quick+clear] */
       .home-search-dock {
         display: flex !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
         justify-content: space-between !important;
-        gap: 10px !important;
-        padding: 8px 14px !important;
-        margin-bottom: 8px !important;
+        gap: 8px !important;
+        padding: 6px 12px !important;
+        margin-top: 0 !important;
+        margin-bottom: 6px !important;
         border: 1px solid #d9c39a !important;
       }
       .home-search-dock .save-btn-group,
@@ -25700,33 +25904,19 @@ if ('serviceWorker' in navigator) {
         white-space: nowrap !important;
       }
       .home-search-dock .dock-center-brand {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        flex: 1 1 auto !important;
-        text-align: center !important;
-        padding: 0 12px !important;
-        line-height: 1.15 !important;
-      }
-      .home-search-dock .dock-center-brand .dcb-ar {
-        font-size: 1.22rem !important;
-        font-weight: 900 !important;
-        color: #8e2f36 !important;
-        letter-spacing: 0.2px !important;
-      }
-      .home-search-dock .dock-center-brand .dcb-en {
-        font-size: 0.72rem !important;
-        font-weight: 800 !important;
-        color: #6e4e47 !important;
-        letter-spacing: 1.2px !important;
-        margin-top: 2px !important;
-        font-family: system-ui, "Segoe UI", sans-serif !important;
+        display: none !important;
       }
       .home-search-dock .global-search-wrap.dock-search {
-        flex: 0 0 175px !important;
-        width: 175px !important;
-        min-width: 150px !important;
+        flex: 0 0 110px !important;
+        width: 110px !important;
+        min-width: 95px !important;
+        max-width: 110px !important;
+        margin-inline-start: auto !important;
+      }
+      .home-search-dock #searchInput {
+        width: 110px !important;
+        min-width: 95px !important;
+        max-width: 110px !important;
       }
       .home-search-dock .dock-date {
         max-width: 150px !important;
@@ -25908,5 +26098,38 @@ if ('serviceWorker' in navigator) {
       }
     }
   </style>
+
+
+  <script id="uniformWinterBackfillV19">
+    (function() {
+      function _syncMissingWinterFromSummer() {
+        try {
+          if (typeof state === "undefined" || !state || !Array.isArray(state.drivers)) return 0;
+          let changed = 0;
+          state.drivers.forEach(d => {
+            if (!d || !d.uniform || !d.uniform.summer) return;
+            if (!d.uniform.winter) d.uniform.winter = { tshirt: "", pants: "", shoes: "", jacket: "" };
+            const s = d.uniform.summer;
+            const w = d.uniform.winter;
+            ["tshirt", "pants", "shoes"].forEach(k => {
+              const sv = String(s[k] || "").trim();
+              const wv = String(w[k] || "").trim();
+              if (sv && !wv) {
+                w[k] = sv;
+                changed++;
+              }
+            });
+          });
+          if (changed > 0 && typeof saveStore === "function") {
+            saveStore();
+          }
+          return changed;
+        } catch (_) { return 0; }
+      }
+      window._syncMissingWinterFromSummer = _syncMissingWinterFromSummer;
+      setTimeout(_syncMissingWinterFromSummer, 600);
+      setTimeout(_syncMissingWinterFromSummer, 3500);
+    })();
+  </script>
 
 </body></html>
