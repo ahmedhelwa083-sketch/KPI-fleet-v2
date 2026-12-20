@@ -4975,6 +4975,7 @@
         <button type="button" class="r-box r-pill-sick" onclick="setFilter(activeFilter === 'day_sick' ? 'all' : 'day_sick')"><span>مرضي</span><strong>0</strong></button>
         
       </div>
+      <div id="readinessInlineNamesBox" class="readiness-inline-names" style="display:none;"></div>
     </div>
 
     <!-- الفلاتر السريعة -->
@@ -12463,6 +12464,17 @@ function doPost(e) {
     function openDriver(code) {
       activeCode = String(code);
       if (!activeDay) activeDay = DEFAULT_TODAY;
+      window.__fleetSuppressAdminReturn = true;
+      window._adminHubReturnPending = false;
+      if (window._activeAdminSubModal) {
+        window._activeAdminSubModal.classList.remove("admin-sub-fullscreen");
+        window._activeAdminSubModal = null;
+      }
+      const _hub = document.getElementById("adminToolsHubModal");
+      if (_hub) _hub.classList.add("hidden");
+      const _miss = document.getElementById("missingDataModal");
+      if (_miss) _miss.classList.add("hidden");
+      window.__fleetSuppressAdminReturn = false;
       document.getElementById("driversListBox").classList.add("hidden");
       document.getElementById("driverCardBox").classList.remove("hidden");
       switchSubTab("daily");
@@ -18771,6 +18783,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (!ordered.length) {
           box.className = "readiness-pills readiness-grid-6";
           box.innerHTML = `<div style="grid-column:1 / -1; text-align:center; font-size:0.78rem; font-weight:800; color:#64748b; padding:10px 6px;">لا توجد ورديات مسجلة لهذا اليوم.</div>`;
+          const _inb0 = document.getElementById("readinessInlineNamesBox");
+          if (_inb0) { _inb0.style.display = "none"; _inb0.innerHTML = ""; }
           return;
         }
         box.className = "readiness-pills readiness-grid-6";
@@ -18780,6 +18794,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <strong>${x.cnt}</strong>
           </button>
         `).join("");
+        const _inb = document.getElementById("readinessInlineNamesBox");
+        if (_inb) { _inb.style.display = "none"; _inb.innerHTML = ""; }
         return;
       }
 
@@ -18801,6 +18817,61 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <strong>${x.cnt}</strong>
         </button>
       `).join("");
+
+      // Inline driver names strip directly under the daily attendance boxes
+      const namesBox = document.getElementById("readinessInlineNamesBox");
+      if (namesBox) {
+        const byStatus = {};
+        state.drivers.forEach(d => {
+          const k = getDriverDayStatusKey(d.code, dayIso);
+          if (!byStatus[k]) byStatus[k] = [];
+          byStatus[k].push(d);
+        });
+        const activeDayKey = (typeof activeFilter === "string" && activeFilter.startsWith("day_")) ? activeFilter.slice(4) : "";
+        const metaMap = {
+          absent:      { label: "الغياب",     cls: "rn-absent" },
+          sick:        { label: "المرضي",     cls: "rn-sick" },
+          annual:      { label: "السنوي",     cls: "rn-annual" },
+          rest:        { label: "الراحة",     cls: "rn-rest" },
+          present:     { label: "الحضور",     cls: "rn-present" },
+          suspended:   { label: "إيقاف",      cls: "rn-absent" },
+          bereavement: { label: "حالة وفاة",  cls: "rn-annual" },
+          marriage:    { label: "إجازة زواج", cls: "rn-annual" }
+        };
+        const renderChip = (d) => `<button type="button" class="rn-driver-chip" onclick="openDriver('${escAttr(d.code)}')">${escHtml(d.name || d.code)} <span class="rn-code">${escHtml(d.code)}</span></button>`;
+        if (activeDayKey && metaMap[activeDayKey]) {
+          const list = byStatus[activeDayKey] || [];
+          const m = metaMap[activeDayKey];
+          namesBox.style.display = "flex";
+          namesBox.innerHTML = `
+            <div class="rn-row ${m.cls}">
+              <div class="rn-head">
+                <span>${escHtml(m.label)} يوم ${escHtml(formatDateDMY(dayIso))} (${list.length})</span>
+                <button type="button" class="rn-close-btn" onclick="setFilter('all')" title="إغلاق">✕</button>
+              </div>
+              <div class="rn-chips">${list.length ? list.map(renderChip).join("") : `<span class="rn-empty">لا يوجد سائقون مسجلون في هذا البند اليوم.</span>`}</div>
+            </div>`;
+        } else {
+          const autoKeys = ["absent", "sick", "suspended", "bereavement", "marriage"].filter(k => (byStatus[k] || []).length > 0);
+          if (autoKeys.length) {
+            namesBox.style.display = "flex";
+            namesBox.innerHTML = autoKeys.map(k => {
+              const list = byStatus[k] || [];
+              const m = metaMap[k];
+              return `
+                <div class="rn-row ${m.cls}">
+                  <div class="rn-head">
+                    <span>${escHtml(m.label)} (${list.length}):</span>
+                  </div>
+                  <div class="rn-chips">${list.map(renderChip).join("")}</div>
+                </div>`;
+            }).join("");
+          } else {
+            namesBox.style.display = "none";
+            namesBox.innerHTML = "";
+          }
+        }
+      }
     }
 
     function setReadinessMode(mode) {
@@ -19971,10 +20042,21 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     function quickEditDriverFromMissing(code) {
+      const wasFromAdmin = !!window._adminHubReturnPending || (window._activeAdminSubModal && window._activeAdminSubModal.id === "missingDataModal");
+      window.__fleetSuppressAdminReturn = true;
       closeMissingDataModal();
+      window.__fleetSuppressAdminReturn = false;
       const drv = findDriverByCode(code);
-      if (!drv) return;
+      if (!drv) {
+        if (wasFromAdmin && typeof openAdminToolsHub === "function") openAdminToolsHub();
+        return;
+      }
       openNewDriverModal(drv);
+      if (wasFromAdmin) {
+        window._adminHubReturnPending = true;
+        const ndm = document.getElementById("newDriverModal");
+        if (ndm && typeof _markAdminSubModal === "function") _markAdminSubModal(ndm);
+      }
       setTimeout(() => {
         const targetId = getFirstMissingInputId(drv);
         const el = targetId ? document.getElementById(targetId) : null;
@@ -23361,6 +23443,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (typeof orig === "function") {
           window[fnName] = function() {
             const res = orig.apply(this, arguments);
+            if (window.__fleetSuppressAdminReturn) return res;
             if (window._activeAdminSubModal) {
               window._activeAdminSubModal.classList.remove('admin-sub-fullscreen');
               window._activeAdminSubModal.querySelectorAll('button[data-orig-label]').forEach(btn => {
@@ -23681,7 +23764,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.20-v20";
+      const APP_SCHEMA_VERSION = "2026.12.20-v21";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -25412,6 +25495,54 @@ if ('serviceWorker' in navigator) {
       return texts.join("").replace(/\s+/g, " ").trim();
     }
 
+    function _buildArabicLabelPrefixRegex(labelText) {
+      const normLabel = String(labelText || "").replace(/[ـ]/g, "").trim();
+      const parts = [];
+      for (let i = 0; i < normLabel.length; i++) {
+        const ch = normLabel[i];
+        if (ch === " ") {
+          parts.push("\\s+");
+        } else if ("أإآا".includes(ch)) {
+          parts.push("[أإآا][ـ\\u064B-\\u065F]*");
+        } else if ("ىي".includes(ch)) {
+          parts.push("[ىي][ـ\\u064B-\\u065F]*");
+        } else if ("ةه".includes(ch)) {
+          parts.push("[ةه][ـ\\u064B-\\u065F]*");
+        } else {
+          parts.push(ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[ـ\\u064B-\\u065F]*");
+        }
+      }
+      return new RegExp("^\\s*" + parts.join("") + "\\s*[:\\-–—]?\\s*");
+    }
+
+    function _stripLabelPrefix(rawText, matchStr) {
+      const rx = _buildArabicLabelPrefixRegex(matchStr);
+      const s = String(rawText || "");
+      if (rx.test(s)) return s.replace(rx, "").trim();
+      return null;
+    }
+
+    function _parseArabicIsoDate(text) {
+      const clean = String(text || "").replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]);
+      // Prefer YYYY/MM/DD or YYYY-MM-DD
+      let m = clean.match(/\b(20\d{2})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})\b/);
+      if (m) {
+        const mo = parseInt(m[2], 10), dy = parseInt(m[3], 10);
+        if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+          return `${m[1]}-${String(mo).padStart(2, "0")}-${String(dy).padStart(2, "0")}`;
+        }
+      }
+      // Support Egyptian/Arabic DD/MM/YYYY or DD-MM-YYYY (e.g. 01/12/2026)
+      m = clean.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](20\d{2})\b/);
+      if (m) {
+        const dy = parseInt(m[1], 10), mo = parseInt(m[2], 10);
+        if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+          return `${m[3]}-${String(mo).padStart(2, "0")}-${String(dy).padStart(2, "0")}`;
+        }
+      }
+      return "";
+    }
+
     function parseInvestigationDocxEntries(entries, fileName) {
       const xmlStr = entries && entries["word/document.xml"];
       if (!xmlStr) throw new Error("الملف لا يحتوي على word/document.xml");
@@ -25420,7 +25551,7 @@ if ('serviceWorker' in navigator) {
 
       const labelKeys = [
         { key: "summary", match: "ملخص الواقعة", label: "ملخص الواقعة" },
-        { key: "accusedStatement", match: "أقوال المشكو", label: "أقوال المشكو في حقه" },
+        { key: "accusedStatement", match: "أقوال المشكو في حقه", altMatch: "أقوال المشكو", label: "أقوال المشكو في حقه" },
         { key: "witnessStatement", match: "أقوال الشهود", label: "أقوال الشهود" },
         { key: "conclusion", match: "ما انتهى إليه التحقيق", label: "ما انتهى إليه التحقيق" },
         { key: "prevPenalties", match: "الجزاءات السابقة", label: "الجزاءات السابقة" },
@@ -25430,14 +25561,22 @@ if ('serviceWorker' in navigator) {
 
       const sections = {};
       const allLines = [];
-      const norm = (s) => String(s || "").replace(/[ـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+      const norm = (s) => String(s || "").replace(/[ـ\u064B-\u065F]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+      const rowStartsWithKnownLabel = (txt) => {
+        const nt = norm(txt);
+        return labelKeys.some(lk => nt.startsWith(norm(lk.match)) || (lk.altMatch && nt.startsWith(norm(lk.altMatch))));
+      };
+      const matchLabelInRow = (txt) => {
+        const nt = norm(txt);
+        return labelKeys.find(lk => nt.startsWith(norm(lk.match)) || (lk.altMatch && nt.startsWith(norm(lk.altMatch))))
+          || labelKeys.find(lk => nt.includes(norm(lk.match)) || (lk.altMatch && nt.includes(norm(lk.altMatch))));
+      };
 
       // 1) Parse table rows cleanly (<w:tr> -> <w:tc>)
       const rows = body.getElementsByTagNameNS("*", "tr");
-      for (let r = 0; r < rows.length; r++) {
-        const cells = rows[r].getElementsByTagNameNS("*", "tc");
-        if (!cells.length) continue;
-        const cTexts = [];
+      const getRowLines = (rowEl) => {
+        const cells = rowEl.getElementsByTagNameNS("*", "tc");
+        const out = [];
         for (let c = 0; c < cells.length; c++) {
           const ps = cells[c].getElementsByTagNameNS("*", "p");
           const lines = [];
@@ -25445,35 +25584,45 @@ if ('serviceWorker' in navigator) {
             const t = _extractDocxParagraphText(ps[pIdx]);
             if (t) lines.push(t);
           }
-          cTexts.push(lines.join("\n").trim());
+          out.push(lines.join("\n").trim());
         }
+        return out;
+      };
+
+      for (let r = 0; r < rows.length; r++) {
+        const cTexts = getRowLines(rows[r]);
+        if (!cTexts.length) continue;
         const joined = cTexts.filter(Boolean).join(" | ");
         if (joined) allLines.push(joined);
 
         // 2-cell row: [label, value]
         if (cTexts.length >= 2) {
-          const n0 = norm(cTexts[0]);
-          const found = labelKeys.find(lk => n0.includes(norm(lk.match)));
+          const found = matchLabelInRow(cTexts[0]);
           if (found) {
             sections[found.key] = cTexts.slice(1).filter(Boolean).join("\n").trim();
             continue;
           }
         }
-        // Single-cell header followed by content in next row
-        if (cTexts.length === 1) {
-          const n0 = norm(cTexts[0]);
-          const found = labelKeys.find(lk => n0.includes(norm(lk.match)));
-          if (found && r + 1 < rows.length) {
-            const nextCells = rows[r + 1].getElementsByTagNameNS("*", "tc");
-            const nextPs = [];
-            for (let c = 0; c < nextCells.length; c++) {
-              const ps = nextCells[c].getElementsByTagNameNS("*", "p");
-              for (let pIdx = 0; pIdx < ps.length; pIdx++) {
-                const t = _extractDocxParagraphText(ps[pIdx]);
-                if (t) nextPs.push(t);
+        // Single-cell row: EITHER [label + inline value] OR [label header followed by content row]
+        if (cTexts.length === 1 && cTexts[0]) {
+          const cellTxt = cTexts[0];
+          const found = matchLabelInRow(cellTxt);
+          if (found) {
+            let remainder = _stripLabelPrefix(cellTxt, found.match);
+            if (remainder === null && found.altMatch) {
+              remainder = _stripLabelPrefix(cellTxt, found.altMatch);
+            }
+            if (remainder && remainder.length > 0) {
+              // Label AND value were concatenated in the same single cell (with tatweel)
+              sections[found.key] = remainder;
+            } else if (r + 1 < rows.length) {
+              // Only fall back to next row if next row is NOT itself another known label header
+              const nextTexts = getRowLines(rows[r + 1]).filter(Boolean);
+              const nextJoined = nextTexts.join("\n").trim();
+              if (nextJoined && !rowStartsWithKnownLabel(nextJoined)) {
+                sections[found.key] = nextJoined;
               }
             }
-            if (nextPs.length) sections[found.key] = nextPs.join("\n").trim();
           }
         }
       }
@@ -25488,11 +25637,9 @@ if ('serviceWorker' in navigator) {
       }
 
       const fullText = allLines.join("\n");
-      const codeMatch = fullText.match(/(?:كود|code)\s*[:\-]?\s*(\d{2,6})/i);
-      const dateMatch = fullText.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-      const parsedDate = dateMatch
-        ? `${dateMatch[1]}-${String(dateMatch[2]).padStart(2, "0")}-${String(dateMatch[3]).padStart(2, "0")}`
-        : "";
+      const fullCleanDigits = fullText.replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]);
+      const codeMatch = fullCleanDigits.match(/(?:كود|code)\s*[:\-]?\s*(\d{2,6})/i);
+      const parsedDate = _parseArabicIsoDate(sections.summary || fullText);
 
       return {
         fileName: fileName || "investigation.docx",
@@ -25515,7 +25662,7 @@ if ('serviceWorker' in navigator) {
         const memo = parseInvestigationDocxEntries(entries, file.name);
         window._pendingInvDocx = memo;
 
-        // Auto-fill code, date & short note if empty
+        // Auto-fill code, date & short note
         if (memo.extractedCode) {
           const codeInp = document.getElementById("invCode");
           if (codeInp && !String(codeInp.value || "").trim()) {
@@ -25530,21 +25677,22 @@ if ('serviceWorker' in navigator) {
             if (typeof renderInvestigationList === "function") renderInvestigationList();
           }
         }
-        const decText = [memo.sections.hrManagerDecision, memo.sections.invManagerDecision, memo.sections.conclusion].filter(Boolean).join(" ").trim();
+        // Prefer HR manager decision if filled, else Investigation manager decision; only use conclusion if both empty
+        const decText = (memo.sections.hrManagerDecision || memo.sections.invManagerDecision || memo.sections.conclusion || "").trim();
         const noteInp = document.getElementById("invNote");
-        if (noteInp && !String(noteInp.value || "").trim()) {
-          const shortDec = memo.sections.hrManagerDecision || memo.sections.invManagerDecision || memo.sections.conclusion || "";
-          if (shortDec) noteInp.value = shortDec.slice(0, 120);
+        if (noteInp && !String(noteInp.value || "").trim() && decText) {
+          noteInp.value = decText.slice(0, 120);
         }
 
-        // Auto-detect result type (notice vs penalty + days) from HR/Inv manager decision
+        // Auto-detect result type (closed vs notice vs penalty + days) strictly from active decision
         const normDec = String(decText || "")
+          .replace(/[ـ\u064B-\u065F]/g, "")
           .replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
           .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
         let detectedLabel = "";
         const resSel = document.getElementById("invResultType");
         const daysInp = document.getElementById("invPenaltyDays");
-        const isClosed = /حفظ التحقيق|يعتمد الحفظ|لا يوجد جزاء|براءه|اخلاء طرف/.test(normDec) && !/خصم|لفت نظر|جزاء\s*\d/.test(normDec);
+        const isClosed = /حفظ التحقيق|يعتمد الحفظ|حفظ الموضوع|لا يوجد جزاء|لايوجد جزاء|براءه|اخلاء طرف/.test(normDec) && !/خصم|لفت نظر|جزاء\s*\d/.test(normDec);
         const dayNumMatch = normDec.match(/(?:خصم|جزاء)[^\d]{0,18}(\d{1,2}(?:\.\d+)?)\s*(?:يوم|ايام|يومان)?/) || normDec.match(/(\d{1,2}(?:\.\d+)?)\s*(?:يوم|ايام)/);
         let parsedDays = 0;
         if (/(?:يومين|يومان)\s*و\s*(?:نصف|نص)/.test(normDec) && /خصم|جزاء/.test(normDec)) parsedDays = 2.5;
@@ -25570,14 +25718,17 @@ if ('serviceWorker' in navigator) {
             detectedLabel = " • لفت نظر";
           }
         } else if (isClosed) {
-          detectedLabel = " • حفظ التحقيق (راجع قبل الحفظ)";
+          detectedLabel = " • حفظ التحقيق (لا يوجد جزاء أو خصم)";
         }
 
         memo.detectedResultLabel = detectedLabel.replace(/^ • /, "");
         const secCount = Object.keys(memo.sections || {}).length;
         if (st) {
           st.style.color = "#166534";
-          st.textContent = `✅ تم قراءة «${file.name}» بنجاح (${secCount} بند${memo.extractedCode ? " • كود " + memo.extractedCode : ""}${memo.extractedDate ? " • " + memo.extractedDate : ""}${detectedLabel || ""}). راجع واضغط «حفظ نتيجة التحقيق» لتثبيتها في السجل.`;
+          const actionHint = isClosed
+            ? "هذا التحقيق نتيجته حفظ التحقيق — لا داعي لحفظه كجزاء."
+            : "راجع واضغط «حفظ نتيجة التحقيق» لتثبيتها في السجل.";
+          st.textContent = `✅ تم قراءة «${file.name}» بنجاح (${secCount} بند${memo.extractedCode ? " • كود " + memo.extractedCode : ""}${memo.extractedDate ? " • " + memo.extractedDate : ""}${detectedLabel || ""}). ${actionHint}`;
         }
         const clr = document.getElementById("invDocxClearBtn");
         if (clr) clr.classList.remove("hidden");
@@ -26132,4 +26283,99 @@ if ('serviceWorker' in navigator) {
     })();
   </script>
 
+
+  <style id="readinessInlineNamesStyle">
+    .readiness-bar.is-collapsed .readiness-inline-names { display: none !important; }
+    .readiness-inline-names {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      width: 100%;
+    }
+    .rn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid #d9c39a;
+      background: #fef8f7;
+    }
+    .rn-row.rn-absent { background: #fef2f2; border-color: #fca5a5; }
+    .rn-row.rn-sick   { background: #faf5ff; border-color: #d8b4fe; }
+    .rn-row.rn-annual { background: #fffbeb; border-color: #fcd34d; }
+    .rn-row.rn-rest   { background: #f0f9ff; border-color: #7dd3fc; }
+    .rn-row.rn-present{ background: #f0fdf4; border-color: #86efac; }
+    .rn-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #1f2937;
+    }
+    .rn-absent .rn-head { color: #991b1b; }
+    .rn-sick .rn-head   { color: #6b21a8; }
+    .rn-annual .rn-head { color: #92400e; }
+    .rn-rest .rn-head   { color: #075985; }
+    .rn-present .rn-head{ color: #166534; }
+    .rn-close-btn {
+      background: transparent;
+      border: 1px solid rgba(142, 47, 54, 0.25);
+      color: #8e2f36;
+      border-radius: 6px;
+      padding: 1px 7px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .rn-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .rn-driver-chip {
+      background: #ffffff;
+      border: 1px solid #d9c39a;
+      color: #111827;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+    }
+    .rn-driver-chip:hover {
+      border-color: #8e2f36;
+      background: #fdf2f2;
+    }
+    .rn-code {
+      font-size: 0.68rem;
+      color: #6b7280;
+      font-weight: 800;
+    }
+    .rn-empty {
+      font-size: 0.74rem;
+      color: #64748b;
+      font-weight: 700;
+    }
+    @media (min-width: 900px) {
+      .readiness-inline-names {
+        grid-column: 1 / -1;
+      }
+      .rn-row {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .rn-head {
+        min-width: fit-content;
+      }
+    }
+  </style>
 </body></html>
