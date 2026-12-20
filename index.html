@@ -13127,6 +13127,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         toast("اختر وقت الحضور أولاً");
         return;
       }
+      if (state.shiftPresets.some(sp => sp && String(sp.time || "").trim() === timeVal)) {
+        toast(`⚠️ وردية ${timeVal} مضافة بالفعل (تم منع التكرار).`, "warn");
+        return;
+      }
       state.shiftPresets.push({ time: timeVal, label: labelVal || `وردية ${timeVal}` });
       document.getElementById("newShiftPresetTimeInput").value = "";
       document.getElementById("newShiftPresetLabelInput").value = "";
@@ -19522,6 +19526,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const count = Math.max(1, Math.min(20, parseInt((document.getElementById("behQuickCount") || {}).value, 10) || 1));
       const compDeducted = Math.round(count * 0.5 * 10) / 10;
       if (!Array.isArray(state.behavioralLogs)) state.behavioralLogs = [];
+      const dupBeh = state.behavioralLogs.find(b =>
+        b && String(b.code) === String(drv.code) && String(b.date) === String(date) &&
+        b.type === type && String(b.note || "").trim() === note
+      );
+      if (dupBeh) {
+        toast(`⚠️ هذه المخالفة السلوكية مسجّلة بالفعل للسائق ${drv.name} بتاريخ ${date} (تم منع التكرار).`, "warn");
+        return;
+      }
       state.behavioralLogs.push({
         id: "beh_" + Date.now(),
         code: drv.code,
@@ -19673,6 +19685,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return;
       }
       if (!Array.isArray(state.behavioralLogs)) state.behavioralLogs = [];
+      const dupPen = state.behavioralLogs.find(b =>
+        b && b.type === "penalty" && String(b.code) === String(drv.code) && String(b.date) === String(date) &&
+        String(b.reason || "").trim() === reason && String(b.amount || "").trim() === amount
+      );
+      if (dupPen) {
+        toast(`⚠️ هذا الجزاء مسجّل بالفعل للسائق ${drv.name} بتاريخ ${date} (تم منع التكرار).`, "warn");
+        return;
+      }
       state.behavioralLogs.push({
         id: "pen_" + Date.now(),
         code: drv.code,
@@ -20984,7 +21004,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function saveInvestigationEntry() {
       const code = normalizeRosterCode(document.getElementById("invCode").value);
       const drv = findDriverByCode(code);
-      if (!drv) { alert("⚠️ من فضلك أدخل كود سائق صحيح."); return; }
+      if (!drv) {
+        if (typeof toast === "function") toast("⚠️ من فضلك أدخل كود سائق صحيح.", "warn");
+        else alert("⚠️ من فضلك أدخل كود سائق صحيح.");
+        return;
+      }
       const date = (document.getElementById("invDate").value || activeDay || getTodayIso()).trim();
       const monthStr = date.slice(0, 7);
       const resultType = document.getElementById("invResultType").value;
@@ -20992,6 +21016,30 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const note = (document.getElementById("invNote").value || "").trim();
 
       if (!Array.isArray(state.investigationLogs)) state.investigationLogs = [];
+      const existing = state.investigationLogs.find(x =>
+        x &&
+        String(x.code) === String(drv.code) &&
+        String(x.date) === String(date) &&
+        x.resultType === resultType &&
+        Number(x.penaltyDays || 0) === Number(penaltyDays || 0)
+      );
+      if (existing) {
+        if (window._pendingInvDocx && !existing.docxMemo) {
+          existing.docxMemo = window._pendingInvDocx;
+          if (note && !existing.note) existing.note = note;
+          saveStore();
+          document.getElementById("invNote").value = "";
+          if (typeof clearPendingInvDocx === "function") clearPendingInvDocx();
+          renderInvestigationList();
+          if (typeof toast === "function") toast(`✅ تم إرفاق المذكرة بالسجل الموجود للسائق ${drv.name} (${date}) بدون تكرار.`);
+          return;
+        }
+        const dupMsg = `⚠️ هذا التحقيق مسجّل بالفعل للسائق ${drv.name} بتاريخ ${date} (تم منع التكرار).`;
+        if (typeof toast === "function") toast(dupMsg, "warn");
+        else alert(dupMsg);
+        return;
+      }
+
       const entry = {
         id: "inv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         code: drv.code,
@@ -21006,16 +21054,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       };
       state.investigationLogs.push(entry);
 
+      let msg = "";
       if (resultType === "notice") {
         const newScore = adjustHalfYearCompScoreByDelta(drv.code, monthStr, -1);
-        alert(`✅ تم تسجيل «لفت نظر» للسائق ${drv.name} بتاريخ ${date}.
-تم خصم 1 درجة من الجدارات نصف السنوية (الرصيد الحالي: ${newScore}/20).`);
+        msg = `✅ تم تسجيل «لفت نظر» للسائق ${drv.name} بتاريخ ${date} (رصيد الجدارات: ${newScore}/20).`;
       } else {
         const mk = getMonthKpi(drv.code, monthStr);
         mk.tech.t3.m = false;
         syncMonthRollup(drv.code, monthStr, 22);
-        alert(`✅ تم تسجيل جزاء (${penaltyDays} يوم) للسائق ${drv.name} في شهر ${monthStr}.
-تم ترحيل ${penaltyDays} في بند 3 (درجة أداء السائق) لهذا الشهر.`);
+        msg = `✅ تم تسجيل جزاء (${penaltyDays} يوم) للسائق ${drv.name} بتاريخ ${date} وترحيله لبند 3.`;
       }
 
       saveStore();
@@ -21024,6 +21071,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       renderInvestigationList();
       if (typeof renderCard === "function" && activeCode) renderCard();
       if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
+      if (typeof toast === "function") toast(msg);
+      else alert(msg);
     }
 
     function deleteInvestigationEntry(id) {
@@ -21057,16 +21106,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return;
       }
       box.innerHTML = list.map(x => `
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#fff; font-size:0.76rem;">
-          <div>
+        <div style="display:flex; flex-direction:column; gap:6px; padding:8px 10px; border:1px solid #d9c39a; border-radius:9px; margin-bottom:6px; background:#fff; font-size:0.76rem; max-width:100%; overflow:hidden;">
+          <div style="line-height:1.45; word-break:break-word;">
             <strong>${escHtml(x.name)} (${escHtml(x.code)})</strong> • ${escHtml(x.date)}<br>
             <span style="color:${x.resultType === 'notice' ? '#b45309' : '#991b1b'}; font-weight:800;">
               ${x.resultType === 'notice' ? '⚠️ لفت نظر (-1 درجة جدارات)' : `⚖️ جزاء ${x.penaltyDays} يوم (بند 3: درجة أداء السائق)`}
             </span>
             ${x.note ? ` — <span style="color:#475569;">${escHtml(x.note)}</span>` : ''}
-            ${x.docxMemo ? `<div style="margin-top:4px;"><button type="button" class="btn btn-soft" style="padding:2px 8px; font-size:0.71rem; border:1px solid #d9c39a; color:#8e2f36;" onclick="openInvDocxViewer('${escHtml(x.id)}')">📄 عرض المذكرة (${escHtml(x.docxMemo.fileName || 'Word')})</button></div>` : ''}
           </div>
-          <button type="button" class="btn btn-soft" style="padding:4px 8px; font-size:0.7rem; color:#991b1b;" onclick="deleteInvestigationEntry('${escAttr(x.id)}')">🗑️ حذف</button>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            ${x.docxMemo ? `<button type="button" class="btn btn-soft" style="padding:4px 10px; font-size:0.72rem; border:1px solid #d9c39a; color:#8e2f36; white-space:nowrap;" onclick="openInvDocxViewer('${escHtml(x.id)}')">📄 عرض المذكرة</button>` : '<span></span>'}
+            <button type="button" class="btn btn-soft" style="padding:4px 10px; font-size:0.72rem; color:#991b1b; border:1px solid #fca5a5; white-space:nowrap;" onclick="deleteInvestigationEntry('${escAttr(x.id)}')">🗑️ حذف</button>
+          </div>
         </div>
       `).join("");
     }
@@ -21179,6 +21230,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const drv = findDriverByCode(normalizeRosterCode(rawCode)) || findDriverByCode(rawCode);
       if (!drv) {
         toast("كود السائق غير مسجل في قاعدة السائقين");
+        return;
+      }
+      if (state.travelManualTrips.some(t => t && String(t.code) === String(drv.code) && String(t.date) === String(dt))) {
+        toast(`⚠️ بدل سفر للسائق ${drv.name} بتاريخ ${dt} مسجّل بالفعل (تم منع التكرار).`, "warn");
         return;
       }
       const id = "tm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
@@ -23764,7 +23819,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.20-v21";
+      const APP_SCHEMA_VERSION = "2026.12.20-v22";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -26378,4 +26433,75 @@ if ('serviceWorker' in navigator) {
       }
     }
   </style>
+
+  <script id="invDedupeAutoV22">
+    (function autoDedupeInvestigationLogs() {
+      function runDedupe() {
+        try {
+          if (typeof state === "undefined" || !state || !Array.isArray(state.investigationLogs) || state.investigationLogs.length < 2) return;
+          const groups = new Map();
+          state.investigationLogs.forEach((item, idx) => {
+            if (!item || !item.code || !item.date) return;
+            const key = `${String(item.code).trim()}|${String(item.date).trim()}|${item.resultType || ""}|${Number(item.penaltyDays || 0)}`;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push({ item, idx });
+          });
+
+          const removeIdx = new Set();
+          const penaltySyncPairs = new Set();
+          let removedNotices = [];
+
+          groups.forEach(arr => {
+            if (arr.length <= 1) return;
+            // Pick best record: prefer one WITH docxMemo, then longer note, then newest createdAt
+            arr.sort((a, b) => {
+              const aMemo = a.item.docxMemo ? 1 : 0;
+              const bMemo = b.item.docxMemo ? 1 : 0;
+              if (bMemo !== aMemo) return bMemo - aMemo;
+              const aNote = String(a.item.note || "").length;
+              const bNote = String(b.item.note || "").length;
+              if (bNote !== aNote) return bNote - aNote;
+              return String(b.item.createdAt || "").localeCompare(String(a.item.createdAt || ""));
+            });
+            for (let i = 1; i < arr.length; i++) {
+              removeIdx.add(arr[i].idx);
+              const dup = arr[i].item;
+              if (dup.resultType === "notice") removedNotices.push(dup);
+              else if (dup.monthStr) penaltySyncPairs.add(`${dup.code}|${dup.monthStr}`);
+            }
+          });
+
+          if (!removeIdx.size) return;
+          state.investigationLogs = state.investigationLogs.filter((_, idx) => !removeIdx.has(idx));
+          removedNotices.forEach(dup => {
+            if (typeof adjustHalfYearCompScoreByDelta === "function" && dup.code && dup.monthStr) {
+              try { adjustHalfYearCompScoreByDelta(dup.code, dup.monthStr, +1); } catch (_) {}
+            }
+          });
+          penaltySyncPairs.forEach(pair => {
+            const [code, monthStr] = pair.split("|");
+            if (typeof syncMonthRollup === "function" && code && monthStr) {
+              try { syncMonthRollup(code, monthStr, 22); } catch (_) {}
+            }
+          });
+          if (typeof saveStore === "function") saveStore();
+          if (typeof renderInvestigationList === "function") renderInvestigationList();
+          if (typeof renderCard === "function" && typeof activeCode !== "undefined" && activeCode) renderCard();
+          if (typeof toast === "function") toast(`✅ تم حذف ${removeIdx.size} سجل تحقيق مكرر تلقائياً مع الاحتفاظ بالنسخة المرفق بها ملف الوورد.`);
+        } catch (_) {}
+      }
+
+      // Run after initial load & again after delayed cloud pull
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+          setTimeout(runDedupe, 600);
+          setTimeout(runDedupe, 4000);
+        });
+      } else {
+        setTimeout(runDedupe, 600);
+        setTimeout(runDedupe, 4000);
+      }
+      window.__runInvDedupe = runDedupe;
+    })();
+  </script>
 </body></html>
