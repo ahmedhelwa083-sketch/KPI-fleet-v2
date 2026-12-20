@@ -4983,7 +4983,9 @@
       <button type="button" class="chip active" style="white-space:nowrap; flex-shrink:0;" data-f="all" onclick="setFilter('all')">الكل (<span id="chipAllCount">76</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="lic_alert" onclick="setFilter('lic_alert')">🪪 تنبيهات الرخص (<span id="chipLicAlertCount">2</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="hc_alert" onclick="setFilter('hc_alert')">🏥 تنبيهات الصحية (<span id="chipHcAlertCount">32</span>)</button>
-      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="issues" onclick="setFilter('issues')">غياب وجزاءات (<span id="chipIssuesCount">0</span>)</button>
+      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="abs_only" onclick="setFilter('abs_only')">الغياب (<span id="chipAbsOnlyCount">0</span>)</button>
+      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="pen_only" onclick="setFilter('pen_only')">الجزاءات (<span id="chipPenOnlyCount">0</span>)</button>
+      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="sick_month" onclick="setFilter('sick_month')">مرضي الشهر (<span id="chipSickMonthCount">0</span> يوم)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="ot_alarm" onclick="setFilter('ot_alarm')">إضافي 45س+ (<span id="chipOtAlarmCount">0</span>)</button>
     </div>
 
@@ -5001,6 +5003,7 @@
         <span>اضغط على أي بطاقة لفتح متابعة السائق أو استخدم أزرار الاتصال والواتساب والكاميرا المباشرة:</span>
         <span id="shownCountTxt">عرض 76 من 76</span>
       </div>
+      <div id="issuesSplitPanel" class="issues-split-panel" style="display:none;"></div>
       <div class="drivers-grid" id="driversGrid">
           <div class="d-card " onclick="openDriver('504')">
             <div>
@@ -9582,77 +9585,95 @@
         <h3 style="margin:0; font-size:1.15rem; font-weight:900; color:#0f172a;">العمليات والأدوات الإدارية</h3>
         <button type="button" class="btn btn-primary" style="padding:7px 16px; font-size:0.86rem;" onclick="closeAdminToolsHub()">→ العودة للرئيسية</button>
       </div>
-      <div class="admin-hub-grid">
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTripsCenterModal)">
-          <div class="admin-hub-card-title">🚚 الكيلومتر / الرحلات — بند 2</div>
-          <div class="admin-hub-card-desc">تحديد نظام بند 2 للشهر (كيلومتر/ساعة أو رحلات)، وتصدير واستيراد شيت الإكسيل.</div>
-        </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openInvestigationModal)">
-          <div class="admin-hub-card-title">⚖️ نتيجة التحقيق (لفت نظر / جزاءات)</div>
-          <div class="admin-hub-card-desc">لفت النظر يخصم 1 درجة من الجدارات، والجزاء بالأيام يسمّع في بند 3 (درجة أداء السائق).</div>
-        </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTravelAllowanceModal)">
-          <div class="admin-hub-card-title">🚐 بدل سفر السائقين</div>
-          <div class="admin-hub-card-desc">حصر السائقين الذين خرجوا في وردية 3 الفجر خلال الشهر أو دورة (16←15) وحساب البدل وتصدير Excel.</div>
-        </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openGpsImportModal)">
-          <div class="admin-hub-card-title">🛰️ استيراد تقارير الـ GPS (المخالفات + الفروع)</div>
-          <div class="admin-hub-card-desc">سحب شيتات السرعة وخط السير والتلكع وتأخيرات الفروع، واستبعاد «مصرح بها» و«تحميل» تلقائياً قبل الحفظ.</div>
-        </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openBatchOtModal)">
+      <div class="admin-hub-grid admin-hub-cols-4">
+        <div class="admin-hub-col">
+          <div class="admin-hub-col-title">🚚 التشغيل اليومي والمتابعة</div>
+          <div class="admin-hub-col-list">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openBatchOtModal)">
           <div class="admin-hub-card-title">⏱️ تفريغ سريع لدفتر الإضافي</div>
           <div class="admin-hub-card-desc">إدخال أوقات الانصراف الفعلي لكل السائقين في تاريخ محدد من دورة (16 ← 15) دفعة واحدة.</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openBehavioralQuickModal)">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openGpsImportModal)">
+          <div class="admin-hub-card-title">🛰️ استيراد تقارير الـ GPS (المخالفات + الفروع)</div>
+          <div class="admin-hub-card-desc">سحب شيتات السرعة وخط السير والتلكع وتأخيرات الفروع، واستبعاد «مصرح بها» و«تحميل» تلقائياً قبل الحفظ.</div>
+        </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTripsCenterModal)">
+          <div class="admin-hub-card-title">🚚 الكيلومتر / الرحلات — بند 2</div>
+          <div class="admin-hub-card-desc">تحديد نظام بند 2 للشهر (كيلومتر/ساعة أو رحلات)، وتصدير واستيراد شيت الإكسيل.</div>
+        </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTravelAllowanceModal)">
+          <div class="admin-hub-card-title">🚐 بدل سفر السائقين</div>
+          <div class="admin-hub-card-desc">حصر السائقين الذين خرجوا في وردية 3 الفجر خلال الشهر أو دورة (16←15) وحساب البدل وتصدير Excel.</div>
+        </button>
+          </div>
+        </div>
+        <div class="admin-hub-col">
+          <div class="admin-hub-col-title">⚖️ التحقيقات والجزاءات والسلوك</div>
+          <div class="admin-hub-col-list">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openInvestigationModal)">
+          <div class="admin-hub-card-title">⚖️ نتيجة التحقيق (لفت نظر / جزاءات)</div>
+          <div class="admin-hub-card-desc">لفت النظر يخصم 1 درجة من الجدارات، والجزاء بالأيام يسمّع في بند 3 (درجة أداء السائق).</div>
+        </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openBehavioralQuickModal)">
           <div class="admin-hub-card-title">📝 تسجيل سلوكيات (رفض إضافي / تعليمات تشغيل)</div>
           <div class="admin-hub-card-desc">تسجيل سريع بالكود والتاريخ في السجل السلوكي (يخصم 0.5 درجة من الجدارات لكل واقعة).</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openGrievanceFormModal)">
-          <div class="admin-hub-card-title">📝 نموذج تظلم تقييم الأداء السنوي (PDF)</div>
-          <div class="admin-hub-card-desc">نموذج التظلم الرسمي (HRP-PMGT-F02) لشركة العبد للأغذية، جاهز للطباعة ببيانات السائق وتوقيعات الاعتماد.</div>
-        </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openPenaltyNoticeModal)">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openPenaltyNoticeModal)">
           <div class="admin-hub-card-title">⚖️ إشعار جزاء رسمي (PDF)</div>
           <div class="admin-hub-card-desc">إنشاء وطباعة إشعار جزاء شركة العبد للأغذية (El Abd FOODS) وحفظه تلقائياً في السجل السلوكي.</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openUniformCenterModal)">
-          <div class="admin-hub-card-title">👕 كشف اليونيفورم (الشؤون الإدارية)</div>
-          <div class="admin-hub-card-desc">استيراد الشيت الحالي وتصدير كشف إكسيل مفتوح وقابل للتعديل بـ 4 جداول إحصاء للمقاسات.</div>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openGrievanceFormModal)">
+          <div class="admin-hub-card-title">📝 نموذج تظلم تقييم الأداء السنوي (PDF)</div>
+          <div class="admin-hub-card-desc">نموذج التظلم الرسمي (HRP-PMGT-F02) لشركة العبد للأغذية، جاهز للطباعة ببيانات السائق وتوقيعات الاعتماد.</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="exportMonthlyHrEffectsExcel()">
+          </div>
+        </div>
+        <div class="admin-hub-col">
+          <div class="admin-hub-col-title">📊 الموارد البشرية والإجازات</div>
+          <div class="admin-hub-col-list">
+          <button type="button" class="admin-hub-card" onclick="exportMonthlyHrEffectsExcel()">
           <div class="admin-hub-card-title">📊 كشف المؤثرات الشهري للـ HR</div>
           <div class="admin-hub-card-desc">تصدير إكسيل يجمع الغياب والمرضي وعلى الحساب والجزاءات وإجمالي الإضافي لكل سائق.</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openDriverCertModal)">
-          <div class="admin-hub-card-title">🏆 شهادة السائق المثالي (PDF)</div>
-          <div class="admin-hub-card-desc">تقييم الشهر المكتمل (1 ← 30) وإصدار شهادة تقدير رسمية باسم شركة العبد للأغذية.</div>
-        </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openBulkAnnualQuotaModal)">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openBulkAnnualQuotaModal)">
           <div class="admin-hub-card-title">🌴 إدارة أرصدة السنوي الجماعية (Excel)</div>
           <div class="admin-hub-card-desc">إدخال وتعديل الرصيد الافتتاحي للسائقين النشطين في شاشة واحدة مع استيراد وتصدير Excel للـ HR.</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openOfficialHolidaysModal)">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openOfficialHolidaysModal)">
           <div class="admin-hub-card-title">📅 تقويم الإجازات الرسمية (2026 / 2027)</div>
           <div class="admin-hub-card-desc">مراجعة وتعديل الإجازات الرسمية للدولة لاحتساب رصيد بدل الرسمي تلقائياً.</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openMissingDataModal)">
-          <div class="admin-hub-card-title">🔍 كشف البيانات الناقصة</div>
-          <div class="admin-hub-card-desc">حصر السائقين النشطين الناقصين تليفون أو تاريخ رخصة أو شهادة صحية أو مقاس يونيفورم.</div>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openDriverCertModal)">
+          <div class="admin-hub-card-title">🏆 شهادة السائق المثالي (PDF)</div>
+          <div class="admin-hub-card-desc">تقييم الشهر المكتمل (1 ← 30) وإصدار شهادة تقدير رسمية باسم شركة العبد للأغذية.</div>
         </button>
-
-      
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openNewDriverModal)">
+          </div>
+        </div>
+        <div class="admin-hub-col">
+          <div class="admin-hub-col-title">👥 شؤون السائقين والبيانات</div>
+          <div class="admin-hub-col-list">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openNewDriverModal)">
           <div class="admin-hub-card-title">تعيين سائق جديد</div>
           <div class="admin-hub-card-desc">إضافة سائق جديد للمنظومة</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTerminateDriverModal)">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openMissingDataModal)">
+          <div class="admin-hub-card-title">🔍 كشف البيانات الناقصة</div>
+          <div class="admin-hub-card-desc">حصر السائقين النشطين الناقصين تليفون أو تاريخ رخصة أو شهادة صحية أو مقاس يونيفورم.</div>
+        </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openUniformCenterModal)">
+          <div class="admin-hub-card-title">👕 كشف اليونيفورم (الشؤون الإدارية)</div>
+          <div class="admin-hub-card-desc">استيراد الشيت الحالي وتصدير كشف إكسيل مفتوح وقابل للتعديل بـ 4 جداول إحصاء للمقاسات.</div>
+        </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTerminateDriverModal)">
           <div class="admin-hub-card-title">أرشفة منتهي خدمة</div>
           <div class="admin-hub-card-desc">نقل السائق إلى الأرشيف</div>
         </button>
-        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openArchiveModal)">
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openArchiveModal)">
           <div class="admin-hub-card-title">الأرشيف (<span id="archivedCountBadgeHub">0</span>)</div>
           <div class="admin-hub-card-desc">سجل السائقين المؤرشفين</div>
         </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -10898,18 +10919,26 @@ function doPost(e) {
       const licCntEl = document.getElementById("chipLicAlertCount");
       const hcCntEl = document.getElementById("chipHcAlertCount");
       const issCntEl = document.getElementById("chipIssuesCount");
+      const absCntEl = document.getElementById("chipAbsOnlyCount");
+      const penCntEl = document.getElementById("chipPenOnlyCount");
+      const sickCntEl = document.getElementById("chipSickMonthCount");
       const otCntEl = document.getElementById("chipOtAlarmCount");
-      if (licCntEl || hcCntEl || issCntEl || otCntEl) {
-        let lc = 0, hc = 0, ic = 0, oc = 0;
+      if (licCntEl || hcCntEl || issCntEl || absCntEl || penCntEl || sickCntEl || otCntEl) {
+        let lc = 0, hc = 0, ic = 0, ac = 0, pc = 0, sc = 0, oc = 0;
         state.drivers.forEach(d => {
           const la = getLicenseExpiryAlert(d.licenseExpiry, state.serviceRefDate);
           const ha = getHealthCertAlert(d.healthCertExpiry, state.serviceRefDate);
           if (la.status === "expired" || la.status === "expiring_soon") lc++;
           if (ha.status === "expired" || ha.status === "expiring_soon") hc++;
-          if (issCntEl || otCntEl) {
+          if (issCntEl || absCntEl || penCntEl || sickCntEl || otCntEl) {
             try {
               const st = calcDriverSummary(d.code, activeDay);
-              if (issCntEl && (st.roll.absDays > 0 || Number(st.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, st.monthStr) > 0)) ic++;
+              const _hasAbs = st.roll.absDays > 0;
+              const _hasPen = Number(st.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, st.monthStr) > 0 || ((typeof getMonthInvestigationPenaltyDays === "function" ? getMonthInvestigationPenaltyDays(d.code, st.monthStr) : 0) > 0);
+              if (issCntEl && (_hasAbs || _hasPen)) ic++;
+              if (absCntEl && _hasAbs) ac++;
+              if (penCntEl && _hasPen) pc++;
+              if (sickCntEl) sc += getDriverMonthSickDays(d.code, activeDay);
               if (otCntEl && (st.otAlarm.level === "exceeded" || st.otAlarm.level === "warning")) oc++;
             } catch (_) {}
           }
@@ -10917,6 +10946,9 @@ function doPost(e) {
         if (licCntEl) licCntEl.textContent = lc;
         if (hcCntEl) hcCntEl.textContent = hc;
         if (issCntEl) issCntEl.textContent = ic;
+        if (absCntEl) absCntEl.textContent = ac;
+        if (penCntEl) penCntEl.textContent = pc;
+        if (sickCntEl) sickCntEl.textContent = sc;
         if (otCntEl) otCntEl.textContent = oc;
       }
     }
@@ -12368,7 +12400,10 @@ function doPost(e) {
         }
         if (activeFilter === "lic_alert") return licAlert.status === "expired" || licAlert.status === "expiring_soon";
         if (activeFilter === "hc_alert") return hcAlert.status === "expired" || hcAlert.status === "expiring_soon";
-        if (activeFilter === "issues") return s.roll.absDays > 0 || Number(s.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, s.monthStr) > 0;
+        if (activeFilter === "issues") return s.roll.absDays > 0 || Number(s.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, s.monthStr) > 0 || ((typeof getMonthInvestigationPenaltyDays === "function" ? getMonthInvestigationPenaltyDays(d.code, s.monthStr) : 0) > 0);
+        if (activeFilter === "abs_only") return s.roll.absDays > 0;
+        if (activeFilter === "pen_only") return Number(s.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, s.monthStr) > 0 || ((typeof getMonthInvestigationPenaltyDays === "function" ? getMonthInvestigationPenaltyDays(d.code, s.monthStr) : 0) > 0);
+        if (activeFilter === "sick_month") return getDriverMonthSickDays(d.code, activeDay) > 0;
         if (activeFilter === "ot_alarm") return s.otAlarm.level === "exceeded" || s.otAlarm.level === "warning";
         if (activeFilter === "missing_data") return getDriverMissingFields(d).length > 0;
         if (activeFilter && activeFilter.startsWith("day_")) {
@@ -12387,6 +12422,127 @@ function doPost(e) {
       });
 
       document.getElementById("shownCountTxt").textContent = `عرض ${list.length} من ${state.drivers.length}`;
+      const _issPanel = document.getElementById("issuesSplitPanel");
+      if (_issPanel) {
+        if (activeFilter === "issues" || activeFilter === "abs_only" || activeFilter === "pen_only") {
+          const mStr = (activeDay || getTodayIso()).slice(0, 7);
+          const absRows = [];
+          const penRows = [];
+          state.drivers.forEach(d => {
+            if (q && !normArSearch(d.name || "").includes(q) && !String(d.code || "").includes(q)) return;
+            const s = getCachedSummary(d.code);
+            const absDays = Number(s.roll.absDays || 0);
+            const invPen = (typeof getMonthInvestigationPenaltyDays === "function") ? Number(getMonthInvestigationPenaltyDays(d.code, s.monthStr) || 0) : 0;
+            const vehPen = Number(s.roll.totals?.vehicle || 0);
+            const behCnt = (typeof getDriverBehavioralCount === "function") ? Number(getDriverBehavioralCount(d.code, s.monthStr) || 0) : 0;
+            if (absDays > 0) absRows.push({ d, absDays });
+            if (invPen > 0 || vehPen > 0 || behCnt > 0) {
+              const parts = [];
+              if (invPen > 0) parts.push(`جزاء تحقيق: ${invPen} يوم`);
+              if (vehPen > 0) parts.push(`بند 3/مركبة: ${vehPen}`);
+              if (behCnt > 0) parts.push(`سلوكي: ${behCnt}`);
+              penRows.push({ d, invPen, vehPen, behCnt, totalScore: invPen + vehPen + behCnt, detail: parts.join(" • ") });
+            }
+          });
+          absRows.sort((a, b) => b.absDays - a.absDays || String(a.d.code).localeCompare(String(b.d.code)));
+          penRows.sort((a, b) => b.totalScore - a.totalScore || String(a.d.code).localeCompare(String(b.d.code)));
+
+          const absHtml = absRows.length
+            ? absRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-val-abs">${r.absDays} يوم</td></tr>`).join("")
+            : `<tr><td colspan="3" class="isp-empty">لا يوجد غياب مسجّل لهذا الشهر.</td></tr>`;
+
+          const penHtml = penRows.length
+            ? penRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-val-pen">${escHtml(r.detail)}</td></tr>`).join("")
+            : `<tr><td colspan="3" class="isp-empty">لا توجد جزاءات أو مخالفات مسجّلة لهذا الشهر.</td></tr>`;
+
+          const absTotalDays = absRows.reduce((s, r) => s + r.absDays, 0);
+          if (activeFilter === "abs_only") {
+            _issPanel.innerHTML = `
+              <div class="isp-topbar">
+                <div class="isp-title">🔴 كشف الغيابات لشهر ${escHtml(mStr)} — إجمالي ${absTotalDays} يوم (${absRows.length} سائق)</div>
+                <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
+              </div>
+              <div class="isp-card isp-card-abs">
+                <table class="isp-table">
+                  <thead><tr><th>الكود</th><th>اسم السائق</th><th>أيام الغياب</th></tr></thead>
+                  <tbody>${absHtml}</tbody>
+                </table>
+              </div>`;
+          } else if (activeFilter === "pen_only") {
+            _issPanel.innerHTML = `
+              <div class="isp-topbar">
+                <div class="isp-title">⚖️ كشف الجزاءات والمخالفات لشهر ${escHtml(mStr)} (${penRows.length} سائق)</div>
+                <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
+              </div>
+              <div class="isp-card isp-card-pen">
+                <table class="isp-table">
+                  <thead><tr><th>الكود</th><th>اسم السائق</th><th>التفاصيل</th></tr></thead>
+                  <tbody>${penHtml}</tbody>
+                </table>
+              </div>`;
+          } else {
+            _issPanel.innerHTML = `
+              <div class="isp-topbar">
+                <div class="isp-title">📋 كشف الغيابات والجزاءات لشهر ${escHtml(mStr)} (اضغط على أي اسم لفتح بطاقته)</div>
+                <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
+              </div>
+              <div class="isp-grid">
+                <div class="isp-card isp-card-abs">
+                  <div class="isp-card-head">🔴 قائمة الغيابات (${absRows.length} سائق)</div>
+                  <table class="isp-table">
+                    <thead><tr><th>الكود</th><th>اسم السائق</th><th>أيام الغياب</th></tr></thead>
+                    <tbody>${absHtml}</tbody>
+                  </table>
+                </div>
+                <div class="isp-card isp-card-pen">
+                  <div class="isp-card-head">⚖️ قائمة الجزاءات والمخالفات (${penRows.length} سائق)</div>
+                  <table class="isp-table">
+                    <thead><tr><th>الكود</th><th>اسم السائق</th><th>التفاصيل</th></tr></thead>
+                    <tbody>${penHtml}</tbody>
+                  </table>
+                </div>
+              </div>`;
+          }
+          _issPanel.style.display = "block";
+          if (grid) grid.style.display = "none";
+          return;
+        } else if (activeFilter === "sick_month") {
+          const refIso = (activeDay || getTodayIso()).trim();
+          const mStr = refIso.slice(0, 7);
+          const sickRows = [];
+          let totalSickDays = 0;
+          state.drivers.forEach(d => {
+            if (q && !normArSearch(d.name || "").includes(q) && !String(d.code || "").includes(q)) return;
+            const sd = getDriverMonthSickDays(d.code, refIso);
+            if (sd > 0) {
+              sickRows.push({ d, sd });
+              totalSickDays += sd;
+            }
+          });
+          sickRows.sort((a, b) => b.sd - a.sd || String(a.d.code).localeCompare(String(b.d.code)));
+          const sHtml = sickRows.length
+            ? sickRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-val-sick">${r.sd} يوم</td></tr>`).join("")
+            : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي مسجّلة حتى ${escHtml(formatDateDMY(refIso))}.</td></tr>`;
+          _issPanel.innerHTML = `
+            <div class="isp-topbar">
+              <div class="isp-title">🏥 كشف المرضي لشهر ${escHtml(mStr)} حتى ${escHtml(formatDateDMY(refIso))} — إجمالي ${totalSickDays} يوم (${sickRows.length} سائق)</div>
+              <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
+            </div>
+            <div class="isp-card isp-card-sick">
+              <table class="isp-table">
+                <thead><tr><th>الكود</th><th>اسم السائق</th><th>أيام المرضي</th></tr></thead>
+                <tbody>${sHtml}</tbody>
+              </table>
+            </div>`;
+          _issPanel.style.display = "block";
+          if (grid) grid.style.display = "none";
+          return;
+        } else {
+          _issPanel.style.display = "none";
+          _issPanel.innerHTML = "";
+          if (grid) grid.style.display = "";
+        }
+      }
       syncDriversDirectoryFolder(Boolean(q) || (activeFilter && activeFilter !== "all"));
       syncGlobalDateInputs(activeDay);
       updateHeaderBadges();
@@ -18711,6 +18867,20 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     /* === لوحة الجاهزية اليومية + نسخ ملخص الواتساب === */
+    function getDriverMonthSickDays(code, dayIso) {
+      const refIso = String(dayIso || activeDay || getTodayIso()).trim();
+      const monthStr = refIso.slice(0, 7);
+      const maxDay = parseInt(refIso.slice(8, 10), 10) || 31;
+      const dLogs = (state.logs && state.logs[String(code)]) || {};
+      let cnt = 0;
+      for (const dt of Object.keys(dLogs)) {
+        if (!dt || !dt.startsWith(monthStr + "-")) continue;
+        const dd = parseInt(dt.slice(8, 10), 10) || 0;
+        if (dd >= 1 && dd <= maxDay && dLogs[dt] && dLogs[dt].dayStatus === "sick") cnt += 1;
+      }
+      return cnt;
+    }
+
     function computeDailyReadinessStats(dayIso) {
       const counts = { total: state.drivers.length, present: 0, absent: 0, rest: 0, annual: 0, sick: 0, unpaid: 0, suspended: 0, bereavement: 0, marriage: 0 };
       state.drivers.forEach(d => {
@@ -23819,7 +23989,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   </style>
   <script id="unifiedNavAndBackScript">
     (function() {
-      const APP_SCHEMA_VERSION = "2026.12.20-v22";
+      const APP_SCHEMA_VERSION = "2026.12.20-v23";
       window.__fleetNavStack = ["save"];
       window.__fleetModalStack = [];
       let __fleetHandlingPop = false;
@@ -26504,4 +26674,156 @@ if ('serviceWorker' in navigator) {
       window.__runInvDedupe = runDedupe;
     })();
   </script>
+
+  <style id="issuesSplitPanelStyle">
+    .issues-split-panel {
+      width: 100%;
+      margin-bottom: 12px;
+      background: #fef8f7;
+      border: 1px solid #d9c39a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-sizing: border-box;
+    }
+    .isp-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .isp-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #8e2f36;
+    }
+    .isp-close-btn {
+      background: #ffffff;
+      border: 1px solid #d9c39a;
+      color: #8e2f36;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .isp-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 900px) {
+      .isp-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .isp-card {
+      background: #ffffff;
+      border: 1px solid #d9c39a;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .isp-card-head {
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      border-bottom: 1px solid #e7d8be;
+    }
+    .isp-card-abs .isp-card-head { background: #fef2f2; color: #991b1b; }
+    .isp-card-pen .isp-card-head { background: #fffbeb; color: #92400e; }
+    .isp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+    .isp-table th {
+      background: #8e2f36;
+      color: #ffffff;
+      padding: 6px 8px;
+      text-align: right;
+      font-weight: 800;
+      border-bottom: 1px solid #d9c39a;
+    }
+    .isp-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #f1e6d2;
+      vertical-align: middle;
+    }
+    .isp-table tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .isp-table tbody tr:hover {
+      background: #fdf2f2;
+    }
+    .isp-name {
+      font-weight: 800;
+      color: #111827;
+    }
+    .isp-val {
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .isp-val-abs { color: #991b1b; }
+    .isp-val-pen { color: #92400e; white-space: normal; font-size: 0.73rem; }
+    .isp-card-sick .isp-card-head { background: #faf5ff; color: #6b21a8; }
+    .isp-val-sick { color: #6b21a8; }
+    .isp-empty {
+      text-align: center;
+      color: #64748b;
+      font-weight: 700;
+      padding: 14px 8px !important;
+      cursor: default;
+    }
+  </style>
+
+  <style id="adminHubOpsColsStyle">
+    #adminToolsHubModal .admin-hub-grid.admin-hub-cols-4 {
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      gap: 14px !important;
+      align-items: start !important;
+    }
+    @media (min-width: 680px) {
+      #adminToolsHubModal .admin-hub-grid.admin-hub-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+    }
+    @media (min-width: 1024px) {
+      #adminToolsHubModal .admin-hub-grid.admin-hub-cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+    }
+    #adminToolsHubModal .admin-hub-col {
+      background: #fef8f7;
+      border: 1px solid #d9c39a;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #adminToolsHubModal .admin-hub-col-title {
+      background: #8e2f36;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      text-align: center;
+      border: 1px solid #d9c39a;
+    }
+    #adminToolsHubModal .admin-hub-col-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #adminToolsHubModal .admin-hub-col-list .admin-hub-card {
+      width: 100% !important;
+      margin: 0 !important;
+      border-color: #d9c39a !important;
+    }
+  </style>
 </body></html>
