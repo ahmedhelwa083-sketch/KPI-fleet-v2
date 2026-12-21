@@ -12046,6 +12046,17 @@ function doPost(e) {
     /* =====================================================================
        7. تصدير PDF وتصدير الإكسيل (.xls + .csv + نسخ TSV)
        ===================================================================== */
+    function isDriverAfterEvalCutoff(d, monthStr) {
+      const hd = String((d && d.hireDate) || "").trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(hd)) return false;
+      const ym = String(monthStr || activeDay || getTodayIso()).slice(0, 7);
+      const yr = ym.slice(0, 4);
+      const mo = Number(ym.slice(5, 7)) || 1;
+      // قفل معادلة التقييم على آخر تعيين: 1/3 للنصف الأول (شهور 1-6)، و1/9 للنصف الثاني (شهور 7-12)
+      const cutoff = `${yr}-${mo <= 6 ? "03-01" : "09-01"}`;
+      return hd > cutoff;
+    }
+
     function exportPdfReport(customMonthStr) {
       if (!customMonthStr) {
         const defM = (typeof getActiveMonth === "function" ? getActiveMonth() : "") || (activeDay || getTodayIso()).slice(0, 7);
@@ -12074,7 +12085,7 @@ function doPost(e) {
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(formatDateDMY(d.licenseExpiry))}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(licAlert.badgeText)}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${s.monthOt.monthOtHours.toFixed(1)} س</td>
-          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;font-weight:800;">${s.totalScore}%</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;font-weight:800;">${isDriverAfterEvalCutoff(d, mStr) ? "تعيين جديد (غير خاضع)" : (s.totalScore + "%")}</td>
         </tr>`;
       }).join("");
 
@@ -22811,65 +22822,166 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const mStr = monthStr;
       const target = getMonthKmTarget(mStr);
       const drivers = Array.isArray(state.drivers) ? state.drivers : [];
-      const rowsHtml = drivers.map((drv, idx) => {
+      const xEsc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const xmlRows = drivers.map((drv, idx) => {
         const workedRaw = (typeof calculateCalendarMonthWorkedHours === "function")
           ? calculateCalendarMonthWorkedHours(drv.code, mStr)
           : (calculateMonthOvertime(drv.code, mStr)?.monthWorkedHours || 0);
         const workedHrs = Math.round((Number(workedRaw) || 0) * 10) / 10;
         const mk = getMonthKpi(drv.code, mStr);
-        const km = (mk.tech.t2?.km !== undefined && mk.tech.t2?.km !== null && mk.tech.t2?.km !== "") ? Number(mk.tech.t2.km) : "";
-        const rate = (km !== "" && workedHrs > 0) ? (km / workedHrs).toFixed(2) : "";
-        return `<tr>
-          <td style="text-align:center;">${idx + 1}</td>
-          <td style="text-align:center;">${escHtml(drv.code)}</td>
-          <td style="text-align:right; padding:4px 10px;">${escHtml(drv.name || "")}</td>
-          <td style="text-align:center;" x:num="${workedHrs}">${workedHrs}</td>
-          <td style="text-align:center; background:#fef8f7; font-weight:bold;">${km}</td>
-          <td style="text-align:center; font-weight:bold; mso-number-format:'0.00;-0.00;';" x:num="${rate || 0}" x:fmla="=IF(AND(D${idx + 4}>0,E${idx + 4}>0),ROUND(E${idx + 4}/D${idx + 4},2),0)">${rate || 0}</td>
-        </tr>`;
-      }).join("");
-      const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style>
+        const hasKm = (mk.tech.t2?.km !== undefined && mk.tech.t2?.km !== null && mk.tech.t2?.km !== "");
+        const kmNum = hasKm ? Number(mk.tech.t2.km) : null;
+        const kmCell = (kmNum !== null && Number.isFinite(kmNum))
+          ? `<Cell ss:StyleID="sKm"><Data ss:Type="Number">${kmNum}</Data></Cell>`
+          : `<Cell ss:StyleID="sKm"/>`;
+        const rateFormula = `=IF(AND(RC[-2]&gt;0,RC[-1]&gt;0),ROUND(RC[-1]/RC[-2],2),&quot;&quot;)`;
+        const rateData = (kmNum !== null && Number.isFinite(kmNum) && workedHrs > 0)
+          ? `<Data ss:Type="Number">${Number((kmNum / workedHrs).toFixed(2))}</Data>`
+          : `<Data ss:Type="String"></Data>`;
+        return `<Row ss:Height="20">
+          <Cell ss:StyleID="sNum"><Data ss:Type="Number">${idx + 1}</Data></Cell>
+          <Cell ss:StyleID="sCode"><Data ss:Type="String">${xEsc(drv.code)}</Data></Cell>
+          <Cell ss:StyleID="sName"><Data ss:Type="String">${xEsc(drv.name || "")}</Data></Cell>
+          <Cell ss:StyleID="sHrs"><Data ss:Type="Number">${workedHrs}</Data></Cell>
+          ${kmCell}
+          <Cell ss:StyleID="sRate" ss:Formula="${rateFormula}">${rateData}</Cell>
+        </Row>`;
+      }).join("\n");
 
-  
-</head><body dir="rtl">
-        <h3>شيت الكيلومتر الشهري — بند 2 (الشهر: ${escHtml(mStr)} | المستهدف: ${target} كم/ساعة)</h3>
-        <table border="1" style="border-collapse:collapse;">
-          <thead><tr>
-            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">عدد ساعات العمل</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكيلومتر</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المعدل</th>
-          </tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </body></html>`;
-      if (typeof XLSX !== "undefined" && XLSX.utils && XLSX.writeFile) {
-        const aoa = [
-          [`شيت الكيلومتر الشهري — بند 2 (الشهر: ${mStr} | المستهدف: ${target} كم/ساعة)`],
-          ["م", "الكود", "الاسم", "عدد ساعات العمل", "الكيلومتر", "المعدل"],
-          ...drivers.map((drv, idx) => {
-            const workedRaw = (typeof calculateCalendarMonthWorkedHours === "function")
-              ? calculateCalendarMonthWorkedHours(drv.code, mStr)
-              : (calculateMonthOvertime(drv.code, mStr)?.monthWorkedHours || 0);
-            const workedHrs = Math.round((Number(workedRaw) || 0) * 10) / 10;
-            const mk = getMonthKpi(drv.code, mStr);
-            const km = (mk.tech.t2?.km !== undefined && mk.tech.t2?.km !== null && mk.tech.t2?.km !== "") ? Number(mk.tech.t2.km) : "";
-            const rate = (km !== "" && workedHrs > 0) ? Number((km / workedHrs).toFixed(2)) : "";
-            return [idx + 1, String(drv.code || ""), String(drv.name || ""), workedHrs, km, rate];
-          })
-        ];
-        const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-        ws["!cols"] = [{ wch: 6 }, { wch: 10 }, { wch: 28 }, { wch: 16 }, { wch: 14 }, { wch: 12 }];
-        ws["!views"] = [{ rightToLeft: true }];
-        const wb = XLSX.utils.book_new();
-        wb.Workbook = { Views: [{ RTL: true }] };
-        XLSX.utils.book_append_sheet(wb, ws, "الكيلومتر");
-        if (downloadWorkbookXlsx(wb, `Monthly_Km_${mStr}.xlsx`)) {
-          toast(`✓ تم تصدير شيت الكيلومتر لشهر ${mStr} (.xlsx — خط Calibri 11)`);
-          return;
-        }
-      }
-      const blob = new Blob(["\uFEFF" + doc], { type: "application/vnd.ms-excel;charset=utf-8;" });
-      triggerFileDownload(blob, `Monthly_Km_${mStr}.xls`);
-      toast(`✓ تم تصدير شيت الكيلومتر لشهر ${mStr}`);
+      const xmlDoc = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal">
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Color="#111827"/>
+   <Alignment ss:Vertical="Center" ss:Horizontal="Center"/>
+  </Style>
+  <Style ss:ID="sTitle">
+   <Font ss:FontName="Calibri" ss:Size="13" ss:Bold="1" ss:Color="#8E2F36"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Interior ss:Color="#FDF8F6" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D9C39A"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sHdr">
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+   <Interior ss:Color="#8E2F36" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9C39A"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9C39A"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9C39A"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9C39A"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sNum">
+   <Font ss:FontName="Calibri" ss:Size="11"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sCode">
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sName">
+   <Font ss:FontName="Calibri" ss:Size="11"/>
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sHrs">
+   <Font ss:FontName="Calibri" ss:Size="11"/>
+   <NumberFormat ss:Format="0.0"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sKm">
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1"/>
+   <Interior ss:Color="#FEF8F7" ss:Pattern="Solid"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="sRate">
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#8E2F36"/>
+   <NumberFormat ss:Format="0.00"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+ </Styles>
+ <Worksheet ss:Name="${xEsc("Monthly_Km_" + mStr)}" ss:RightToLeft="1">
+  <Table ss:DefaultRowHeight="20">
+   <Column ss:Width="36"/>
+   <Column ss:Width="68"/>
+   <Column ss:Width="210"/>
+   <Column ss:Width="98"/>
+   <Column ss:Width="88"/>
+   <Column ss:Width="84"/>
+   <Row ss:Height="28">
+    <Cell ss:MergeAcross="5" ss:StyleID="sTitle"><Data ss:Type="String">${xEsc("شيت الكيلومتر الشهري — بند 2 (الشهر: " + mStr + " | المستهدف: " + target + " كم/ساعة)")}</Data></Cell>
+   </Row>
+   <Row ss:Height="24">
+    <Cell ss:StyleID="sHdr"><Data ss:Type="String">م</Data></Cell>
+    <Cell ss:StyleID="sHdr"><Data ss:Type="String">الكود</Data></Cell>
+    <Cell ss:StyleID="sHdr"><Data ss:Type="String">الاسم</Data></Cell>
+    <Cell ss:StyleID="sHdr"><Data ss:Type="String">عدد ساعات العمل</Data></Cell>
+    <Cell ss:StyleID="sHdr"><Data ss:Type="String">الكيلومتر</Data></Cell>
+    <Cell ss:StyleID="sHdr"><Data ss:Type="String">المعدل</Data></Cell>
+   </Row>
+   ${xmlRows}
+  </Table>
+  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+   <PageSetup>
+    <Layout x:Orientation="Landscape"/>
+    <PageMargins x:Bottom="0.4" x:Left="0.3" x:Right="0.3" x:Top="0.4"/>
+   </PageSetup>
+   <FitToPage/>
+   <Print>
+    <ValidPrinterInfo/>
+    <PaperSizeIndex>9</PaperSizeIndex>
+    <FitWidth>1</FitWidth>
+    <FitHeight>0</FitHeight>
+   </Print>
+   <DisplayRightToLeft/>
+  </WorksheetOptions>
+ </Worksheet>
+</Workbook>`;
+
+      triggerFileDownload(new Blob([xmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" }), `Monthly_Km_${mStr}.xls`);
+      toast(`✓ تم تصدير شيت الكيلومتر بمعادلة تلقائية (${drivers.length} سائق — ${mStr})`);
     }
 
     function triggerKmExcelImport(monthStr) {
@@ -29721,7 +29833,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       });
     })();
   </script>
-<div id="buildStampV39" class="no-print" style="text-align:center;font-size:10px;color:#9ca3af;padding:6px 0 10px;user-select:none;">نسخة: 21/12 — 15:00</div>
+<div id="buildStampV39" class="no-print" style="text-align:center;font-size:10px;color:#9ca3af;padding:6px 0 10px;user-select:none;">نسخة: 21/12 — 15:39</div>
 
   <style id="dockSearchGlueFixV39">
     @media (min-width: 900px) {
@@ -29768,7 +29880,46 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         margin-inline-end: 0 !important;
       }
     }
-  </style>
+  
+    @media (min-width: 900px) {
+      .home-search-dock > .global-search-wrap.dock-search {
+        flex: 0 0 140px !important;
+        width: 140px !important;
+        max-width: 140px !important;
+      }
+      #searchInput,
+      #searchInput::placeholder {
+        text-align: left !important;
+        direction: rtl !important;
+      }
+      #searchInput {
+        width: 100% !important;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .home-search-dock > .global-search-wrap.dock-search {
+        flex: 0 0 155px !important;
+        width: 155px !important;
+        max-width: 155px !important;
+        display: flex !important;
+        justify-content: stretch !important;
+      }
+      html body .home-search-dock #searchInput {
+        width: 155px !important;
+        min-width: 155px !important;
+        max-width: 155px !important;
+        flex: 1 1 155px !important;
+        text-align: center !important;
+        margin: 0 !important;
+      }
+      html body .home-search-dock #searchInput::placeholder {
+        text-align: center !important;
+      }
+    }
+</style>
 
   <style id="excelBtnContrastFixV40">
     html body button[onclick*="travelExcelUploadInput"],
