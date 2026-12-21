@@ -9643,7 +9643,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
             <span class="admin-hub-card-ic">📥</span>
             <div>
               <div class="admin-hub-card-title">استيراد أسماء القسم</div>
-              <div class="admin-hub-card-sub">شيت (مسلسل / كود / اسم) — قابل للتحديث بالزيادة أو النقصان</div>
+              <div class="admin-hub-card-sub">شيت استيراد أسماء القسم</div>
             </div>
           </button>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openMissingDataModal)">
@@ -9793,7 +9793,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
   </div>
 
   <!-- ==================== تسجيل سريع: رفض إضافي / انصراف مبكر ==================== -->
-  <div id="behavioralQuickModal" class="modal-bg hidden" style="z-index:1265;" onclick="if(event.target===this) closeBehavioralQuickModal()">
+  <div id="behavioralQuickModal" class="modal-bg hidden" style="z-index:1320;" onclick="if(event.target===this) closeBehavioralQuickModal()">
     <div class="modal-box" style="max-width:520px;">
       <div class="row-flex" style="justify-content:space-between; margin-bottom:10px;">
         <h3 style="margin:0; font-size:1rem; font-weight:900; color:#8e2f36;">📝 تسجيل ملاحظة سلوكية (بدون جزاء)</h3>
@@ -9858,7 +9858,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
   </div>
 
   <!-- ==================== مولّد وسجل إشعار الجزاء الرسمي ==================== -->
-  <div id="penaltyNoticeModal" class="modal-bg hidden" style="z-index:1265;" onclick="if(event.target===this) closePenaltyNoticeModal()">
+  <div id="penaltyNoticeModal" class="modal-bg hidden" style="z-index:1320;" onclick="if(event.target===this) closePenaltyNoticeModal()">
     <div class="modal-box" style="max-width:680px; max-height:90vh; overflow-y:auto;">
       <div class="row-flex" style="justify-content:space-between; margin-bottom:10px;">
         <h3 style="margin:0; font-size:1rem; font-weight:900; color:#8e2f36;">⚖️ إشعار جزاء رسمي — El Abd FOODS</h3>
@@ -10046,37 +10046,36 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
 
   <!-- ==================== نافذة مركز تصدير الإكسيل ==================== -->
   <div id="excelExportModal" class="modal-bg hidden">
-    <div class="modal-box" style="max-width:740px;">
+    <div class="modal-box" style="max-width:920px;">
       <div class="row-flex" style="justify-content:space-between; margin-bottom:8px;">
-        <h3 style="margin:0; font-size:1rem; color:var(--excel);">
-          📊 مركز تصدير الإكسيل
+        <h3 style="margin:0; font-size:1rem; color:var(--primary);">
+          📊 ملخص القسم الشهري — إكسيل
         </h3>
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeExcelExportCenter()">✕</button>
       </div>
-      <p style="font-size:0.77rem; color:var(--muted); margin:0 0 12px; line-height:1.55;">
-        تم تجميع <strong>أحدث البيانات المحفوظة لحظياً</strong> لشهر <strong id="expMonthTitle">2026-12</strong> (تشمل بيانات السائقين ودرجات الرخص وتواريخ الانتهاء والتعيين ومدة الخدمة والإضافي والـ KPI).
-      </p>
-
-      <div class="row-flex" style="margin-bottom:10px;">
-        <button type="button" class="btn btn-excel" onclick="downloadExcelXlsFile()">
-          1️⃣ تحميل ملف Excel (.xls)
-        </button>
-        <button type="button" class="btn btn-dark" onclick="downloadExcelCsvFile()">
-          2️⃣ تحميل ملف CSV (.csv)
-        </button>
-        <button type="button" class="btn btn-amber" onclick="copyExcelTsvToClipboard()">
-          3️⃣ نسخ الجدول للصق المباشر في Excel
-        </button>
+      <div class="row-flex" style="gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; background:#fdf8f6; border:1px solid #d9c39a; border-radius:10px; padding:8px 12px;">
+        <label for="expMonthPicker" style="font-size:0.8rem; font-weight:800; color:var(--primary);">اختر الشهر:</label>
+        <input type="month" id="expMonthPicker" class="input" style="max-width:170px; padding:5px 8px;" onchange="refreshExcelExportCenter()">
+        <span style="font-size:0.75rem; color:var(--muted);">الشهر المعروض: <strong id="expMonthTitle" style="color:var(--primary);">2026-12</strong> — ملخص مختصر للقسم بالكامل (10 أعمدة فقط)</span>
       </div>
 
-      <div class="row-flex" style="margin-bottom:8px;">
-        <a id="directDataUriXlsLink" href="#" download="تقرير_الحركة_العبد.xls" class="btn btn-soft" style="font-size:0.75rem;">
-          🔗 رابط تحميل مباشر بديل (.xls)
+      <div class="row-flex" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-excel" onclick="downloadExcelXlsFile()">
+          1️⃣ تحميل Excel (.xls)
+        </button>
+        <button type="button" class="btn btn-dark" onclick="downloadExcelCsvFile()">
+          2️⃣ تحميل CSV (.csv)
+        </button>
+        <button type="button" class="btn btn-amber" onclick="copyExcelTsvToClipboard()">
+          3️⃣ نسخ الجدول لـ Excel
+        </button>
+        <a id="directDataUriXlsLink" href="#" download="ElAbd_Fleet_Summary.xls" class="btn btn-soft" style="font-size:0.75rem;">
+          🔗 رابط بديل (.xls)
         </a>
       </div>
 
-      <div style="font-size:0.77rem; font-weight:800; color:var(--primary); margin-top:8px;">
-        معاينة البيانات التي سيتم تصديرها الآن:
+      <div style="font-size:0.77rem; font-weight:800; color:var(--primary); margin-top:4px; margin-bottom:4px;">
+        معاينة الجدول المختصر:
       </div>
       <div class="excel-preview-wrap" id="excelPreviewContainer"></div>
 
@@ -12047,10 +12046,78 @@ function doPost(e) {
     /* =====================================================================
        7. تصدير PDF وتصدير الإكسيل (.xls + .csv + نسخ TSV)
        ===================================================================== */
-    function exportPdfReport() {
-      document.body.classList.remove("print-single");
-      renderPrintRosterTable();
-      window.print();
+    function exportPdfReport(customMonthStr) {
+      if (!customMonthStr) {
+        const defM = (typeof getActiveMonth === "function" ? getActiveMonth() : "") || (activeDay || getTodayIso()).slice(0, 7);
+        openSharedExportMonthPicker("📑 شهر تقرير السائقين الشامل (PDF الكل)", defM, (m) => exportPdfReport(m));
+        return;
+      }
+      const mStr = customMonthStr;
+      const refDay = mStr + "-15";
+      const drivers = Array.isArray(state.drivers) ? state.drivers : [];
+      let box = document.getElementById("singleReport");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "singleReport";
+        document.body.appendChild(box);
+      }
+      const rowsHtml = drivers.map((d, i) => {
+        const s = calcDriverSummary(d.code, refDay);
+        const licAlert = getLicenseExpiryAlert(d.licenseExpiry, state.serviceRefDate);
+        return `<tr>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;font-weight:700;">${escHtml(d.code)}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px 7px;text-align:right;font-weight:700;">${escHtml(d.name)}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(d.phone || "--")}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(formatDateDMY(d.hireDate))}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(normalizeLicenseDegree(d.licenseDegree))}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(formatDateDMY(d.licenseExpiry))}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(licAlert.badgeText)}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${s.monthOt.monthOtHours.toFixed(1)} س</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;font-weight:800;">${s.totalScore}%</td>
+        </tr>`;
+      }).join("");
+
+      box.innerHTML = `<div class="official-card" style="border:1.5px solid #c9a86a;border-radius:8px;padding:10px 12px;background:#fff;color:#111827;direction:rtl;font-family:'Cairo','Noto Sans Arabic','DejaVu Sans',sans-serif;">
+        <table style="width:100%;border-collapse:collapse;border-bottom:2px solid #d4b06a;margin-bottom:8px;background:#fdf8f4;">
+          <tr>
+            <td style="border:none;padding:6px 10px;text-align:right;">
+              <div style="font-size:1.05rem;font-weight:900;color:#6e1623;">شركة العبد للأغذية — إدارة التوزيع</div>
+              <div style="font-size:0.8rem;font-weight:700;color:#374151;">كشف السائقين والأسطول الشامل (${drivers.length} سائق) — شهر ${escHtml(mStr)}</div>
+            </td>
+            <td style="border:none;padding:4px 10px;text-align:left;width:62px;">
+              <img src="${CARD_LOGO}" alt="" style="height:40px;width:40px;object-fit:contain;border-radius:50%;border:1px solid #c9a86a;background:#fff;padding:2px;">
+            </td>
+          </tr>
+        </table>
+        <table style="width:100%;border-collapse:collapse;font-size:0.72rem;">
+          <thead>
+            <tr style="background:#f4e9dc;color:#4b1520;">
+              <th style="border:1px solid #d7c3a5;padding:5px;width:28px;">م</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:48px;">الكود</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;text-align:right;">اسم السائق</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:82px;">التليفون</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:72px;">التعيين</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:54px;">الرخصة</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:72px;">انتهاء الرخصة</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:78px;">حالة الرخصة</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:58px;">الإضافي</th>
+              <th style="border:1px solid #d7c3a5;padding:5px;width:52px;">التقييم</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>`;
+      const oldTitle = document.title;
+      document.title = `All_Drivers_Report_${mStr}`;
+      box.classList.add("print-one-page");
+      document.body.classList.add("print-single", "print-cert");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single", "print-cert");
+        box.classList.remove("print-one-page");
+        document.title = oldTitle;
+      }, { once: true });
+      setTimeout(() => window.print(), 120);
     }
 
     function renderPrintRosterTable() {
@@ -12095,121 +12162,77 @@ function doPost(e) {
       `;
     }
 
-    function buildExcelDataset(onlyCode) {
+    function buildExcelDataset(onlyCode, targetMonth) {
       const list = onlyCode ? state.drivers.filter(d => String(d.code) === String(onlyCode)) : state.drivers;
-      const monthStr = activeDay.slice(0, 7);
+      const monthStr = (targetMonth && /^\d{4}-\d{2}$/.test(targetMonth))
+        ? targetMonth
+        : (activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+      const [yy, mm] = monthStr.split("-").map(Number);
+      const lastDayNum = (yy && mm) ? new Date(yy, mm, 0).getDate() : 31;
+      const refDay = `${monthStr}-${String(lastDayNum).padStart(2, "0")}`;
 
       const summaryHeaders = [
-        "كود السائق",
+        "الكود",
         "اسم السائق",
-        "رقم التليفون",
         "تاريخ التعيين",
-        "مدة الخدمة (سنوات)",
-        "درجة الرخصة",
-        "تاريخ انتهاء الرخصة",
-        "تنبيه الرخصة",
-        "الشهر",
-        "التقييم الفني (من 70%)",
-        "التقييم الإداري (من 10%)",
-        "الجدارات (من 20%)",
-        "المتوسط العام %",
-        "حالة التقييم",
-        "غياب الشهر (يوم)",
-        "تجاوز سرعة",
-        "مخالفة خط سير",
-        "تأخير خروج OTD",
-        "تأخير وقت تسليم الطلب",
-        "مخالفة يونيفورم/لوائح",
-        "مخالفة سيارة/تلف/تبريد",
-        "شكوى عميل",
-        "دورة مستندية/صيانة",
-        "إجمالي الملاحظات والمخالفات"
+        "الرخصة",
+        "انتهاء الرخصة",
+        "إضافي الشهر (س)",
+        "غياب (يوم)",
+        "المخالفات",
+        "المتوسط %",
+        "الحالة"
       ];
 
       const summaryRows = list.map(d => {
-        const s = calcDriverSummary(d.code, activeDay);
-        const tenure = calculateServiceTenure(d.hireDate, state.serviceRefDate);
+        const s = calcDriverSummary(d.code, refDay);
         const lic = normalizeLicenseDegree(d.licenseDegree);
-        const licAlert = getLicenseExpiryAlert(d.licenseExpiry, state.serviceRefDate);
         const stAlert = alertInfo(s.totalScore);
+        const otHrs = (s.monthOt && typeof s.monthOt.monthOtHours === "number")
+          ? Number(s.monthOt.monthOtHours.toFixed(2))
+          : 0;
+        const vioCount = (s.roll && typeof s.roll.issuesSum === "number") ? s.roll.issuesSum : 0;
+        const absDays = (s.roll && typeof s.roll.absDays === "number") ? s.roll.absDays : 0;
         return [
           d.code,
           d.name,
-          d.phone,
           d.hireDate || "",
-          tenure.yearsDecimal.toFixed(1),
           lic,
           d.licenseExpiry || "",
-          licAlert.badgeText,
-          monthStr,
-          s.techScore,
-          Math.round((s.admScore / 10) * 10) / 10,
-          s.compOutOf20,
+          otHrs,
+          absDays,
+          vioCount,
           s.totalScore,
-          stAlert.label,
-          s.roll.absDays,
-          s.roll.totals.speeding,
-          s.roll.totals.route,
-          s.roll.totals.lateDep,
-          s.roll.totals.deliveryTime,
-          s.roll.totals.uniform,
-          s.roll.totals.vehicle,
-          s.roll.totals.complaint,
-          s.roll.totals.docs,
-          s.roll.issuesSum
+          stAlert.label
         ];
       });
 
       const dailyHeaders = [
         "التاريخ",
-        "تاريخ بداية الوردية",
-        "كود السائق",
-        "اسم السائق",
-        "درجة الرخصة",
-        "انتهاء الرخصة",
+        "الكود",
+        "الاسم",
         "الحضور",
         "الانصراف",
-        "ساعات التواجد",
         "ساعات الإضافي",
-        "غياب (0/1)",
-        "تجاوز سرعة",
-        "تسليم/مسار",
-        "تأخير OTD",
-        "تأخير وقت تسليم الطلب",
-        "يونيفورم",
-        "سيارة/تبريد",
-        "شكوى عميل",
-        "صيانة/مستندات",
-        "الملاحظات المسجلة"
+        "غياب",
+        "الملاحظات"
       ];
 
       const dailyRows = [];
       list.forEach(d => {
         const dMap = state.logs[d.code] || {};
-        Object.keys(dMap).filter(k => k.startsWith(onlyCode ? activeDay.slice(0, 4) : monthStr)).sort().forEach(dayKey => {
+        Object.keys(dMap).filter(k => k.startsWith(onlyCode ? monthStr.slice(0, 4) : monthStr)).sort().forEach(dayKey => {
           const rec = dMap[dayKey];
           if (!dayHasData(rec)) return;
           const ot = calculateDayOvertime(d.code, dayKey, rec);
           dailyRows.push([
             dayKey,
-            rec.shiftStartDate || dayKey,
             d.code,
             d.name,
-            normalizeLicenseDegree(d.licenseDegree),
-            d.licenseExpiry || "",
             ot.checkIn || "",
             ot.effectiveCheckOut || ot.checkOut || "",
-            ot.totalHours.toFixed(2),
-            ot.overtimeHours.toFixed(2),
+            Number(ot.overtimeHours.toFixed(2)),
             rec.absent ? 1 : 0,
-            rec.speeding || 0,
-            rec.route || 0,
-            rec.lateDep || 0,
-            rec.deliveryTime || 0,
-            rec.uniform || 0,
-            rec.vehicle || 0,
-            rec.complaint || 0,
-            rec.docs || 0,
             rec.extraNote || ""
           ]);
         });
@@ -12219,7 +12242,7 @@ function doPost(e) {
     }
 
     function buildExcelHtmlDocument(ds) {
-      const thHtml = ds.summaryHeaders.map(h => `<th style="background:#0f172a;color:#ffffff;font-weight:bold;border:1px solid #94a3b8;padding:6px;">${escHtml(h)}</th>`).join("");
+      const thHtml = ds.summaryHeaders.map(h => `<th style="background:#832232;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">${escHtml(h)}</th>`).join("");
       const trHtml = ds.summaryRows.map(row =>
         `<tr>${row.map((cell, idx) => `<td style="border:1px solid #cbd5e1;padding:5px;${idx === 2 ? 'mso-number-format:\\@;' : ''}">${escHtml(cell)}</td>`).join("")}</tr>`
       ).join("");
@@ -12251,18 +12274,34 @@ function doPost(e) {
       link.download = `ElAbd_FleetPro_KPI_${ds.monthStr}.xls`;
     }
 
-    function openExcelExportCenter() {
-      const ds = buildExcelDataset();
-      document.getElementById("expMonthTitle").textContent = ds.monthStr;
+    function getSelectedExcelCenterMonth() {
+      const inp = document.getElementById("expMonthPicker");
+      if (inp && /^\d{4}-\d{2}$/.test(inp.value)) return inp.value;
+      return (activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+    }
+
+    function refreshExcelExportCenter() {
+      const m = getSelectedExcelCenterMonth();
+      const ds = buildExcelDataset(null, m);
+      const titleEl = document.getElementById("expMonthTitle");
+      if (titleEl) titleEl.textContent = ds.monthStr;
       refreshDirectExcelDownloadLink(ds);
 
       const previewEl = document.getElementById("excelPreviewContainer");
-      const headCells = ds.summaryHeaders.slice(0, 18).map(h => `<th>${escHtml(h)}</th>`).join("");
+      const headCells = ds.summaryHeaders.map(h => `<th>${escHtml(h)}</th>`).join("");
       const bodyRows = ds.summaryRows.map(r =>
-        `<tr>${r.slice(0, 18).map(c => `<td>${escHtml(c)}</td>`).join("")}</tr>`
+        `<tr>${r.map(c => `<td>${escHtml(c)}</td>`).join("")}</tr>`
       ).join("");
 
-      previewEl.innerHTML = `<table class="excel-tbl"><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+      previewEl.innerHTML = `<table class="excel-tbl" style="width:100%;"><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+    }
+
+    function openExcelExportCenter() {
+      const inp = document.getElementById("expMonthPicker");
+      if (inp && !inp.value) {
+        inp.value = (activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+      }
+      refreshExcelExportCenter();
       document.getElementById("excelExportModal").classList.remove("hidden");
     }
 
@@ -12285,7 +12324,7 @@ function doPost(e) {
     }
 
     function downloadExcelXlsFile() {
-      const ds = buildExcelDataset();
+      const ds = buildExcelDataset(null, getSelectedExcelCenterMonth());
       refreshDirectExcelDownloadLink(ds);
       const htmlDoc = buildExcelHtmlDocument(ds);
       const blob = new Blob(["\ufeff", htmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
@@ -12295,7 +12334,7 @@ function doPost(e) {
     }
 
     function downloadExcelCsvFile() {
-      const ds = buildExcelDataset();
+      const ds = buildExcelDataset(null, getSelectedExcelCenterMonth());
       const escCsv = v => { const s = String(v ?? ""); if (/^0\d{9,11}$/.test(s)) return `="${s}"`; return `"${s.replace(/"/g, '""')}"`; };
       const lines = [
         ds.summaryHeaders.map(escCsv).join(","),
@@ -12308,7 +12347,7 @@ function doPost(e) {
     }
 
     function copyExcelTsvToClipboard() {
-      const ds = buildExcelDataset();
+      const ds = buildExcelDataset(null, getSelectedExcelCenterMonth());
       const tsvLines = [
         ds.summaryHeaders.join("\t"),
         ...ds.summaryRows.map(r => r.join("\t"))
@@ -13785,8 +13824,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style></head><body dir="rtl">
         <h3>كشف رحلات السائقين الشهري — بند 2 (الشهر: ${escHtml(mStr)} | المستهدف: ${target} رحلة/وردية)</h3>
         <table border="1" style="border-collapse:collapse;">
-          <thead><tr style="background:#8e2f36;color:#fff;">
-            <th>م</th><th>الكود الوظيفي</th><th>اسم السائق</th><th>الشهر</th><th>أيام العمل من الجدول</th><th>عدد الرحلات المنفذة</th><th>المتوسط / وردية</th><th>النسبة %</th>
+          <thead><tr>
+            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود الوظيفي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">اسم السائق</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الشهر</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام العمل من الجدول</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">عدد الرحلات المنفذة</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المتوسط / وردية</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">النسبة %</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -16832,9 +16871,47 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       `;
     }
 
-    function printWeeklyFollowupPdf() {
-      const mInput = document.getElementById("execDashMonthInput");
-      const mStr = (mInput && mInput.value) ? mInput.value : activeDay.slice(0, 7);
+        function openSharedExportMonthPicker(title, defaultMonth, onConfirm) {
+      let m = document.getElementById("sharedExportMonthModal");
+      if (!m) {
+        m = document.createElement("div");
+        m.id = "sharedExportMonthModal";
+        m.className = "modal-bg hidden";
+        m.style.zIndex = "1345";
+        m.onclick = (e) => { if (e.target === m) m.classList.add("hidden"); };
+        m.innerHTML = `<div class="modal-box" style="width:min(380px,calc(100% - 24px));max-width:380px;margin:auto;padding:18px 20px;border-radius:14px;">
+          <div class="row-flex" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 id="sharedExportMonthTitle" style="margin:0;color:#6e1623;font-size:0.98rem;font-weight:900;"></h3>
+            <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="document.getElementById('sharedExportMonthModal').classList.add('hidden')">✕</button>
+          </div>
+          <label class="ot-lbl">اختر الشهر المطلوب</label>
+          <input type="month" id="sharedExportMonthInp" class="input" style="margin-bottom:14px;">
+          <div class="row-flex" style="justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn btn-soft" onclick="document.getElementById('sharedExportMonthModal').classList.add('hidden')">إلغاء</button>
+            <button type="button" id="sharedExportMonthOkBtn" class="btn" style="background:#832232;color:#fff;font-weight:800;border:1px solid #6e1623;">متابعة</button>
+          </div>
+        </div>`;
+        document.body.appendChild(m);
+      }
+      document.getElementById("sharedExportMonthTitle").textContent = title || "اختيار الشهر";
+      const inp = document.getElementById("sharedExportMonthInp");
+      inp.value = defaultMonth || (activeDay || getTodayIso()).slice(0, 7);
+      const ok = document.getElementById("sharedExportMonthOkBtn");
+      ok.onclick = () => {
+        const val = (inp.value || "").trim() || (activeDay || getTodayIso()).slice(0, 7);
+        m.classList.add("hidden");
+        if (typeof onConfirm === "function") onConfirm(val);
+      };
+      m.classList.remove("hidden");
+    }
+
+    function printWeeklyFollowupPdf(customMonthStr) {
+      if (!customMonthStr) {
+        const defM = ((document.getElementById("execDashMonthInput") || {}).value) || (activeDay || getTodayIso()).slice(0, 7);
+        openSharedExportMonthPicker("📄 شهر تقرير المتابعة PDF", defM, (m) => printWeeklyFollowupPdf(m));
+        return;
+      }
+      const mStr = customMonthStr;
       const stats = computeFleetMonthStats(mStr);
       let box = document.getElementById("singleReport");
       if (!box) {
@@ -18718,8 +18795,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /></head><body dir="rtl">
         <h3>كشف أرصدة الإجازات السنوية وبدل الرسمي — شركة العبد للأغذية (سنة ${escHtml(y)})</h3>
         <table border="1" style="border-collapse:collapse;">
-          <thead><tr style="background:#8e2f36;color:#fff;">
-            <th>م</th><th>الكود</th><th>الاسم</th><th>الرصيد الافتتاحي</th><th>بدل رسمي مكتسب</th><th>بدل رسمي متاح</th><th>مستهلك سنوي</th><th>نصف يوم (0.5)</th><th>المتبقي</th>
+          <thead><tr>
+            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الرصيد الافتتاحي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">بدل رسمي مكتسب</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">بدل رسمي متاح</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مستهلك سنوي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">نصف يوم (0.5)</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المتبقي</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -20417,8 +20494,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <p>كشف مقاسات اليونيفورم (${seasonTitle}) للسائقين النشطين (${state.drivers.length} سائق) — تاريخ: ${escHtml(getTodayIso())}</p>
         <table border="1" style="border-collapse:collapse;">
           <thead>
-            <tr style="background:#8e2f36;color:#fff;">
-              <th>م</th><th>الكود</th><th>الاسم</th><th>مقاس تيشيرت</th><th>مقاس بنطلون</th><th>مقاس كوتشي</th>${isWinter ? "<th>مقاس جاكيت</th>" : ""}
+            <tr>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس تيشيرت</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس بنطلون</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس كوتشي</th>${isWinter ? `<th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس جاكيت</th>` : ""}
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -20433,11 +20510,53 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     /* === كشف المؤثرات الشهري للـ HR === */
-    function exportMonthlyHrEffectsExcel() {
-      const mStr = (activeDay || getTodayIso()).slice(0, 7);
+    function openHrEffectsPeriodModal() {
+      let m = document.getElementById("hrEffectsPeriodModal");
+      if (!m) {
+        m = document.createElement("div");
+        m.id = "hrEffectsPeriodModal";
+        m.className = "modal-bg hidden";
+        m.style.zIndex = "1340";
+        m.onclick = (e) => { if (e.target === m) m.classList.add("hidden"); };
+        m.innerHTML = `<div class="modal-box" style="width:min(440px,calc(100% - 24px));max-width:440px;margin:auto;padding:18px 20px;border-radius:14px;">
+          <div class="row-flex" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;color:#6e1623;font-size:1rem;font-weight:900;">📊 تحديد فترة كشف المؤثرات (HR)</h3>
+            <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="document.getElementById('hrEffectsPeriodModal').classList.add('hidden')">✕</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label class="ot-lbl">اختر الشهر (تلقائياً يضبط دورة 16 ← 15)</label>
+              <input type="month" id="hrEffMonthInp" class="input" onchange="const v=this.value; if(v){ const p=getPrevMonthStr(v); document.getElementById('hrEffFromInp').value=p+'-16'; document.getElementById('hrEffToInp').value=v+'-15'; }">
+            </div>
+            <div class="form-grid-2">
+              <div><label class="ot-lbl">من تاريخ</label><input type="date" id="hrEffFromInp" class="input"></div>
+              <div><label class="ot-lbl">إلى تاريخ</label><input type="date" id="hrEffToInp" class="input"></div>
+            </div>
+            <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:6px;">
+              <button type="button" class="btn btn-soft" onclick="document.getElementById('hrEffectsPeriodModal').classList.add('hidden')">إلغاء</button>
+              <button type="button" class="btn" style="background:#832232;color:#fff;font-weight:800;border:1px solid #6e1623;" onclick="const ms=document.getElementById('hrEffMonthInp').value; const f=document.getElementById('hrEffFromInp').value; const t=document.getElementById('hrEffToInp').value; document.getElementById('hrEffectsPeriodModal').classList.add('hidden'); exportMonthlyHrEffectsExcel(ms, f, t);">تصدير الإكسيل</button>
+            </div>
+          </div>
+        </div>`;
+        document.body.appendChild(m);
+      }
+      const curM = (activeDay || getTodayIso()).slice(0, 7);
+      const prevM = getPrevMonthStr(curM);
+      document.getElementById("hrEffMonthInp").value = curM;
+      document.getElementById("hrEffFromInp").value = `${prevM}-16`;
+      document.getElementById("hrEffToInp").value = `${curM}-15`;
+      m.classList.remove("hidden");
+    }
+
+    function exportMonthlyHrEffectsExcel(customMonthStr, customStartIso, customEndIso) {
+      if (!customMonthStr && !customStartIso && !customEndIso) {
+        openHrEffectsPeriodModal();
+        return;
+      }
+      const mStr = (customMonthStr || (activeDay || getTodayIso()).slice(0, 7));
       const prevM = getPrevMonthStr(mStr);
-      const startIso = `${prevM}-16`;
-      const endIso = `${mStr}-15`;
+      const startIso = customStartIso || `${prevM}-16`;
+      const endIso = customEndIso || `${mStr}-15`;
       const rowsHtml = state.drivers.map((d, idx) => {
         const dMap = state.logs[d.code] || {};
         let abs = 0, sick = 0, unpaid = 0, susp = 0;
@@ -20460,8 +20579,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style></head><body dir="rtl">
         <h3>كشف المؤثرات الشهري للسائقين (HR) — شركة العبد للأغذية (الدورة: ${escHtml(startIso)} ← ${escHtml(endIso)})</h3>
         <table border="1" style="border-collapse:collapse;">
-          <thead><tr style="background:#8e2f36;color:#fff;">
-            <th style="text-align:center;">م</th><th style="text-align:center;">الكود</th><th style="text-align:right;">الاسم</th><th style="text-align:center;">غياب</th><th style="text-align:center;">مرضي</th><th style="text-align:center;">على الحساب</th><th style="text-align:center;">إيقاف</th><th style="text-align:center;">إشعارات الجزاء</th><th style="text-align:center;">ساعات الإضافي (16←15)</th>
+          <thead><tr>
+            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -21536,7 +21655,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const date = (document.getElementById("invDate").value || activeDay || getTodayIso()).trim();
       const monthStr = date.slice(0, 7);
       const codeFilter = normalizeRosterCode(document.getElementById("invCode").value);
-      const list = (state.investigationLogs || []).filter(x => x && x.monthStr === monthStr && (!codeFilter || String(x.code) === String(codeFilter)));
+      const list = (state.investigationLogs || []).filter(x => x && x.monthStr === monthStr && x.source !== "penalty_notice" && !String(x.id || "").startsWith("inv_pen_") && !String(x.note || "").trim().startsWith("إشعار جزاء") && (!codeFilter || String(x.code) === String(codeFilter)));
       if (!list.length) {
         box.innerHTML = `<div style="padding:12px; text-align:center; color:#64748b; font-size:0.78rem; font-weight:700;">لا توجد نتائج تحقيق مسجلة لشهر ${escHtml(monthStr)}.</div>`;
         return;
@@ -21839,15 +21958,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       bodyEl.innerHTML = `
         <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
           <thead>
-            <tr style="background:#8e2f36; color:#fff;">
-              <th style="padding:7px 6px; text-align:center;">م</th>
-              <th style="padding:7px 6px; text-align:center;">الكود</th>
-              <th style="padding:7px 8px; text-align:right;">الاسم</th>
-              <th style="padding:7px 6px; text-align:center;">الجهة</th>
-              <th style="padding:7px 6px; text-align:center;">التاريخ</th>
-              <th style="padding:7px 6px; text-align:center;">المبلغ</th>
-              <th style="padding:7px 6px; text-align:center;">المشرف</th>
-              <th style="padding:7px 4px; text-align:center;">حذف</th>
+            <tr>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">م</th>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">الكود</th>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 8px; text-align:right;">الاسم</th>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">الجهة</th>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">التاريخ</th>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">المبلغ</th>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">المشرف</th>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 4px; text-align:center;">حذف</th>
             </tr>
           </thead>
           <tbody>
@@ -21871,10 +21990,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
                 </td>
               </tr>
             `).join("")}
-            <tr style="background:#f1f5f9; font-weight:900; border-top:2px solid #94a3b8;">
-              <td colspan="5" style="padding:7px 8px; text-align:center; color:#8e2f36;">الإجمالي</td>
-              <td style="padding:7px 6px; text-align:center; color:#166534;">${totalAmount.toLocaleString("en-US")}</td>
-              <td colspan="2"></td>
+            <tr>
+              <td colspan="5" style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;padding:7px 8px; text-align:center; color:#8e2f36;">الإجمالي</td>
+              <td style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;padding:7px 6px; text-align:center; color:#166534;">${totalAmount.toLocaleString("en-US")}</td>
+              <td colspan="2" style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;"></td>
             </tr>
           </tbody>
         </table>
@@ -21974,15 +22093,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <table border="1" style="border-collapse:collapse;">
           <thead>
             <tr><th colspan="7" style="background:#f8fafc;color:#1e293b;font-family:Calibri,sans-serif;font-size:11pt;padding:8px;">سفر السائقين عن الفترة مابين ${escHtml(formatDateYMD_Slash(startIso))} وحتي ${escHtml(formatDateYMD_Slash(endIso))}</th></tr>
-            <tr style="background:#8e2f36;color:#fff;">
-              <th>م</th><th>الكود</th><th>الاسم</th><th>الجهة</th><th>التاريخ</th><th>المبلغ</th><th>المشرف</th>
+            <tr>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الجهة</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">التاريخ</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المبلغ</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المشرف</th>
             </tr>
           </thead>
           <tbody>
             ${rowsHtml}
-            <tr style="background:#f1f5f9;font-weight:bold;">
-              <td colspan="5" style="text-align:center;">الإجمالي</td>
-              <td colspan="2" x:num="${totalAmount}" x:fmla="=SUM(F3:F${lastDataRow})">${totalAmount}</td>
+            <tr>
+              <td colspan="5" style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;text-align:center;">الإجمالي</td>
+              <td style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;text-align:center; font-weight:bold; background:#f8fafc;">${totalAmount}</td><td style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;text-align:center; background:#f8fafc;">ج.م</td>
             </tr>
             <tr>
               <td colspan="3" style="font-weight:bold;padding-top:12px;">اداري الحركة</td>
@@ -22147,8 +22266,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     /* === تصدير كشف الإضافي المستقل (دورة 16 ← 15 بعيداً عن كشف الـ HR) === */
-    function exportMonthlyOvertimeExcel() {
-      const mStr = (typeof getActiveMonth === "function" ? getActiveMonth() : "") || (activeDay || getTodayIso()).slice(0, 7);
+    function exportMonthlyOvertimeExcel(customMonthStr) {
+      if (!customMonthStr) {
+        openSharedExportMonthPicker("⏱️ شهر تصدير شيت الإضافي (16←15)", (activeDay || getTodayIso()).slice(0, 7), (m) => exportMonthlyOvertimeExcel(m));
+        return;
+      }
+      const mStr = customMonthStr || (typeof getActiveMonth === "function" ? getActiveMonth() : "") || (activeDay || getTodayIso()).slice(0, 7);
       const prevM = getPrevMonthStr(mStr);
       const startIso = `${prevM}-16`;
       const endIso = `${mStr}-15`;
@@ -22175,15 +22298,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <table border="1" style="border-collapse:collapse;">
           <thead>
             <tr><th colspan="6" style="background:#f8fafc;color:#1e293b;font-family:Calibri,sans-serif;font-size:11pt;padding:8px;">كشف ساعات الإضافي للسائقين — شركة العبد للأغذية (الدورة: ${escHtml(formatDateDMY(startIso))} ← ${escHtml(formatDateDMY(endIso))})</th></tr>
-            <tr style="background:#8e2f36;color:#fff;">
-              <th>م</th><th>الكود</th><th style="text-align:right;">اسم السائق</th><th>إجمالي ساعات العمل</th><th>أيام السهر (≥ 3 س)</th><th>إجمالي ساعات الإضافي (16←15)</th>
+            <tr>
+              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">اسم السائق</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات العمل</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام السهر (≥ 3 س)</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات الإضافي (16←15)</th>
             </tr>
           </thead>
           <tbody>
             ${rowsHtml}
-            <tr style="background:#f1f5f9;font-weight:bold;">
-              <td colspan="5" style="text-align:center;">الإجمالي العام (${drivers.length} سائق)</td>
-              <td x:num="${grandOt.toFixed(2)}" x:fmla="=SUM(F3:F${lastRow})">${grandOt.toFixed(2)}</td>
+            <tr>
+              <td colspan="5" style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;text-align:center;">الإجمالي العام (${drivers.length} سائق)</td>
+              <td x:num="${grandOt.toFixed(2)}" x:fmla="=SUM(F3:F${lastRow})" style="background:#f1f5f9;font-weight:bold;border-top:2px solid #94a3b8;padding:6px;">${grandOt.toFixed(2)}</td>
             </tr>
           </tbody>
         </table>
@@ -22597,7 +22720,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     function exportMonthlyKmExcel(monthStr) {
-      const mStr = monthStr || (activeDay || getTodayIso()).slice(0, 7);
+      if (!monthStr) {
+        openSharedExportMonthPicker("🚗 شهر تصدير شيت الكيلومتر", (activeDay || getTodayIso()).slice(0, 7), (m) => exportMonthlyKmExcel(m));
+        return;
+      }
+      const mStr = monthStr;
       const target = getMonthKmTarget(mStr);
       const drivers = Array.isArray(state.drivers) ? state.drivers : [];
       const rowsHtml = drivers.map((drv, idx) => {
@@ -22614,7 +22741,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <td style="text-align:right; padding:4px 10px;">${escHtml(drv.name || "")}</td>
           <td style="text-align:center;">${workedHrs}</td>
           <td style="text-align:center; background:#fef8f7; font-weight:bold;">${km}</td>
-          <td style="text-align:center;">${rate}</td>
+          <td style="text-align:center; font-weight:bold;" x:fmla="=IF(AND(D${idx + 4}>0,E${idx + 4}>0),ROUND(E${idx + 4}/D${idx + 4},2),&quot;&quot;)">${rate}</td>
         </tr>`;
       }).join("");
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style>
@@ -22623,8 +22750,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 </head><body dir="rtl">
         <h3>شيت الكيلومتر الشهري — بند 2 (الشهر: ${escHtml(mStr)} | المستهدف: ${target} كم/ساعة)</h3>
         <table border="1" style="border-collapse:collapse;">
-          <thead><tr style="background:#8e2f36;color:#fff;">
-            <th>م</th><th>الكود</th><th>الاسم</th><th>عدد ساعات العمل</th><th>الكيلومتر</th><th>المعدل</th>
+          <thead><tr>
+            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">عدد ساعات العمل</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكيلومتر</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المعدل</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -28810,7 +28937,23 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         max-width: 285mm !important;
       }
     }
-  </style>
+        /* Extra-safe compact spacing so Grievance Form & Weekly Follow-up ALWAYS fit 1/1 A4 page on Edge & Chrome */
+      body.print-single > #singleReport.print-one-page .official-card h3 {
+        margin: 6px 0 3px !important;
+      }
+      body.print-single > #singleReport.print-one-page .official-card td,
+      body.print-single > #singleReport.print-one-page .official-card th {
+        padding: 4px 6px !important;
+        line-height: 1.25 !important;
+      }
+      body.print-single > #singleReport.print-one-page .official-card p {
+        margin: 4px 0 !important;
+        line-height: 1.28 !important;
+      }
+      body.print-single > #singleReport.print-one-page .official-card {
+        padding: 4.5mm 6.5mm !important;
+      }
+</style>
 
   <style id="noGreenExcelBtnsV35">
     /* Unified single style for ALL Excel export buttons & cards across the entire app: cream #fdf8f6 / gold #d9c39a / black #111827 */
@@ -28849,6 +28992,105 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     html body button[onclick*="Excel" i] *,
     html body button[onclick*="Xlsx" i] * {
       color: #111827 !important;
+    }
+  </style>
+
+  <style id="behModalDesktopFixV36">
+    /* Fix stretched full-width modal box on desktop for driver behavioral log & restore readable white text on ALL .btn-pdf buttons */
+    html body #driverBehavioralModal .modal-box {
+      width: min(840px, calc(100% - 28px)) !important;
+      max-width: 840px !important;
+      min-height: 260px !important;
+      max-height: 88vh !important;
+      margin: auto !important;
+      padding: 18px 20px !important;
+      border-radius: 14px !important;
+      box-sizing: border-box !important;
+      overflow-y: auto !important;
+      box-shadow: 0 18px 48px rgba(17, 24, 39, 0.28) !important;
+    }
+    html body #behavioralQuickModal .modal-box .step-btn {
+      flex: 0 0 38px !important;
+      width: 38px !important;
+      height: 38px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    html body #behavioralQuickModal .modal-box div:has(> #behQuickCount) {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    html body #behavioralQuickModal #behQuickCount {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: 60px !important;
+      height: 38px !important;
+    }
+    html body #behavioralQuickModal .modal-box,
+    html body #penaltyNoticeModal .modal-box {
+      width: min(720px, calc(100% - 28px)) !important;
+      max-width: 720px !important;
+      margin: auto !important;
+      border-radius: 14px !important;
+      box-sizing: border-box !important;
+    }
+    /* Fix black-on-maroon contrast on ALL .btn-pdf buttons across the app */
+    html body .btn-pdf,
+    html body button.btn-pdf,
+    html body a.btn-pdf {
+      background: #832232 !important;
+      background-color: #832232 !important;
+      color: #ffffff !important;
+      border: 1px solid #6e1623 !important;
+      font-weight: 800 !important;
+    }
+    html body .btn-pdf *,
+    html body button.btn-pdf * {
+      color: #ffffff !important;
+    }
+    html body .btn-pdf:hover,
+    html body button.btn-pdf:hover {
+      background: #6e1623 !important;
+      border-color: #54101a !important;
+      color: #ffffff !important;
+    }
+    @media (max-width: 720px) {
+      html body #driverBehavioralModal .modal-box,
+      html body #behavioralQuickModal .modal-box,
+      html body #penaltyNoticeModal .modal-box {
+        width: calc(100% - 14px) !important;
+        max-width: calc(100% - 14px) !important;
+        padding: 12px 12px !important;
+      }
+    }
+    html body #importDeptNamesModal .modal-box {
+      width: min(580px, calc(100% - 28px)) !important;
+      max-width: 580px !important;
+      margin: auto !important;
+      padding: 18px 20px !important;
+      border-radius: 14px !important;
+      box-sizing: border-box !important;
+    }
+    html body #importDeptNamesModal .btn-primary {
+      background: #832232 !important;
+      background-color: #832232 !important;
+      color: #ffffff !important;
+      border: 1px solid #6e1623 !important;
+      font-weight: 800 !important;
+    }
+    html body #importDeptNamesModal .btn-primary:hover {
+      background: #6e1623 !important;
+    }
+    @media (max-width: 720px) {
+      html body #importDeptNamesModal .modal-box {
+        width: calc(100% - 14px) !important;
+        max-width: calc(100% - 14px) !important;
+        padding: 12px !important;
+      }
     }
   </style>
 
@@ -28975,12 +29217,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         <button type="button" class="btn btn-soft" onclick="closeImportDeptNamesModal()">→ رجوع</button>
       </div>
       <div style="background:#fef8f7; border:1px dashed #d4a853; border-radius:10px; padding:14px; text-align:center;">
-        <div style="font-size:0.84rem; font-weight:800; color:#1f2937; margin-bottom:8px;">ارفع شيت <strong>أسماء القسم</strong> (مسلسل / كود / اسم) — يتحدّث بالزيادة أو النقصان في أي وقت</div>
+        
         <input type="file" id="deptNamesExcelInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleImportDeptNamesFile(event)">
         <button type="button" class="btn btn-primary" style="padding:8px 18px; font-size:0.86rem;" onclick="document.getElementById('deptNamesExcelInput').click()">📂 اختيار ملف أسماء القسم</button>
-        <div id="deptNamesImportStatus" style="margin-top:10px; font-size:0.8rem; font-weight:700; color:#475569; line-height:1.55;">
-          هيتم تحديث <strong>اسم السائق فقط</strong> ومطابقته بالكود في كل شاشات البرنامج بدون لمس الحضور أو الإجازات أو اليونيفورم أو الـ KPI.
-        </div>
+        <div id="deptNamesImportStatus" style="margin-top:8px; font-size:0.8rem; font-weight:700; color:#475569;"></div>
       </div>
       <div id="deptNamesPreviewBox" style="margin-top:10px; max-height:240px; overflow-y:auto;"></div>
     </div>
@@ -28993,7 +29233,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       const st = document.getElementById("deptNamesImportStatus");
       if (st) {
         st.style.color = "#475569";
-        st.innerHTML = 'هيتم تحديث <strong>اسم السائق فقط</strong> ومطابقته بالكود في كل شاشات البرنامج بدون لمس الحضور أو الإجازات أو اليونيفورم أو الـ KPI.';
+        st.innerHTML = '';
       }
       const pv = document.getElementById("deptNamesPreviewBox");
       if (pv) pv.innerHTML = "";
@@ -29014,14 +29254,25 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       const st = document.getElementById("deptNamesImportStatus");
       const pv = document.getElementById("deptNamesPreviewBox");
       try {
-        if (typeof XLSX === "undefined") {
-          throw new Error("مكتبة قراءة الإكسل غير محمّلة — تحقق من الإنترنت.");
-        }
         if (st) { st.style.color = "#b45309"; st.textContent = "⏳ جاري قراءة الشيت ومطابقة الأكواد..."; }
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array" });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        let rows = [];
+        const fname = String(file.name || "").toLowerCase();
+        if (fname.endsWith(".csv") || fname.endsWith(".tsv") || fname.endsWith(".txt")) {
+          const txt = await file.text();
+          const sep = txt.includes("\t") ? "\t" : (txt.includes(";") && !txt.includes(",") ? ";" : ",");
+          rows = txt.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, "").trim()));
+        } else if (typeof unzipXlsxEntries === "function" && typeof parseXlsxRows === "function") {
+          const buf = await file.arrayBuffer();
+          const entries = await unzipXlsxEntries(buf);
+          rows = parseXlsxRows(entries) || [];
+        } else if (typeof XLSX !== "undefined") {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        } else {
+          throw new Error("تعذر قراءة الملف — جرّب حفظ الشيت بصيغة .xlsx أو .csv.");
+        }
         if (!rows || !rows.length) throw new Error("الشيت فاضي.");
 
         const norm = (s) => String(s || "").replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]).replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim().toLowerCase();
@@ -29262,6 +29513,80 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         setTimeout(() => { hookCloudPull(); run(); }, 1800);
       }
       window.addEventListener("focus", () => { hookCloudPull(); setTimeout(run, 600); });
+    })();
+  </script>
+
+  <style id="adminHubFocusV37">
+    #adminToolsHubModal .admin-hub-card:focus,
+    #adminToolsHubModal .admin-hub-card:focus-visible {
+      outline: 2.5px solid #832232 !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 0 4px rgba(212, 176, 106, 0.35), 0 6px 14px rgba(17, 24, 39, 0.12) !important;
+      border-color: #832232 !important;
+    }
+  </style>
+  <script id="adminHubKeyboardNavV37">
+    (function setupAdminHubKeyboardNav() {
+      function getCards(modal) {
+        return Array.from(modal.querySelectorAll(".admin-hub-card")).filter(el => el.offsetParent !== null);
+      }
+      function getColCount(cards) {
+        if (cards.length < 2) return 1;
+        const top0 = Math.round(cards[0].getBoundingClientRect().top);
+        let cols = 0;
+        for (const c of cards) {
+          if (Math.abs(Math.round(c.getBoundingClientRect().top) - top0) < 12) cols++;
+          else break;
+        }
+        return Math.max(1, cols);
+      }
+      document.addEventListener("keydown", function(e) {
+        const modal = document.getElementById("adminToolsHubModal");
+        if (!modal || modal.classList.contains("hidden")) {
+          // Smooth arrow-key scrolling inside open Executive / Operational Dashboards & scrollable modals
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "PageDown" && e.key !== "PageUp") return;
+          const scrollers = [
+            document.getElementById("executiveDashboardModal"),
+            document.getElementById("operationalDashboardModal"),
+            document.getElementById("driverBehavioralModal"),
+            document.getElementById("penaltyNoticeModal"),
+            document.getElementById("importDeptNamesModal")
+          ].filter(el => el && !el.classList.contains("hidden"));
+          if (!scrollers.length) return;
+          const topModal = scrollers[0];
+          const inner = topModal.querySelector(".modal-box, .exec-dash-shell, [style*='overflow-y:auto']") || topModal;
+          const target = (inner.scrollHeight > inner.clientHeight + 5) ? inner : topModal;
+          if (target.scrollHeight > target.clientHeight + 5) {
+            e.preventDefault();
+            const step = (e.key === "PageDown" || e.key === "PageUp") ? Math.round(target.clientHeight * 0.8) : 140;
+            target.scrollBy({ top: (e.key === "ArrowDown" || e.key === "PageDown") ? step : -step, behavior: "smooth" });
+          }
+          return;
+        }
+        const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+        if (!keys.includes(e.key)) return;
+        const cards = getCards(modal);
+        if (!cards.length) return;
+        const active = document.activeElement;
+        let idx = cards.indexOf(active);
+        const cols = getColCount(cards);
+        e.preventDefault();
+        if (idx === -1) {
+          cards[0].focus();
+          cards[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
+          return;
+        }
+        // RTL grid: ArrowLeft moves forward (+1), ArrowRight moves back (-1)
+        let next = idx;
+        if (e.key === "ArrowLeft") next = Math.min(cards.length - 1, idx + 1);
+        else if (e.key === "ArrowRight") next = Math.max(0, idx - 1);
+        else if (e.key === "ArrowDown") next = Math.min(cards.length - 1, idx + cols);
+        else if (e.key === "ArrowUp") next = Math.max(0, idx - cols);
+        cards[next].focus();
+        cards[next].scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
     })();
   </script>
 </body></html>
