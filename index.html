@@ -23628,7 +23628,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const plannedTotalOt = Math.round(drivers.length * plannedOtPerDriver * 10) / 10;
       const otPctOfPlan = plannedTotalOt > 0 ? Math.round((totalOt / plannedTotalOt) * 1000) / 10 : 0;
       const avgKmPerHr = totalWorkedHrs > 0 && kmDriversCnt > 0 ? Math.round((totalKm / totalWorkedHrs) * 100) / 100 : 0;
-      const hiringGap = Math.round((totalAnnualRemaining / 26) * 10) / 10;
+      const hiringGap = Math.round((totalAnnualRemaining / (26 * 12)) * 10) / 10;
 
       const sortedTop = otRows.slice().sort((a, b) => b.ot - a.ot || String(a.code).localeCompare(String(b.code)));
       const minBotWorkDays = (cycleKey === "full" || cycleKey === "cal") ? 18 : 9;
