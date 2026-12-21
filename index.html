@@ -13800,6 +13800,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     function exportMonthlyTripsExcel(monthStr) {
+      if (!monthStr) {
+        const defM = (document.getElementById("tripsModalMonth") || {}).value || (activeDay || getTodayIso()).slice(0, 7);
+        openSharedExportMonthPicker("🚚 شهر تصدير إكسيل الرحلات", defM, (m) => exportMonthlyTripsExcel(m));
+        return;
+      }
       const mStr = monthStr || (activeDay || getTodayIso()).slice(0, 7);
       const target = getMonthTripsTarget(mStr);
       const drivers = Array.isArray(state.drivers) ? state.drivers : [];
@@ -19161,9 +19166,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     function computeDailyReadinessStats(dayIso) {
-      const counts = { total: state.drivers.length, present: 0, absent: 0, rest: 0, annual: 0, sick: 0, unpaid: 0, suspended: 0, bereavement: 0, marriage: 0 };
+      const refIso = String(dayIso || activeDay || getTodayIso()).slice(0, 10);
+      const counts = { total: 0, present: 0, absent: 0, rest: 0, annual: 0, sick: 0, unpaid: 0, suspended: 0, bereavement: 0, marriage: 0 };
       state.drivers.forEach(d => {
-        const k = getDriverDayStatusKey(d.code, dayIso);
+        const hd = String((d && d.hireDate) || "").trim().slice(0, 10);
+        // لا يُحتسب السائق الجديد في تمام اليوم قبل تاريخ تعيينه الفعلي
+        if (/^\d{4}-\d{2}-\d{2}$/.test(hd) && hd > refIso) return;
+        counts.total += 1;
+        const k = getDriverDayStatusKey(d.code, refIso);
         if (counts[k] !== undefined) counts[k] += 1;
       });
       return counts;
@@ -20539,7 +20549,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             </div>
             <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:6px;">
               <button type="button" class="btn btn-soft" onclick="document.getElementById('hrEffectsPeriodModal').classList.add('hidden')">إلغاء</button>
-              <button type="button" class="btn" style="background:#832232;color:#fff;font-weight:800;border:1px solid #6e1623;" onclick="const ms=document.getElementById('hrEffMonthInp').value; const f=document.getElementById('hrEffFromInp').value; const t=document.getElementById('hrEffToInp').value; document.getElementById('hrEffectsPeriodModal').classList.add('hidden'); exportMonthlyHrEffectsExcel(ms, f, t);">تصدير الإكسيل</button>
+              <button type="button" class="btn" style="background:#fdf8f6 !important;color:#111827 !important;font-weight:800;border:1.5px solid #d9c39a !important;" onclick="const ms=document.getElementById('hrEffMonthInp').value; const f=document.getElementById('hrEffFromInp').value; const t=document.getElementById('hrEffToInp').value; document.getElementById('hrEffectsPeriodModal').classList.add('hidden'); exportMonthlyHrEffectsExcel(ms, f, t);">تصدير الإكسيل</button>
             </div>
           </div>
         </div>`;
@@ -21874,10 +21884,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       return m ? `${m[1]}/${m[2]}/${m[3]}` : String(iso || "");
     }
 
-    function collectTravelAllowanceRows() {
+    function collectTravelAllowanceRows(overrideFrom, overrideTo) {
       ensureTravelState();
-      const startIso = String((document.getElementById("travelAllowFrom") || {}).value || "").trim();
-      const endIso = String((document.getElementById("travelAllowTo") || {}).value || "").trim();
+      const startIso = String((overrideFrom !== undefined ? overrideFrom : (document.getElementById("travelAllowFrom") || {}).value) || "").trim();
+      const endIso = String((overrideTo !== undefined ? overrideTo : (document.getElementById("travelAllowTo") || {}).value) || "").trim();
       const defaultRate = Math.max(0, Number((document.getElementById("travelAllowRate") || {}).value || state.travelDefaultRate || 75) || 0);
       const drivers = Array.isArray(state.drivers) ? state.drivers : [];
       const rows = [];
@@ -22075,8 +22085,77 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       return false;
     }
 
-    function exportTravelAllowanceExcel() {
-      const { startIso, endIso, rows } = collectTravelAllowanceRows();
+    function openTravelExportPeriodModal() {
+      let m = document.getElementById("travelExportPeriodModal");
+      if (!m) {
+        m = document.createElement("div");
+        m.id = "travelExportPeriodModal";
+        m.className = "modal-bg hidden";
+        m.style.zIndex = "1400";
+        m.innerHTML = `
+          <div class="modal-box" style="max-width:440px; padding:18px; direction:rtl;">
+            <div class="row-flex" style="justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h3 style="margin:0; font-size:1rem; color:#832232;">📤 اختيار فترة تصدير بدل السفر</h3>
+              <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="document.getElementById('travelExportPeriodModal').classList.add('hidden')">✕</button>
+            </div>
+            <div style="background:#fdf8f6; border:1px solid #d9c39a; border-radius:10px; padding:12px; margin-bottom:12px;">
+              <label style="display:block; font-size:0.8rem; font-weight:800; color:#832232; margin-bottom:4px;">اختر الشهر (يملأ الدورة 16 ← 15 تلقائياً):</label>
+              <input type="month" id="trExpMonthInp" class="input" style="width:100%; margin-bottom:10px;" onchange="onTravelExpMonthPick(this.value)">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div>
+                  <label style="display:block; font-size:0.78rem; font-weight:700; color:#374151; margin-bottom:3px;">من تاريخ:</label>
+                  <input type="date" id="trExpFromInp" class="input" style="width:100%;">
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.78rem; font-weight:700; color:#374151; margin-bottom:3px;">إلى تاريخ:</label>
+                  <input type="date" id="trExpToInp" class="input" style="width:100%;">
+                </div>
+              </div>
+            </div>
+            <div class="row-flex" style="justify-content:flex-end; gap:8px;">
+              <button type="button" class="btn btn-soft" onclick="document.getElementById('travelExportPeriodModal').classList.add('hidden')">إلغاء</button>
+              <button type="button" class="btn btn-primary" style="background:#832232;color:#fff;" onclick="confirmTravelExportPeriod()">📤 تصدير الآن</button>
+            </div>
+          </div>`;
+        document.body.appendChild(m);
+      }
+      const curFrom = (document.getElementById("travelAllowFrom") || {}).value || "";
+      const curTo = (document.getElementById("travelAllowTo") || {}).value || "";
+      const mInp = document.getElementById("trExpMonthInp");
+      const fInp = document.getElementById("trExpFromInp");
+      const tInp = document.getElementById("trExpToInp");
+      if (fInp) fInp.value = curFrom;
+      if (tInp) tInp.value = curTo;
+      if (mInp) mInp.value = (curTo || activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+      m.classList.remove("hidden");
+    }
+
+    function onTravelExpMonthPick(ym) {
+      if (!/^\d{4}-\d{2}$/.test(String(ym || ""))) return;
+      const [y, m] = ym.split("-").map(Number);
+      const prevDt = new Date(y, m - 2, 16);
+      const endDt = new Date(y, m - 1, 15);
+      const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const fInp = document.getElementById("trExpFromInp");
+      const tInp = document.getElementById("trExpToInp");
+      if (fInp) fInp.value = fmt(prevDt);
+      if (tInp) tInp.value = fmt(endDt);
+    }
+
+    function confirmTravelExportPeriod() {
+      const f = String((document.getElementById("trExpFromInp") || {}).value || "").trim();
+      const t = String((document.getElementById("trExpToInp") || {}).value || "").trim();
+      const m = document.getElementById("travelExportPeriodModal");
+      if (m) m.classList.add("hidden");
+      exportTravelAllowanceExcel(f, t);
+    }
+
+    function exportTravelAllowanceExcel(customFrom, customTo) {
+      if (customFrom === undefined && customTo === undefined) {
+        openTravelExportPeriodModal();
+        return;
+      }
+      const { startIso, endIso, rows } = collectTravelAllowanceRows(customFrom, customTo);
       if (!rows.length) {
         toast("لا توجد طلعات مسجلة لتصديرها في هذه الفترة");
         return;
@@ -22350,12 +22429,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       </div>
       <div id="tripsCenterSummary" style="padding:10px 12px; border-radius:10px; background:#f8fafc; border:1px solid #cbd5e1; font-size:0.84rem; font-weight:700; color:#1e293b; margin-bottom:12px;"></div>
       <div id="tripsCenterTripsActions" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-start;">
-        <button type="button" class="btn btn-excel" onclick="exportMonthlyTripsExcel(document.getElementById('tripsModalMonth').value)">📤 تصدير إكسيل الرحلات</button>
-        <button type="button" class="btn btn-primary" onclick="triggerTripsExcelImport(document.getElementById('tripsModalMonth').value)">📥 استيراد إكسيل الرحلات وحساب بند 2</button>
+        <button type="button" class="btn btn-excel" onclick="exportMonthlyTripsExcel()">📤 تصدير إكسيل الرحلات</button>
+        <button type="button" class="btn btn-excel" style="background:#fdf8f6 !important;color:#111827 !important;border:1.5px solid #d9c39a !important;" onclick="triggerTripsExcelImport(document.getElementById('tripsModalMonth').value)">📥 استيراد إكسيل الرحلات وحساب بند 2</button>
       </div>
       <div id="tripsCenterKmActions" class="hidden" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-start;">
-        <button type="button" class="btn btn-excel" onclick="exportMonthlyKmExcel(document.getElementById('tripsModalMonth').value)">📤 تصدير شيت الكيلومتر</button>
-        <button type="button" class="btn btn-primary" onclick="triggerKmExcelImport(document.getElementById('tripsModalMonth').value)">📥 استيراد شيت الكيلومتر وحساب بند 2</button>
+        <button type="button" class="btn btn-excel" onclick="exportMonthlyKmExcel()">📤 تصدير شيت الكيلومتر</button>
+        <button type="button" class="btn btn-excel" style="background:#fdf8f6 !important;color:#111827 !important;border:1.5px solid #d9c39a !important;" onclick="triggerKmExcelImport(document.getElementById('tripsModalMonth').value)">📥 استيراد شيت الكيلومتر وحساب بند 2</button>
       </div>
     </div>
   </div>
@@ -22490,7 +22569,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn btn-excel" onclick="exportTravelAllowanceExcel()">📤 تصدير شيت بدل السفر (Excel)</button>
-          <button type="button" class="btn btn-primary" onclick="document.getElementById('travelExcelUploadInput').click()">📥 استيراد شيت بدل السفر (Excel)</button>
+          <button type="button" class="btn btn-excel" style="background:#fdf8f6 !important;color:#111827 !important;border:1.5px solid #d9c39a !important;" onclick="document.getElementById('travelExcelUploadInput').click()">📥 استيراد شيت بدل السفر (Excel)</button>
           <input type="file" id="travelExcelUploadInput" accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.tsv,.txt,.xml" class="hidden" onchange="importTravelAllowanceExcel(event)">
         </div>
         <button type="button" id="restoreHiddenTravelBtn" class="btn btn-soft hidden" style="font-size:0.75rem;" onclick="restoreHiddenAutoTravelRows()">↺ استعادة طلعات 3 الفجر المخفية</button>
@@ -22744,9 +22823,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <td style="text-align:center;">${idx + 1}</td>
           <td style="text-align:center;">${escHtml(drv.code)}</td>
           <td style="text-align:right; padding:4px 10px;">${escHtml(drv.name || "")}</td>
-          <td style="text-align:center;">${workedHrs}</td>
+          <td style="text-align:center;" x:num="${workedHrs}">${workedHrs}</td>
           <td style="text-align:center; background:#fef8f7; font-weight:bold;">${km}</td>
-          <td style="text-align:center; font-weight:bold;" x:fmla="=IF(AND(D${idx + 4}>0,E${idx + 4}>0),ROUND(E${idx + 4}/D${idx + 4},2),&quot;&quot;)">${rate}</td>
+          <td style="text-align:center; font-weight:bold; mso-number-format:'0.00;-0.00;';" x:num="${rate || 0}" x:fmla="=IF(AND(D${idx + 4}>0,E${idx + 4}>0),ROUND(E${idx + 4}/D${idx + 4},2),0)">${rate || 0}</td>
         </tr>`;
       }).join("");
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style>
@@ -26556,7 +26635,9 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       if (!item) return;
       const w = window.open("", "_blank", "width=850,height=950");
       if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة أو الحفظ كـ PDF."); return; }
-      w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>Investigation_${escHtml(item.code)}_${escHtml(item.date)}</title><style>@page{size:A4;margin:12mm;}body{margin:0;padding:8px;font-family:Cairo,Tahoma,sans-serif;}</style></head><body>${_buildInvMemoHtml(item)}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+      w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>Investigation_${escHtml(item.code)}_${escHtml(item.date)}</title><style>@page{size:A4;margin:12mm;}body{margin:0;padding:8px;font-family:Cairo,Tahoma,sans-serif;}</style>
+  
+</head><body>${_buildInvMemoHtml(item)}<script>window.onload=function(){window.print();};<\/script></body></html>`);
       w.document.close();
     }
   </script>
@@ -29640,4 +29721,80 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       });
     })();
   </script>
+<div id="buildStampV39" class="no-print" style="text-align:center;font-size:10px;color:#9ca3af;padding:6px 0 10px;user-select:none;">نسخة: 21/12 — 15:00</div>
+
+  <style id="dockSearchGlueFixV39">
+    @media (min-width: 900px) {
+      .home-search-dock {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+      }
+      .home-search-dock > .save-btn-group {
+        order: 1 !important;
+      }
+      .home-search-dock > #saveAndExitBtn {
+        order: 2 !important;
+      }
+      .home-search-dock > .global-date-pill,
+      .home-search-dock > .dock-date {
+        order: 3 !important;
+        margin-inline-start: 0 !important;
+        margin-inline-end: 0 !important;
+      }
+      /* Glue [بحث...] + [بطاقة سريعة] + [مسح] together on the far left */
+      .home-search-dock > .global-search-wrap.dock-search {
+        order: 10 !important;
+        margin-inline-start: auto !important;
+        margin-inline-end: 0 !important;
+        flex: 0 0 160px !important;
+        width: 160px !important;
+        max-width: 160px !important;
+      }
+      .home-search-dock > .dock-btn-quick,
+      .home-search-dock > button[onclick*="quick" i],
+      .home-search-dock > button[onclick*="openQuickCard" i] {
+        order: 11 !important;
+        margin-inline-start: 0 !important;
+        margin-inline-end: 0 !important;
+      }
+      .home-search-dock > .dock-btn-reset,
+      .home-search-dock > .dock-btn-clear,
+      .home-search-dock > button[onclick*="clear" i],
+      .home-search-dock > button[onclick*="clearGlobalSearch" i] {
+        order: 12 !important;
+        margin-inline-start: 0 !important;
+        margin-inline-end: 0 !important;
+      }
+    }
+  </style>
+
+  <style id="excelBtnContrastFixV40">
+    html body button[onclick*="travelExcelUploadInput"],
+    html body button[onclick*="triggerTripsExcelImport"],
+    html body button[onclick*="triggerKmExcelImport"],
+    html body button[onclick*="ExcelImport" i],
+    html body button[onclick*="Excel" i],
+    html body .btn-excel {
+      color: #111827 !important;
+      background: #fdf8f6 !important;
+      border: 1.5px solid #d9c39a !important;
+    }
+    html body button[onclick*="travelExcelUploadInput"]:hover,
+    html body button[onclick*="Excel" i]:hover,
+    html body .btn-excel:hover {
+      background: #f5ebe2 !important;
+      color: #111827 !important;
+    }
+  
+    html body #hrEffectsPeriodModal button[onclick*="exportMonthlyHrEffects"],
+    html body #travelExportPeriodModal button[onclick*="confirmTravelExportPeriod"],
+    html body #sharedExportMonthModal button.btn-primary {
+      background: #fdf8f6 !important;
+      color: #111827 !important;
+      border: 1.5px solid #d9c39a !important;
+      font-weight: 800 !important;
+    }
+</style>
 </body></html>
