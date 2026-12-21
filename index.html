@@ -16850,38 +16850,144 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const otNearCnt = stats.otAlertList.filter(x => !x.isRed).length;
       const g = stats.gradeCounts || { A: 0, B: 0, D: 0, E: 0 };
 
-      box.innerHTML = `<div class="official-card" style="padding:18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #8e2f36; padding-bottom:8px; margin-bottom:14px;">
-          <div><strong>إدارة التوزيع — شركة العبد للأغذية</strong><br/><span style="font-size:0.86rem;">ملخص المتابعة التنفيذي المختصر (بالأرقام فقط) — شهر ${escHtml(mStr)}</span></div>
-          <img src="${CARD_LOGO}" alt="" style="height:42px;">
-        </div>
+      box.innerHTML = `<div class="official-card" style="border:2px solid #c9a86a; border-radius:10px; padding:14px 16px; background:#ffffff; color:#111827; font-family:'Cairo','Noto Sans Arabic','DejaVu Sans',sans-serif; direction:rtl;">
+        <table style="width:100%; border-collapse:collapse; border-bottom:2.5px solid #d4b06a; margin-bottom:12px; background:#fdf8f4;">
+          <tr>
+            <td style="border:none; padding:10px 12px; text-align:right; vertical-align:middle;">
+              <div style="font-size:1.12rem; font-weight:900; color:#6e1623; margin-bottom:2px;">شركة العبد للأغذية — إدارة التوزيع</div>
+              <div style="font-size:0.86rem; font-weight:700; color:#374151;">ملخص المتابعة التنفيذي المختصر (بالأرقام فقط) — شهر ${escHtml(mStr)}</div>
+            </td>
+            <td style="border:none; padding:8px 12px; text-align:left; vertical-align:middle; width:74px;">
+              <img src="${CARD_LOGO}" alt="" style="height:48px; width:48px; object-fit:contain; border-radius:50%; border:1.5px solid #c9a86a; background:#fff; padding:2px;">
+            </td>
+          </tr>
+        </table>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:14px; font-size:0.82rem; text-align:center;">
-          <div style="border:1px solid #cbd5e1; border-radius:10px; padding:10px;"><div>القوة النشطة</div><strong style="font-size:1.25rem;">${stats.count}</strong><div style="font-size:0.72rem; color:#64748b;">سائق</div></div>
-          <div style="border:1px solid #cbd5e1; border-radius:10px; padding:10px;"><div>متوسط التقييم الفني (من 70%)</div><strong style="font-size:1.25rem; color:#8e2f36;">${stats.avgScore}%</strong><div style="font-size:0.72rem; color:#15803d;">تميز (63%+): ${stats.excellencePct}%</div></div>
-          <div style="border:1px solid #cbd5e1; border-radius:10px; padding:10px;"><div>الغياب والمخالفات</div><strong style="font-size:1.25rem; color:#b91c1c;">${stats.totalAbs} / ${stats.totalVio}</strong><div style="font-size:0.72rem; color:#64748b;">غياب / مخالفة</div></div>
-          <div style="border:1px solid #cbd5e1; border-radius:10px; padding:10px;"><div>إجمالي الإضافي</div><strong style="font-size:1.25rem; color:#0369a1;">${stats.totalOt}</strong><div style="font-size:0.72rem; color:#64748b;">ساعة</div></div>
-        </div>
+        <table style="width:100%; border-collapse:collapse; margin:0 0 12px; table-layout:fixed;">
+          <tr>
+            <td style="width:25%; border:none; padding:0 0 0 4px; vertical-align:top;">
+              <div style="border:1px solid #d7c3a5; border-top:3px solid #6e1623; border-radius:8px; padding:9px 6px; text-align:center; background:#fdfaf7;">
+                <div style="font-size:0.78rem; font-weight:700; color:#4b5563; margin-bottom:3px;">القوة النشطة</div>
+                <div style="font-size:1.38rem; font-weight:900; color:#111827; line-height:1.15;">${stats.count}</div>
+                <div style="font-size:0.72rem; color:#6b7280; margin-top:2px;">سائق</div>
+              </div>
+            </td>
+            <td style="width:25%; border:none; padding:0 3px; vertical-align:top;">
+              <div style="border:1px solid #d7c3a5; border-top:3px solid #832232; border-radius:8px; padding:9px 6px; text-align:center; background:#fdfaf7;">
+                <div style="font-size:0.74rem; font-weight:700; color:#4b5563; margin-bottom:3px;">متوسط الفني (70%)</div>
+                <div style="font-size:1.38rem; font-weight:900; color:#6e1623; line-height:1.15;">${stats.avgScore}%</div>
+                <div style="font-size:0.71rem; color:#15803d; font-weight:700; margin-top:2px;">تميز (63%+): ${stats.excellencePct}%</div>
+              </div>
+            </td>
+            <td style="width:25%; border:none; padding:0 3px; vertical-align:top;">
+              <div style="border:1px solid #d7c3a5; border-top:3px solid #b91c1c; border-radius:8px; padding:9px 6px; text-align:center; background:#fdfaf7;">
+                <div style="font-size:0.78rem; font-weight:700; color:#4b5563; margin-bottom:3px;">الغياب والمخالفات</div>
+                <div style="font-size:1.38rem; font-weight:900; color:#b91c1c; line-height:1.15;">${stats.totalAbs} / ${stats.totalVio}</div>
+                <div style="font-size:0.72rem; color:#6b7280; margin-top:2px;">غياب / مخالفة</div>
+              </div>
+            </td>
+            <td style="width:25%; border:none; padding:0 4px 0 0; vertical-align:top;">
+              <div style="border:1px solid #d7c3a5; border-top:3px solid #c9a86a; border-radius:8px; padding:9px 6px; text-align:center; background:#fdfaf7;">
+                <div style="font-size:0.78rem; font-weight:700; color:#4b5563; margin-bottom:3px;">إجمالي الإضافي</div>
+                <div style="font-size:1.38rem; font-weight:900; color:#111827; line-height:1.15;">${stats.totalOt}</div>
+                <div style="font-size:0.72rem; color:#6b7280; margin-top:2px;">ساعة</div>
+              </div>
+            </td>
+          </tr>
+        </table>
 
-        <h3 style="margin:10px 0 6px; font-size:0.9rem; color:#8e2f36;">1. توزيع التقديرات الفنية للأسطول (بدون الجدارات والإداري)</h3>
-        ${tableHtml(["التقدير (من 70%)", "A (ممتاز 63%+)", "B (جيد جداً 56-62.9%)", "D (جيد 42-55.9%)", "E (ضعيف <42%)"], [["عدد السائقين", g.A, g.B, g.D, g.E]])}
+        <h3 style="margin:10px 0 5px; font-size:0.88rem; font-weight:800; color:#6e1623; border-right:3.5px solid #c9a86a; padding-right:7px;">1. توزيع التقديرات الفنية للأسطول (بدون الجدارات والإداري)</h3>
+        <table style="width:100%; border-collapse:collapse; font-size:0.8rem; margin-bottom:10px;">
+          <thead>
+            <tr style="background:#f4e9dc; color:#4b1520;">
+              <th style="border:1px solid #d7c3a5; padding:6px;">التقدير (من 70%)</th>
+              <th style="border:1px solid #d7c3a5; padding:6px;">A (ممتاز 63%+)</th>
+              <th style="border:1px solid #d7c3a5; padding:6px;">B (جيد جداً 56-62.9%)</th>
+              <th style="border:1px solid #d7c3a5; padding:6px;">D (جيد 42-55.9%)</th>
+              <th style="border:1px solid #d7c3a5; padding:6px;">E (ضعيف &lt;42%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; font-weight:800; background:#fdfaf7;">عدد السائقين</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${g.A}</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${g.B}</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${g.D}</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${g.E}</td>
+            </tr>
+          </tbody>
+        </table>
 
-        <h3 style="margin:12px 0 6px; font-size:0.9rem; color:#8e2f36;">2. ملخص التراخيص والشهادات الصحية (أعداد فقط)</h3>
-        ${tableHtml(["البند", "منتهي حالياً", "قريب الانتهاء (خلال 30 يوماً)", "الإجمالي"], [
-          ["رخص القيادة", licExpCnt + " سائق", licSoonCnt + " سائق", (licExpCnt + licSoonCnt) + " سائق"],
-          ["الشهادات الصحية", hcExpCnt + " سائق", hcSoonCnt + " سائق", (hcExpCnt + hcSoonCnt) + " سائق"]
-        ])}
+        <h3 style="margin:10px 0 5px; font-size:0.88rem; font-weight:800; color:#6e1623; border-right:3.5px solid #c9a86a; padding-right:7px;">2. ملخص التراخيص والشهادات الصحية (أعداد فقط)</h3>
+        <table style="width:100%; border-collapse:collapse; font-size:0.8rem; margin-bottom:10px;">
+          <thead>
+            <tr style="background:#f4e9dc; color:#4b1520;">
+              <th style="border:1px solid #d7c3a5; padding:6px; text-align:right; width:34%;">البند</th>
+              <th style="border:1px solid #d7c3a5; padding:6px; width:22%;">منتهي حالياً</th>
+              <th style="border:1px solid #d7c3a5; padding:6px; width:24%;">قريب الانتهاء (30 يوماً)</th>
+              <th style="border:1px solid #d7c3a5; padding:6px; width:20%;">الإجمالي</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; font-weight:800; text-align:right; background:#fdfaf7;">رخص القيادة</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center;">${licExpCnt} سائق</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center;">${licSoonCnt} سائق</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${licExpCnt + licSoonCnt} سائق</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; font-weight:800; text-align:right; background:#fdfaf7;">الشهادات الصحية</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center;">${hcExpCnt} سائق</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center;">${hcSoonCnt} سائق</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${hcExpCnt + hcSoonCnt} سائق</td>
+            </tr>
+          </tbody>
+        </table>
 
-        <h3 style="margin:12px 0 6px; font-size:0.9rem; color:#8e2f36;">3. ملخص الانضباط والإضافي (أعداد فقط)</h3>
-        ${tableHtml(["المؤشر", "العدد / الإجمالي"], [
-          ["إجمالي أيام الغياب المسجلة", stats.totalAbs + " يوم"],
-          ["إجمالي المخالفات المسجلة", stats.totalVio + " مخالفة"],
-          ["عدد السائقين المسجل عليهم غياب أو مخالفات", stats.absVioList.length + " سائق"],
-          ["سائقون في منطقة التنبيه للإضافي (45س+)", otNearCnt + " سائق"],
-          ["سائقون تجاوزوا سقف الإضافي (" + (state.maxMonthlyOvertime || 60) + "س+)", otOverCnt + " سائق"]
-        ])}
+        <h3 style="margin:10px 0 5px; font-size:0.88rem; font-weight:800; color:#6e1623; border-right:3.5px solid #c9a86a; padding-right:7px;">3. ملخص الانضباط والإضافي (أعداد فقط)</h3>
+        <table style="width:100%; border-collapse:collapse; font-size:0.8rem; margin-bottom:14px;">
+          <thead>
+            <tr style="background:#f4e9dc; color:#4b1520;">
+              <th style="border:1px solid #d7c3a5; padding:6px; text-align:right; width:70%;">المؤشر</th>
+              <th style="border:1px solid #d7c3a5; padding:6px; width:30%;">العدد / الإجمالي</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:right; background:#fdfaf7; font-weight:700;">إجمالي أيام الغياب المسجلة</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${stats.totalAbs} يوم</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:right; background:#fdfaf7; font-weight:700;">إجمالي المخالفات المسجلة</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${stats.totalVio} مخالفة</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:right; background:#fdfaf7; font-weight:700;">عدد السائقين المسجل عليهم غياب أو مخالفات</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${stats.absVioList.length} سائق</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:right; background:#fdfaf7; font-weight:700;">سائقون في منطقة التنبيه للإضافي (45س+)</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${otNearCnt} سائق</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:right; background:#fdfaf7; font-weight:700;">سائقون تجاوزوا سقف الإضافي (${state.maxMonthlyOvertime || 60}س+)</td>
+              <td style="border:1px solid #dfd0bc; padding:6px; text-align:center; font-weight:800;">${otOverCnt} سائق</td>
+            </tr>
+          </tbody>
+        </table>
 
-        <p style="margin-top:18px; font-size:0.8rem;">إدارة التوزيع — قسم الحركة &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; اعتماد مدير التوزيع: ..............................</p>
+        <table style="width:100%; border-collapse:collapse; border-top:1.5px solid #e4d4be; margin-top:10px;">
+          <tr>
+            <td style="border:none; padding:12px 6px 2px; text-align:right; width:50%; font-size:0.82rem;">
+              <div style="font-weight:800; color:#6e1623; margin-bottom:18px;">إدارة التوزيع — قسم الحركة</div>
+              <div style="color:#4b5563; font-size:0.75rem;">التوقيع: ..............................</div>
+            </td>
+            <td style="border:none; padding:12px 6px 2px; text-align:left; width:50%; font-size:0.82rem;">
+              <div style="font-weight:800; color:#6e1623; margin-bottom:18px;">اعتماد مدير التوزيع</div>
+              <div style="color:#4b5563; font-size:0.75rem;">التوقيع: ..............................</div>
+            </td>
+          </tr>
+        </table>
       </div>`;
       const oldTitle = document.title;
       document.title = `الملخص_التنفيذي_الأسبوعي_${mStr}`;
@@ -21775,7 +21881,32 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       `;
     }
 
+    function applyA4PageSetupToWorkbook(wb) {
+      try {
+        if (!wb || !Array.isArray(wb.SheetNames) || !wb.Sheets) return;
+        wb.Workbook = wb.Workbook || {};
+        wb.Workbook.Views = wb.Workbook.Views || [{ RTL: true }];
+        wb.SheetNames.forEach(name => {
+          const ws = wb.Sheets[name];
+          if (!ws || typeof ws !== "object") return;
+          ws["!views"] = ws["!views"] || [{ rightToLeft: true }];
+          ws["!margins"] = { left: 0.25, right: 0.25, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 };
+          ws["!pageSetup"] = {
+            paperSize: 9,
+            orientation: "landscape",
+            fitToWidth: 1,
+            fitToHeight: 0,
+            horizontalCentered: true,
+            verticalCentered: false
+          };
+          ws["!sheetPr"] = ws["!sheetPr"] || {};
+          ws["!sheetPr"].pageSetUpPr = { fitToPage: true };
+        });
+      } catch (_) {}
+    }
+
     function downloadWorkbookXlsx(wb, filename) {
+      applyA4PageSetupToWorkbook(wb);
       try {
         if (typeof XLSX !== "undefined" && XLSX.write) {
           const out = XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true });
@@ -28606,6 +28737,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         size: A4 portrait;
         margin: 8mm !important;
       }
+      @page certLandscape {
+        size: A4 landscape;
+        margin: 6mm !important;
+      }
       html, body {
         display: block !important;
         margin: 0 !important;
@@ -28615,6 +28750,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         min-height: 0 !important;
         overflow: visible !important;
         background: #ffffff !important;
+        background-image: none !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
@@ -28636,14 +28772,12 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         max-width: 194mm !important;
         height: auto !important;
         margin: 0 auto !important;
-        padding: 10mm 12mm !important;
+        padding: 6mm 8mm !important;
         box-sizing: border-box !important;
-        border: 1px solid #d9c39a !important;
+        border: 1.5px solid #c9a86a !important;
         border-radius: 6px !important;
         background: #ffffff !important;
         color: #111827 !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
         overflow: visible !important;
       }
       body.print-single > #singleReport.print-one-page img {
@@ -28656,11 +28790,65 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         width: 100% !important;
         border-collapse: collapse !important;
       }
+      body.print-single > #singleReport.print-one-page tr,
+      body.print-single > #singleReport.print-one-page thead,
+      body.print-single > #singleReport.print-one-page tbody tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      body.print-single > #singleReport.print-one-page h3,
+      body.print-single > #singleReport.print-one-page h4 {
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
       /* Keep landscape certificate untouched on A4 landscape */
       body.print-cert > #singleReport.print-one-page {
         page: certLandscape;
-        max-width: 282mm !important;
+        max-width: 285mm !important;
       }
+      body.print-cert > #singleReport.print-one-page > .official-card {
+        max-width: 285mm !important;
+      }
+    }
+  </style>
+
+  <style id="noGreenExcelBtnsV35">
+    /* Unified single style for ALL Excel export buttons & cards across the entire app: cream #fdf8f6 / gold #d9c39a / black #111827 */
+    html body .btn-excel,
+    html body button.btn-excel,
+    html body a.btn-excel,
+    html body [class*="btn-excel"],
+    html body .driver-card-actionbar .dca-btn.dca-excel-neutral,
+    html body #adminToolsHubModal .admin-hub-card[onclick*="exportMonthlyHrEffects" i],
+    html body .admin-hub-card[onclick*="exportMonthlyHrEffects" i],
+    html body button[onclick*="Excel" i],
+    html body button[onclick*="Xlsx" i],
+    html body button[onclick*="exportMonthlyHrEffects" i] {
+      background: #fdf8f6 !important;
+      background-color: #fdf8f6 !important;
+      background-image: none !important;
+      border: 1.5px solid #d9c39a !important;
+      color: #111827 !important;
+      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06) !important;
+    }
+    html body .btn-excel:hover,
+    html body button.btn-excel:hover,
+    html body .driver-card-actionbar .dca-btn.dca-excel-neutral:hover,
+    html body .admin-hub-card[onclick*="exportMonthlyHrEffects" i]:hover,
+    html body button[onclick*="Excel" i]:hover,
+    html body button[onclick*="Xlsx" i]:hover {
+      background: #f5ebe2 !important;
+      background-color: #f5ebe2 !important;
+      border-color: #c9a86a !important;
+      color: #111827 !important;
+    }
+    html body .btn-excel *,
+    html body button.btn-excel *,
+    html body .driver-card-actionbar .dca-btn.dca-excel-neutral *,
+    html body .admin-hub-card[onclick*="exportMonthlyHrEffects" i] *,
+    html body button[onclick*="Excel" i] *,
+    html body button[onclick*="Xlsx" i] * {
+      color: #111827 !important;
     }
   </style>
 
@@ -28775,6 +28963,8 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       }
     }
   </style>
+
+  
 
 
 
