@@ -1213,7 +1213,7 @@ color: #ffffff;
     .rep-tbl th { background: #e2e8f0; }
     .rep-wrap { overflow-x: auto; }
     @media print {
-      @page { size: A4 portrait; margin: 0; }
+      @page { size: A4 portrait; margin: 8mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body.print-single > * { display: none !important; }
       .card-page1, .card-page2 { display: block; width: 190mm; height: 277mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
@@ -11176,7 +11176,13 @@ function doPost(e) {
       if (immediate) return flushLocalSaveNow();
       _hasPendingLocalSave = true;
       clearTimeout(_localSaveTimer);
-      _localSaveTimer = setTimeout(flushLocalSaveNow, 150);
+      _localSaveTimer = setTimeout(() => {
+        if (typeof requestIdleCallback === "function") {
+          requestIdleCallback(() => flushLocalSaveNow(), { timeout: 600 });
+        } else {
+          flushLocalSaveNow();
+        }
+      }, 350);
       updateHeaderBadges(nowStr, true);
       return true;
     }
@@ -12426,13 +12432,19 @@ function doPost(e) {
             if (q && !normArSearch(d.name || "").includes(q) && !String(d.code || "").includes(q)) return;
             const s = getCachedSummary(d.code);
             const absDays = Number(s.roll.absDays || 0);
-            const invPen = (typeof getMonthInvestigationPenaltyDays === "function") ? Number(getMonthInvestigationPenaltyDays(d.code, s.monthStr) || 0) : 0;
+            const _allInvPen = Array.isArray(state.investigationLogs)
+              ? state.investigationLogs.filter(x => x && String(x.code) === String(d.code) && x.monthStr === s.monthStr && x.resultType === "penalty")
+              : [];
+            const adminPen = _allInvPen.filter(x => x.source === "penalty_notice").reduce((a, x) => a + Math.max(0, Number(x.penaltyDays) || 0), 0);
+            const invOnlyPen = _allInvPen.filter(x => x.source !== "penalty_notice").reduce((a, x) => a + Math.max(0, Number(x.penaltyDays) || 0), 0);
+            const invPen = adminPen + invOnlyPen;
             const vehPen = Number(s.roll.totals?.vehicle || 0);
-            const behCnt = (typeof getDriverBehavioralCount === "function") ? Number(getDriverBehavioralCount(d.code, s.monthStr) || 0) : 0;
+            const behCnt = (typeof getDriverBehavioralLogs === "function") ? getDriverBehavioralLogs(d.code).filter(b => b && b.type !== "penalty" && (!s.monthStr || String(b.date || "").startsWith(s.monthStr))).length : 0;
             if (absDays > 0) absRows.push({ d, absDays });
             if (invPen > 0 || vehPen > 0 || behCnt > 0) {
               const parts = [];
-              if (invPen > 0) parts.push(`جزاء تحقيق: ${invPen} يوم`);
+              if (adminPen > 0) parts.push(`جزاء إداري: ${adminPen} يوم`);
+              if (invOnlyPen > 0) parts.push(`جزاء تحقيق: ${invOnlyPen} يوم`);
               if (vehPen > 0) parts.push(`بند 3/مركبة: ${vehPen}`);
               if (behCnt > 0) parts.push(`سلوكي: ${behCnt}`);
               penRows.push({ d, invPen, vehPen, behCnt, totalScore: invPen + vehPen + behCnt, detail: parts.join(" • ") });
@@ -19269,7 +19281,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function closeQuickLookupModal() { document.getElementById("quickLookupModal").classList.add("hidden"); }
 
     /* === مركز الأدوات الإدارية === */
-    function openAdminToolsHub() {
+    function openAdminToolsHub(skipPush) {
       const hub = document.getElementById("adminToolsHubModal");
       if (!hub) return;
       hub.classList.remove("hidden");
@@ -19279,9 +19291,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!window.__fleetModalStack.includes("adminToolsHubModal")) {
         window.__fleetModalStack.push("adminToolsHubModal");
       }
-      try {
-        history.pushState({ fleetModal: "adminToolsHubModal", hubRoot: true }, "", "");
-      } catch (_) {}
+      if (!skipPush) {
+        try {
+          const curSt = history.state || {};
+          if (curSt.fleetModal !== "adminToolsHubModal") {
+            history.pushState({ fleetModal: "adminToolsHubModal", hubRoot: true }, "", "");
+          }
+        } catch (_) {}
+      }
     }
     function closeAdminToolsHub() { document.getElementById("adminToolsHubModal").classList.add("hidden"); }
 
@@ -19807,12 +19824,33 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!confirm("هل تريد حذف/إلغاء هذا البند من السجل السلوكي؟")) return;
       const item = state.behavioralLogs[idx];
       state.behavioralLogs.splice(idx, 1);
-      if (item && item.type !== "penalty" && Number(item.compDeducted) > 0) {
+      if (item && item.type === "penalty") {
+        const _c = String(item.code || code);
+        const _d = String(item.date || "");
+        const _ms = _d.slice(0, 7);
+        const _amt = String(item.penaltyAmount || item.amount || "");
+        const _days = Number(item.penaltyDays) > 0 ? Number(item.penaltyDays) : (_amt.includes("نصف") ? 0.5 : (_amt.includes("يوم") ? 1 : (Math.max(0.5, parseFloat(_amt) || 0.5))));
+        if (Array.isArray(state.investigationLogs)) {
+          state.investigationLogs = state.investigationLogs.filter(x => {
+            if (!x || x.resultType !== "penalty") return true;
+            if (item.id && (x.penId === item.id || x.id === "inv_" + item.id)) return false;
+            if (x.source === "penalty_notice" && String(x.code) === _c && String(x.date) === _d && Number(x.penaltyDays || 0) === _days) return false;
+            return true;
+          });
+        }
+        try {
+          const mk = getMonthKpi(_c, _ms);
+          if (mk && mk.tech && mk.tech.t3) mk.tech.t3.m = false;
+          syncMonthRollup(_c, _ms, 22);
+        } catch (_) {}
+      } else if (item && Number(item.compDeducted) > 0) {
         adjustHalfYearCompByScore20Delta(item.code || code, String(item.date || activeDay || getTodayIso()).slice(0, 7), +Number(item.compDeducted));
       }
       saveStore();
       openDriverBehavioralModal(code);
+      if (typeof renderInvestigationList === "function") renderInvestigationList();
       renderDriversGrid();
+      if (typeof updateHeaderBadges === "function") updateHeaderBadges();
       if (activeCode) renderCard();
       if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
       toast(item && Number(item.compDeducted) > 0 ? `✓ تم حذف البند واسترجاع ${item.compDeducted} درجة للجدارات` : "✓ تم حذف البند من السجل السلوكي");
@@ -19936,29 +19974,62 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!Array.isArray(state.behavioralLogs)) state.behavioralLogs = [];
       const dupPen = state.behavioralLogs.find(b =>
         b && b.type === "penalty" && String(b.code) === String(drv.code) && String(b.date) === String(date) &&
-        String(b.reason || "").trim() === reason && String(b.amount || "").trim() === amount
+        String(b.reason || "").trim() === reason && String(b.penaltyAmount || b.amount || "").trim() === amount
       );
       if (dupPen) {
         toast(`⚠️ هذا الجزاء مسجّل بالفعل للسائق ${drv.name} بتاريخ ${date} (تم منع التكرار).`, "warn");
         return;
       }
+      const penId = "pen_" + Date.now();
+      const monthStr = date.slice(0, 7);
+      const penDays = amount.includes("نصف") ? 0.5 : (amount.includes("يوم") ? 1 : (Math.max(0.5, parseFloat(amount) || 0.5)));
       state.behavioralLogs.push({
-        id: "pen_" + Date.now(),
+        id: penId,
         code: drv.code,
         date,
         type: "penalty",
         violationType: vType,
         penaltyType: "إداري",
         penaltyAmount: amount,
+        penaltyDays: penDays,
         reason,
         sigStatus,
         createdAt: getTodayIso()
       });
+      // Mirror penalty notice into evaluation Item 3 (بند 3) via investigationLogs — behavioral notes without penalty stay excluded!
+      if (!Array.isArray(state.investigationLogs)) state.investigationLogs = [];
+      const dupInv = state.investigationLogs.find(x =>
+        x && String(x.code) === String(drv.code) && String(x.date) === String(date) &&
+        x.resultType === "penalty" && Number(x.penaltyDays || 0) === Number(penDays)
+      );
+      if (!dupInv) {
+        state.investigationLogs.push({
+          id: "inv_" + penId,
+          penId,
+          source: "penalty_notice",
+          code: drv.code,
+          name: drv.name,
+          date,
+          monthStr,
+          resultType: "penalty",
+          penaltyDays: penDays,
+          note: `إشعار جزاء (${amount}): ${reason}`,
+          createdAt: new Date().toISOString()
+        });
+      }
+      try {
+        const mk = getMonthKpi(drv.code, monthStr);
+        if (mk && mk.tech && mk.tech.t3) mk.tech.t3.m = false;
+        syncMonthRollup(drv.code, monthStr, 22);
+      } catch (_) {}
       saveStore();
       closePenaltyNoticeModal();
       renderDriversGrid();
+      if (typeof updateHeaderBadges === "function") updateHeaderBadges();
       if (activeCode) renderCard();
-      toast(`✓ تم تسجيل إشعار الجزاء للسائق ${drv.name}`);
+      if (typeof renderInvestigationList === "function") renderInvestigationList();
+      if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
+      toast(`✓ تم تسجيل إشعار الجزاء (${amount}) للسائق ${drv.name} وترحيله لبند 3.`);
       if (doPrint) {
         let box = document.getElementById("singleReport");
         if (!box) { box = document.createElement("div"); box.id = "singleReport"; document.body.appendChild(box); }
@@ -21333,12 +21404,22 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (item.resultType === "notice") {
         adjustHalfYearCompScoreByDelta(item.code, item.monthStr, +1);
       } else {
+        if (item.source === "penalty_notice" && Array.isArray(state.behavioralLogs)) {
+          state.behavioralLogs = state.behavioralLogs.filter(b => {
+            if (!b || b.type !== "penalty") return true;
+            if (item.penId && b.id === item.penId) return false;
+            if (item.id && "inv_" + b.id === item.id) return false;
+            return true;
+          });
+        }
         const mk = getMonthKpi(item.code, item.monthStr);
         mk.tech.t3.m = false;
         syncMonthRollup(item.code, item.monthStr, 22);
       }
       saveStore();
       renderInvestigationList();
+      if (typeof renderDriversGrid === "function") renderDriversGrid();
+      if (typeof updateHeaderBadges === "function") updateHeaderBadges();
       if (typeof renderCard === "function" && activeCode) renderCard();
       if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
     }
@@ -23702,6 +23783,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       target.dataset.fromAdminHub = '1';
       window._activeAdminSubModal = target;
       window._adminHubReturnPending = true;
+      try {
+        const _curSt = history.state || {};
+        if (_curSt.fleetModal !== target.id) {
+          history.pushState({ fleetModal: target.id, fromHub: true }, "", "");
+        }
+      } catch (_) {}
       const closeBtns = target.querySelectorAll('button[onclick*="close"]');
       closeBtns.forEach(btn => {
         if ((btn.textContent || '').trim() === '✕') {
@@ -23720,27 +23807,36 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
       }
       try {
-        history.pushState({ fleetModal: target.id || 'adminSub', fromAdminHub: true }, '', '');
+        const curSt = history.state || {};
+        if (curSt.fleetModal !== (target.id || 'adminSub')) {
+          history.pushState({ fleetModal: target.id || 'adminSub', fromAdminHub: true }, '', '');
+        }
       } catch (_) {}
       return true;
     }
     function openFromAdminHub(openFn) {
       window._adminHubReturnPending = true;
       window.__fleetClosingHubForSub = true;
+      if (!window.__fleetModalStack) window.__fleetModalStack = [];
+      if (!window.__fleetModalStack.includes('adminToolsHubModal')) {
+        window.__fleetModalStack.push('adminToolsHubModal');
+      }
       closeAdminToolsHub();
       window.__fleetClosingHubForSub = false;
       if (typeof openFn === "function") openFn();
       const grabSub = () => {
         const openModals = Array.from(document.querySelectorAll('.modal-bg:not(.hidden)')).filter(m => m.id !== 'adminToolsHubModal');
         const target = openModals[openModals.length - 1];
-        if (target) _markAdminSubModal(target);
+        if (target && target !== window._activeAdminSubModal) {
+          _markAdminSubModal(target);
+        }
       };
       grabSub();
       setTimeout(() => {
         if (!window._activeAdminSubModal || window._activeAdminSubModal.classList.contains('hidden')) {
           grabSub();
         }
-      }, 25);
+      }, 40);
     }
     (function setupAdminHubBackReturn() {
       const closeFnNames = [
@@ -25158,27 +25254,87 @@ if ('serviceWorker' in navigator) {
           window.getComputedStyle(el).display !== "none"
         );
         if (!openModals.length) return false;
-        const top = openModals[openModals.length - 1];
+        const hubEl = document.getElementById("adminToolsHubModal");
+        const hubWasOpen = Boolean(hubEl && !hubEl.classList.contains("hidden") && window.getComputedStyle(hubEl).display !== "none");
+        const nonHubModals = openModals.filter(el => el.id !== "adminToolsHubModal");
+        let top = null;
+        if (nonHubModals.length) {
+          if (window._activeAdminSubModal && nonHubModals.includes(window._activeAdminSubModal)) {
+            top = window._activeAdminSubModal;
+          } else {
+            nonHubModals.sort((a, b) => (parseInt(getComputedStyle(a).zIndex, 10) || 0) - (parseInt(getComputedStyle(b).zIndex, 10) || 0));
+            top = nonHubModals[nonHubModals.length - 1];
+          }
+        } else {
+          top = openModals[openModals.length - 1];
+        }
         const id = top.id || "";
-        if (id === "executiveDashboardModal" && typeof closeExecutiveDashboard === "function") closeExecutiveDashboard();
-        else if (id === "opsAnalyticsModal" && typeof closeOpsAnalytics === "function") closeOpsAnalytics();
-        else if (id === "presentationModal" && typeof closePresentationModal === "function") closePresentationModal();
-        else if (id === "batchOtModal" && typeof closeBatchOtModal === "function") closeBatchOtModal();
-        else top.classList.add("hidden");
-        if (id !== "adminToolsHubModal" && (window._activeAdminSubModal === top || window._adminHubReturnPending)) {
+        const wasAdminSub = (id !== "adminToolsHubModal") && (
+          hubWasOpen ||
+          (top.dataset && top.dataset.fromAdminHub === "1") ||
+          top.classList.contains("admin-sub-fullscreen") ||
+          window._activeAdminSubModal === top ||
+          window._adminHubReturnPending === true
+        );
+        window.__fleetSuppressAdminReturn = true;
+        try {
+          if (id === "executiveDashboardModal" && typeof closeExecutiveDashboard === "function") closeExecutiveDashboard();
+          else if (id === "opsAnalyticsModal" && typeof closeOpsAnalytics === "function") closeOpsAnalytics();
+          else if (id === "presentationModal" && typeof closePresentationModal === "function") closePresentationModal();
+          else if (id === "batchOtModal" && typeof closeBatchOtModal === "function") closeBatchOtModal();
+          else if (id === "travelAllowanceModal" && typeof closeTravelAllowanceModal === "function") closeTravelAllowanceModal();
+          else if (id === "tripsCenterModal" && typeof closeTripsCenterModal === "function") closeTripsCenterModal();
+          else if (id === "investigationModal" && typeof closeInvestigationModal === "function") closeInvestigationModal();
+          else if (id === "gpsImportModal" && typeof closeGpsImportModal === "function") closeGpsImportModal();
+          else if (id === "behavioralQuickModal" && typeof closeBehavioralQuickModal === "function") closeBehavioralQuickModal();
+          else if (id === "grievanceFormModal" && typeof closeGrievanceFormModal === "function") closeGrievanceFormModal();
+          else if (id === "penaltyNoticeModal" && typeof closePenaltyNoticeModal === "function") closePenaltyNoticeModal();
+          else if (id === "uniformCenterModal" && typeof closeUniformCenterModal === "function") closeUniformCenterModal();
+          else if (id === "driverCertModal" && typeof closeDriverCertModal === "function") closeDriverCertModal();
+          else if (id === "bulkAnnualQuotaModal" && typeof closeBulkAnnualQuotaModal === "function") closeBulkAnnualQuotaModal();
+          else if (id === "officialHolidaysModal" && typeof closeOfficialHolidaysModal === "function") closeOfficialHolidaysModal();
+          else if (id === "missingDataModal" && typeof closeMissingDataModal === "function") closeMissingDataModal();
+          else if (id === "newDriverModal" && typeof closeNewDriverModal === "function") closeNewDriverModal();
+          else if (id === "terminateDriverModal" && typeof closeTerminateDriverModal === "function") closeTerminateDriverModal();
+          else if (id === "archiveModal" && typeof closeArchiveModal === "function") closeArchiveModal();
+          else top.classList.add("hidden");
+        } finally {
+          window.__fleetSuppressAdminReturn = false;
+        }
+        if (wasAdminSub) {
+          top.classList.remove("admin-sub-fullscreen");
+          if (top.dataset) delete top.dataset.fromAdminHub;
+          top.querySelectorAll("button[data-orig-label]").forEach(btn => {
+            btn.textContent = btn.dataset.origLabel;
+            delete btn.dataset.origLabel;
+          });
           window._activeAdminSubModal = null;
           window._adminHubReturnPending = false;
-          if (typeof openAdminToolsHub === "function") setTimeout(() => openAdminToolsHub(), 10);
+          if (typeof openAdminToolsHub === "function") openAdminToolsHub(true);
+        } else if (id === "adminToolsHubModal") {
+          window._activeAdminSubModal = null;
+          window._adminHubReturnPending = false;
         }
         return true;
       };
 
       // Capture-phase popstate for folder-like Driver Card & Modal step-back on Mobile
       window.addEventListener("popstate", function(ev) {
+        const _evSt = (ev && ev.state) || {};
         const openModals = Array.from(document.querySelectorAll(".modal-bg")).filter(el =>
           el.id !== "appLockOverlay" && el.id !== "pinOverlay" && !el.classList.contains("hidden") &&
           window.getComputedStyle(el).display !== "none"
         );
+        const nonHubOpen = openModals.filter(el => el.id !== "adminToolsHubModal");
+        // If browser just popped BACK TO adminToolsHubModal, close sub-modal(s) and KEEP Admin Hub open!
+        if (_evSt.fleetModal === "adminToolsHubModal") {
+          if (nonHubOpen.length) {
+            window.__closeTopModalDirect();
+          }
+          if (typeof openAdminToolsHub === "function") openAdminToolsHub(true);
+          ev.stopImmediatePropagation();
+          return;
+        }
         if (openModals.length) {
           window.__closeTopModalDirect();
           ev.stopImmediatePropagation();
@@ -26347,7 +26503,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
-        justify-content: center !important;
+        justify-content: flex-end !important;
+        align-self: flex-end !important;
+        padding-top: 24px !important;
+        padding-bottom: 2px !important;
         text-align: center !important;
       }
       header.topbar .topbar-app-ar {
@@ -27137,6 +27296,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       }
       header.topbar .topbar-org-name {
         font-size: 1.72rem !important;
+        align-self: flex-start !important;
       }
       header.topbar .topbar-org-dept {
         font-size: 1.08rem !important;
@@ -27146,7 +27306,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
-        justify-content: center !important;
+        justify-content: flex-end !important;
+        align-self: flex-end !important;
+        padding-top: 24px !important;
+        padding-bottom: 2px !important;
         text-align: center !important;
       }
       header.topbar .topbar-app-ar {
@@ -27361,7 +27524,1259 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         text-align: center !important;
       }
     }
+
+    /* === 170755.jpg EXACT FIX: Right=[●][حفظ البيانات][حفظ وخروج][التاريخ] | Center=EMPTY | Left=[بحث...][بطاقة سريعة][مسح] === */
+    .global-date-pill .date-stepper-col {
+      display: inline-flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 2px !important;
+      height: 28px !important;
+      width: 20px !important;
+      flex: 0 0 20px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+    .global-date-pill .date-stepper-col .date-step-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 18px !important;
+      height: 12px !important;
+      min-height: 12px !important;
+      max-height: 12px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      font-size: 7px !important;
+      line-height: 1 !important;
+      color: #68121d !important;
+      background: #fdf8f6 !important;
+      border: 1px solid #d9c39a !important;
+      border-radius: 3px !important;
+      cursor: pointer !important;
+    }
+    .global-date-pill .date-stepper-col .date-step-btn:hover {
+      background: #8b1e2c !important;
+      color: #ffffff !important;
+    }
+    .global-date-pill.dock-date {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      height: 36px !important;
+      min-height: 36px !important;
+      max-height: 36px !important;
+      padding: 0 8px 0 6px !important;
+      border: 1.5px solid #d9c39a !important;
+      border-radius: 10px !important;
+      background: #ffffff !important;
+      box-sizing: border-box !important;
+      gap: 4px !important;
+      overflow: hidden !important;
+    }
+    .global-date-pill.dock-date #globalDateTextInput {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      height: 32px !important;
+      min-height: 32px !important;
+      padding: 0 4px !important;
+      margin: 0 !important;
+      font-size: 0.82rem !important;
+      font-weight: 800 !important;
+      color: #1f2937 !important;
+      text-align: center !important;
+      direction: ltr !important;
+      width: 98px !important;
+      min-width: 92px !important;
+    }
+    .global-date-pill.dock-date .global-date-cal-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 26px !important;
+      height: 26px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      background: #fef8f7 !important;
+      border-radius: 7px !important;
+      flex: 0 0 26px !important;
+      cursor: pointer !important;
+    }
+    @media (min-width: 900px) {
+      .home-search-dock {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        padding: 8px 12px !important;
+      }
+      #dockCenterBrand {
+        display: none !important;
+      }
+      /* RIGHT GROUP */
+      .home-search-dock .save-btn-group {
+        order: 1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+      }
+      .home-search-dock #hdrSaveLamp {
+        width: 36px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        min-height: 36px !important;
+        padding: 0 !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        border: 1.5px solid #86efac !important;
+        background: #ecfdf5 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .home-search-dock #directSaveBtn {
+        height: 36px !important;
+        min-height: 36px !important;
+        min-width: 112px !important;
+        padding: 0 14px !important;
+        font-size: 0.82rem !important;
+        font-weight: 800 !important;
+        border-radius: 10px !important;
+        box-sizing: border-box !important;
+      }
+      .home-search-dock #saveAndExitBtn {
+        order: 2 !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        min-width: 112px !important;
+        padding: 0 14px !important;
+        font-size: 0.82rem !important;
+        font-weight: 800 !important;
+        border-radius: 10px !important;
+        margin: 0 !important;
+        flex: 0 0 auto !important;
+        box-sizing: border-box !important;
+      }
+      .home-search-dock .dock-date {
+        order: 3 !important;
+        width: 168px !important;
+        min-width: 168px !important;
+        max-width: 168px !important;
+        margin: 0 !important;
+        flex: 0 0 168px !important;
+      }
+      /* LEFT GROUP (auto margin creates clean EMPTY center!) */
+      .home-search-dock .dock-search {
+        order: 4 !important;
+        margin-inline-start: auto !important;
+        margin-inline-end: 0 !important;
+        width: 190px !important;
+        min-width: 150px !important;
+        max-width: 220px !important;
+        flex: 0 1 190px !important;
+      }
+      .home-search-dock .dock-search #searchInput {
+        height: 36px !important;
+        min-height: 36px !important;
+        border: 1.5px solid #d9c39a !important;
+        border-radius: 10px !important;
+        font-size: 0.82rem !important;
+        font-weight: 700 !important;
+        padding: 0 12px !important;
+        box-sizing: border-box !important;
+      }
+      .home-search-dock .dock-btn-quick {
+        order: 5 !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        min-width: 112px !important;
+        padding: 0 14px !important;
+        font-size: 0.82rem !important;
+        font-weight: 800 !important;
+        border-radius: 10px !important;
+        border: 1.5px solid #d9c39a !important;
+        margin: 0 !important;
+        flex: 0 0 auto !important;
+        box-sizing: border-box !important;
+      }
+      .home-search-dock .dock-btn-reset,
+      .home-search-dock button[onclick*="resetSearch"] {
+        order: 6 !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        min-width: 82px !important;
+        padding: 0 14px !important;
+        font-size: 0.82rem !important;
+        font-weight: 800 !important;
+        border-radius: 10px !important;
+        border: 1.5px solid #d9c39a !important;
+        margin: 0 !important;
+        flex: 0 0 auto !important;
+        box-sizing: border-box !important;
+      }
+    }
+
+    /* === 170795.jpg EXACT FIX: Mobile Readiness Bar mirrors Desktop 2-column layout ===
+       Collapsed: centered single tidy column/row inside box (تمام اليوم + التاريخ + التفاصيل).
+       Expanded: Right column (تمام اليوم / التاريخ / التفاصيل) | Left column (tabs + stacked status boxes) | Bottom full-width inline names. */
+    @media (max-width: 899px) {
+      #dailyReadinessBar {
+        padding: 10px 10px !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+      }
+      /* Collapsed state: clean horizontal row with zero overflow */
+      #dailyReadinessBar.readiness-bar.is-collapsed .readiness-head {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+      }
+      #dailyReadinessBar.readiness-bar.is-collapsed .readiness-head > div:first-child {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 6px !important;
+        width: auto !important;
+        min-width: 0 !important;
+      }
+      /* Expanded state: 2-column Desktop mirror (Right=controls | Left=tabs+boxes | Bottom=inline names) */
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) {
+        display: grid !important;
+        grid-template-columns: 112px minmax(0, 1fr) !important;
+        gap: 8px 10px !important;
+        align-items: start !important;
+      }
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head {
+        grid-column: 1 / 2 !important;
+        grid-row: 1 / 3 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 7px !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 4px 0 4px 8px !important;
+        border-inline-end: 1.5px solid #d9c39a !important;
+        box-sizing: border-box !important;
+      }
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head > div:first-child {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessDetailsWrap,
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-tabs {
+        grid-column: 2 / 3 !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+      }
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessInlineNamesBox {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        margin-top: 6px !important;
+        box-sizing: border-box !important;
+      }
+      #dailyReadinessBar .rd-title-row {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        font-size: 0.76rem !important;
+        white-space: nowrap !important;
+      }
+      #dailyReadinessBar .readiness-title-ico {
+        width: 22px !important;
+        height: 22px !important;
+        flex-shrink: 0 !important;
+      }
+      #dailyReadinessBar .rd-date-pill {
+        margin: 0 !important;
+        padding: 2px 6px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      #dailyReadinessBar #readinessDateLbl {
+        font-size: 0.71rem !important;
+        padding: 0 2px !important;
+        white-space: nowrap !important;
+      }
+      #dailyReadinessBar .rd-date-pill .date-stepper-col {
+        display: inline-flex !important;
+        flex-direction: column !important;
+        gap: 1px !important;
+        height: 22px !important;
+        width: 16px !important;
+        flex: 0 0 16px !important;
+        justify-content: center !important;
+      }
+      #dailyReadinessBar .rd-date-pill .date-step-btn {
+        width: 15px !important;
+        height: 10px !important;
+        min-height: 10px !important;
+        padding: 0 !important;
+        font-size: 6px !important;
+        line-height: 1 !important;
+        border: 1px solid #d9c39a !important;
+        background: #fdf8f6 !important;
+        color: #68121d !important;
+        border-radius: 3px !important;
+      }
+      #dailyReadinessBar .readiness-head > button,
+      #dailyReadinessBar .readiness-toggle-btn {
+        display: inline-flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+        width: auto !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 10px !important;
+        font-size: 0.72rem !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        flex: 0 0 auto !important;
+        border-radius: 8px !important;
+        box-sizing: border-box !important;
+      }
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+    }
+  </style>
+  <style id="uniformTabsPolishV27">
+    /* === Uniform tab & button heights within every group (PC-first + Mobile crisp) === */
+    .main-nav-btn {
+      min-height: 46px !important;
+      height: 46px !important;
+      border-radius: 11px !important;
+      box-sizing: border-box !important;
+    }
+    .readiness-tab-btn {
+      min-height: 36px !important;
+      height: 36px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border-radius: 9px !important;
+      box-sizing: border-box !important;
+    }
+    #filterChips .chip {
+      min-height: 34px !important;
+      height: 34px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border-radius: 999px !important;
+      box-sizing: border-box !important;
+      padding: 0 12px !important;
+      font-size: 0.78rem !important;
+    }
+    #adminToolsHubModal .admin-hub-col-title {
+      min-height: 38px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-sizing: border-box !important;
+    }
+    @media (min-width: 900px) {
+      .main-nav-btn {
+        min-height: 48px !important;
+        height: 48px !important;
+        font-size: 0.9rem !important;
+      }
+      .readiness-tab-btn {
+        min-height: 38px !important;
+        height: 38px !important;
+        font-size: 0.84rem !important;
+      }
+      #filterChips .chip {
+        min-height: 36px !important;
+        height: 36px !important;
+        padding: 0 14px !important;
+        font-size: 0.82rem !important;
+      }
+    }
+  </style>
+  <style id="execDashBlackTextV28">
+    /* === GLOBAL APP TEXT FIX: Crisp BLACK (#111827) for ALL titles, sub-tabs, labels, descriptions & non-active buttons app-wide === */
+    body,
+    :is(main.wrap, .modal-box, #executiveDashboardBody, #opsAnalyticsBody, #adminToolsHubModal) :is(h1, h2, h3, h4, h5, label, p, .kpi-name, .ev-title, .stat-lbl, .ot-lbl, .admin-hub-card-title, .admin-hub-card-desc, .isp-title, .readiness-label, .rd-title-row, .muted, small, .kpi-desc) {
+      color: #111827 !important;
+    }
+    :is(main.wrap, .modal-box, #executiveDashboardBody, #opsAnalyticsBody, #adminToolsHubModal) :is(h1, h2, h3, h4, h5, label, .kpi-name, .ev-title, .stat-lbl, .ot-lbl, .admin-hub-card-title, .isp-title, .rd-title-row) {
+      font-weight: 600 !important;
+    }
+    :is(main.wrap, .modal-box, #executiveDashboardBody, #opsAnalyticsBody, #adminToolsHubModal) :is(.admin-hub-card-desc, .muted, small, .kpi-desc) {
+      font-weight: 400 !important;
+    }
+    /* Every non-active tab / sub-panel button across the entire app -> crisp BLACK text on light background */
+    #mainTabPanel_import button,
+    #mainTabPanel_import .btn,
+    #mainTabPanel_import .btn-primary,
+    #mainTabPanel_export button,
+    #mainTabPanel_export .btn,
+    #mainTabPanel_export .btn-primary,
+    #mainTabPanel_drivers button,
+    #mainTabPanel_drivers .btn,
+    #mainTabPanel_drivers .btn-primary,
+    #mainTabPanel_adv button,
+    #mainTabPanel_adv .btn,
+    #mainTabPanel_adv .btn-primary,
+    .main-nav-btn:not(.active),
+    .readiness-tab-btn:not(.active),
+    #filterChips .chip:not(.active),
+    .btn-soft,
+    .btn-excel,
+    .btn-pdf,
+    .admin-hub-card,
+    .dash-hub-card,
+    .dash-hub-title,
+    .dash-hub-card span,
+    .dash-hub-card div,
+    .modal-box .btn-soft {
+      color: #111827 !important;
+    }
+    #mainTabPanel_import button,
+    #mainTabPanel_import .btn,
+    #mainTabPanel_import .btn-primary,
+    #mainTabPanel_export button,
+    #mainTabPanel_export .btn,
+    #mainTabPanel_export .btn-primary,
+    #mainTabPanel_drivers button,
+    #mainTabPanel_drivers .btn,
+    #mainTabPanel_drivers .btn-primary,
+    #mainTabPanel_adv button,
+    #mainTabPanel_adv .btn,
+    #mainTabPanel_adv .btn-primary {
+      background: #fdf8f6 !important;
+      border: 1px solid #d9c39a !important;
+      font-weight: 600 !important;
+    }
+    /* Override any inline washed-out maroon/brown text colors (preserve colored indicators, percentages, badges, charts & white-on-dark buttons) */
+    :is(main.wrap, .modal-box, #executiveDashboardBody, #opsAnalyticsBody) :is([style*="color:#8e2f36"], [style*="color: #8e2f36"], [style*="color:#6e4e47"], [style*="color: #6e4e47"], [style*="color:#7c5b55"], [style*="color: #7c5b55"], [style*="color:#8a6b65"], [style*="color: #8a6b65"], [style*="color:#8c4a46"], [style*="color: #8c4a46"], [style*="color:#6f1926"], [style*="color: #6f1926"], [style*="color:#5b2229"], [style*="color: #5b2229"]):not(a):not(.chip):not(.isp-badge):not(.isp-val):not(.code-tag):not(svg):not(text) {
+      color: #111827 !important;
+      font-weight: 500 !important;
+    }
+    /* Keep white text strictly on DARK burgundy active buttons, table headers & column headers */
+    :is(.main-nav-btn.active, .readiness-tab-btn.active, .dock-btn-save, #filterChips .chip.active, .admin-hub-col-title, .isp-table th, .modal-box th),
+    :is(.modal-box button.btn-primary, .modal-box button[style*="background:#8e2f36"], .modal-box button[style*="background:#832232"], .modal-box button[style*="background:#6f1926"]) {
+      color: #ffffff !important;
+    }
+    /* Keep dashboard KPI card titles crisp black non-bold while metric numbers keep their colors */
+    #executiveDashboardBody .exec-kpi-grid > div > div:first-child > div:first-child {
+      font-size: 0.96rem !important;
+      font-weight: 600 !important;
+      color: #111827 !important;
+    }
+    #executiveDashboardBody .exec-kpi-grid > div > div:first-child > div:last-child {
+      font-size: 0.76rem !important;
+      font-weight: 400 !important;
+      color: #374151 !important;
+    }
+
+    /* === 170802.jpg FIX: #mainTabPanel_save ALL buttons crisp BLACK text + uniform height (incl. حفظ على السحابة & تصفير البطاقات) === */
+    #mainTabPanel_save button,
+    #mainTabPanel_save .btn,
+    #mainTabPanel_save .btn-primary,
+    #mainTabPanel_save .btn-soft,
+    #mainTabPanel_save .btn-danger,
+    #mainTabPanel_save .btn-cloud,
+    #mainTabPanel_import button,
+    #mainTabPanel_export button,
+    #mainTabPanel_drivers button,
+    #mainTabPanel_adv button {
+      background: #fdf8f6 !important;
+      color: #111827 !important;
+      border: 1px solid #d9c39a !important;
+      font-weight: 600 !important;
+      min-height: 44px !important;
+      box-sizing: border-box !important;
+    }
+    #mainTabPanel_save button *,
+    #mainTabPanel_import button *,
+    #mainTabPanel_export button *,
+    #mainTabPanel_drivers button *,
+    #mainTabPanel_adv button * {
+      color: #111827 !important;
+    }
+  </style>
+  <style id="balancedSubTabsGridV29">
+    /* === Balanced symmetric equal-width, equal-height grid for ALL sub-tab panels === */
+    #mainTabPanel_import:not(.hidden),
+    #mainTabPanel_export:not(.hidden),
+    #mainTabPanel_drivers:not(.hidden),
+    #mainTabPanel_adv:not(.hidden) {
+      display: grid !important;
+      gap: 10px !important;
+      padding: 12px !important;
+      align-items: stretch !important;
+      justify-items: stretch !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+    }
+    /* Hide hidden file/url inputs from taking grid cells */
+    #mainTabPanel_import > input[type="file"],
+    #mainTabPanel_import > input.hidden,
+    #mainTabPanel_export > input[type="file"],
+    #mainTabPanel_export > input.hidden,
+    #mainTabPanel_drivers > input.hidden,
+    #mainTabPanel_adv > input[type="file"],
+    #mainTabPanel_adv > input[type="url"],
+    #mainTabPanel_adv > input.hidden {
+      display: none !important;
+    }
+    /* Unwrap cloud pair wrapper so its 2 buttons flow evenly in the grid */
+    #mainTabPanel_adv .adv-cloud-pair {
+      display: contents !important;
+    }
+    /* Equal-size buttons & inputs inside all 4 panels */
+    #mainTabPanel_import button,
+    #mainTabPanel_export button,
+    #mainTabPanel_export #singleCodeInput,
+    #mainTabPanel_drivers button,
+    #mainTabPanel_adv button {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      margin: 0 !important;
+      padding: 0 10px !important;
+      border-radius: 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      font-size: 0.84rem !important;
+      font-weight: 600 !important;
+      line-height: 1.2 !important;
+      color: #111827 !important;
+      background: #fdf8f6 !important;
+      border: 1px solid #d9c39a !important;
+      box-sizing: border-box !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+    }
+    #mainTabPanel_import button *,
+    #mainTabPanel_export button *,
+    #mainTabPanel_drivers button *,
+    #mainTabPanel_adv button * {
+      color: #111827 !important;
+      font-weight: 600 !important;
+    }
+    #mainTabPanel_import .unified-back-btn,
+    #mainTabPanel_export .unified-back-btn,
+    #mainTabPanel_drivers .unified-back-btn,
+    #mainTabPanel_adv .unified-back-btn {
+      background: #ffffff !important;
+      border: 1.5px solid #68121d !important;
+      color: #111827 !important;
+    }
+    #mainTabPanel_export #singleCodeInput {
+      background: #ffffff !important;
+      border: 1.5px solid #d9c39a !important;
+      color: #111827 !important;
+    }
+
+    /* Desktop (>= 900px): exact zero-gap balanced columns */
+    @media (min-width: 900px) {
+      #mainTabPanel_import:not(.hidden),
+      #mainTabPanel_export:not(.hidden),
+      #mainTabPanel_drivers:not(.hidden) {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+      #mainTabPanel_adv:not(.hidden) {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+      #mainTabPanel_import .unified-back-bar,
+      #mainTabPanel_export .unified-back-bar,
+      #mainTabPanel_drivers .unified-back-bar,
+      #mainTabPanel_adv .unified-back-bar {
+        display: contents !important;
+      }
+    }
+
+    /* Mobile (< 900px): clean 2-column grid with zero orphan gaps */
+    @media (max-width: 899px) {
+      #mainTabPanel_import:not(.hidden),
+      #mainTabPanel_export:not(.hidden),
+      #mainTabPanel_drivers:not(.hidden) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        padding: 10px !important;
+      }
+      #mainTabPanel_import .unified-back-bar,
+      #mainTabPanel_export .unified-back-bar,
+      #mainTabPanel_drivers .unified-back-bar {
+        display: contents !important;
+      }
+      #mainTabPanel_adv:not(.hidden) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        padding: 10px !important;
+      }
+      #mainTabPanel_adv .unified-back-bar {
+        grid-column: 1 / -1 !important;
+        display: flex !important;
+        justify-content: stretch !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+      }
+      #mainTabPanel_import button,
+      #mainTabPanel_export button,
+      #mainTabPanel_export #singleCodeInput,
+      #mainTabPanel_drivers button,
+      #mainTabPanel_adv button {
+        font-size: 0.78rem !important;
+        padding: 0 6px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+      }
+    }
+  
+    /* === 170813.jpg FIX: Identical 2-column layout on BOTH Desktop & Mobile; odd last card (e.g. مرضي) centered! === */
+    #dailyReadinessBar.is-collapsed #readinessPillsBox.readiness-grid-6,
+    #dailyReadinessBar.is-collapsed #readinessDetailsWrap,
+    #dailyReadinessBar.is-collapsed .readiness-tabs,
+    #dailyReadinessBar.is-collapsed #readinessInlineNamesBox {
+      display: none !important;
+    }
+    #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6 {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      margin-top: 8px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box {
+      min-height: 46px !important;
+      height: 46px !important;
+      padding: 4px 12px !important;
+      border-radius: 10px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      box-sizing: border-box !important;
+      min-width: 0 !important;
+      width: 100% !important;
+    }
+    /* When total cards is odd (e.g. 5 cards -> حضور/غياب, سنوي/راحة, مرضي), center the last card cleanly in the middle! */
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 > .r-box:not(.r-pill-shift):last-child:nth-child(odd) {
+      grid-column: 1 / -1 !important;
+      justify-self: center !important;
+      width: calc(50% - 4px) !important;
+    }
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box span:first-child,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box .r-lbl {
+      font-size: 0.86rem !important;
+      font-weight: 700 !important;
+      color: #111827 !important;
+      white-space: nowrap !important;
+    }
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box strong,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box b,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box .r-val {
+      font-size: 1.05rem !important;
+      font-weight: 800 !important;
+      line-height: 1 !important;
+      padding: 4px 8px !important;
+      border-radius: 7px !important;
+      min-width: 28px !important;
+      text-align: center !important;
+    }
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) {
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important;
+    }
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.r-pill-shift {
+      min-height: 44px !important;
+      height: 44px !important;
+    }
+    @media (max-width: 639px) {
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 {
+        gap: 6px !important;
+      }
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box {
+        min-height: 44px !important;
+        height: 44px !important;
+        padding: 4px 8px !important;
+      }
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 > .r-box:not(.r-pill-shift):last-child:nth-child(odd) {
+        width: calc(50% - 3px) !important;
+      }
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box span:first-child,
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box .r-lbl {
+        font-size: 0.78rem !important;
+      }
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box strong,
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box b,
+      #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box .r-val {
+        font-size: 0.94rem !important;
+        padding: 3px 6px !important;
+        min-width: 24px !important;
+      }
+    }
+
+    /* === 170816.jpg FIX: Main 6 nav buttons (incl. مقدمة وشرح المنظومة) never overflow vertically === */
+    .main-nav-btn {
+      min-height: 52px !important;
+      height: 52px !important;
+      padding: 4px 8px !important;
+      line-height: 1.22 !important;
+      font-size: 0.82rem !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .main-nav-btn span {
+      line-height: 1.2 !important;
+      text-align: center !important;
+      white-space: normal !important;
+    }
+    @media (min-width: 900px) {
+      .main-nav-btn {
+        min-height: 56px !important;
+        height: 56px !important;
+        font-size: 0.8rem !important;
+        padding: 4px 6px !important;
+        gap: 5px !important;
+      }
+      /* Give the 6-button bar slight extra breathing room for مقدمة وشرح المنظومة so it stays 2 neat lines */
+      .main-nav-grid,
+      .main-nav-tabs {
+        grid-template-columns: 0.85fr 1fr 1fr 1fr 1fr 1.28fr !important;
+        gap: 8px !important;
+      }
+    }
+
+    /* === E2E SPECIFICITY FIX: Beat every #mainTabPanel_* > button.btn.* rule -> TRUE BLACK (#111827) & exact uniform height === */
+    html body #mainTabPanel_import > button.btn,
+    html body #mainTabPanel_import > button.btn.btn-primary,
+    html body #mainTabPanel_import > button.btn.btn-soft,
+    html body #mainTabPanel_import > button.btn.btn-excel,
+    html body #mainTabPanel_import > button.btn.btn-pdf,
+    html body #mainTabPanel_import button,
+    html body #mainTabPanel_export > button.btn,
+    html body #mainTabPanel_export > button.btn.btn-primary,
+    html body #mainTabPanel_export > button.btn.btn-soft,
+    html body #mainTabPanel_export > button.btn.btn-excel,
+    html body #mainTabPanel_export > button.btn.btn-pdf,
+    html body #mainTabPanel_export button,
+    html body #mainTabPanel_drivers > button.btn,
+    html body #mainTabPanel_drivers > button.btn.btn-primary,
+    html body #mainTabPanel_drivers > button.btn.btn-soft,
+    html body #mainTabPanel_drivers > button.btn.btn-terminate,
+    html body #mainTabPanel_drivers button,
+    html body #mainTabPanel_adv > button.btn,
+    html body #mainTabPanel_adv > button.btn.btn-primary,
+    html body #mainTabPanel_adv > button.btn.btn-soft,
+    html body #mainTabPanel_adv > button.btn.btn-excel,
+    html body #mainTabPanel_adv > button.btn.btn-red,
+    html body #mainTabPanel_adv .adv-cloud-btn,
+    html body #mainTabPanel_adv .adv-cloud-push,
+    html body #mainTabPanel_adv .adv-cloud-pull,
+    html body #mainTabPanel_adv button {
+      color: #111827 !important;
+      background: #fdf8f6 !important;
+      border: 1px solid #d9c39a !important;
+      font-weight: 600 !important;
+      height: 44px !important;
+      min-height: 44px !important;
+    }
+    html body #mainTabPanel_import .unified-back-btn,
+    html body #mainTabPanel_export .unified-back-btn,
+    html body #mainTabPanel_drivers .unified-back-btn,
+    html body #mainTabPanel_adv .unified-back-btn {
+      background: #ffffff !important;
+      border: 1.5px solid #68121d !important;
+      color: #111827 !important;
+    }
+    html body #mainTabPanel_export > input#singleCodeInput {
+      color: #111827 !important;
+      background: #ffffff !important;
+      border: 1.5px solid #d9c39a !important;
+      height: 44px !important;
+      min-height: 44px !important;
+    }
+    @media (max-width: 899px) {
+      html body #mainTabPanel_import > button.btn,
+      html body #mainTabPanel_import button,
+      html body #mainTabPanel_export > button.btn,
+      html body #mainTabPanel_export button,
+      html body #mainTabPanel_export > input#singleCodeInput,
+      html body #mainTabPanel_drivers > button.btn,
+      html body #mainTabPanel_drivers button,
+      html body #mainTabPanel_adv > button.btn,
+      html body #mainTabPanel_adv .adv-cloud-btn,
+      html body #mainTabPanel_adv .adv-cloud-push,
+      html body #mainTabPanel_adv .adv-cloud-pull,
+      html body #mainTabPanel_adv button {
+        height: 42px !important;
+        min-height: 42px !important;
+      }
+    }
+
+    @media (max-width: 899px) {
+      html body #mainTabPanel_import > button.btn,
+      html body #mainTabPanel_import button,
+      html body #mainTabPanel_import .unified-back-btn,
+      html body #mainTabPanel_export > button.btn,
+      html body #mainTabPanel_export button,
+      html body #mainTabPanel_export .unified-back-btn,
+      html body #mainTabPanel_export > input#singleCodeInput,
+      html body #mainTabPanel_drivers > button.btn,
+      html body #mainTabPanel_drivers button,
+      html body #mainTabPanel_drivers .unified-back-btn,
+      html body #mainTabPanel_adv > button.btn,
+      html body #mainTabPanel_adv .adv-cloud-btn,
+      html body #mainTabPanel_adv .adv-cloud-push,
+      html body #mainTabPanel_adv .adv-cloud-pull,
+      html body #mainTabPanel_adv button,
+      html body #mainTabPanel_adv .unified-back-btn {
+        height: 46px !important;
+        min-height: 46px !important;
+        font-size: 0.72rem !important;
+        line-height: 1.18 !important;
+        padding: 2px 5px !important;
+        white-space: normal !important;
+        text-overflow: clip !important;
+      }
+    }
+
+    /* === 170820/170823.jpg FIX: Mobile collapsed 1 clean row + expanded compact buttons === */
+    @media (max-width: 899px) {
+      #dailyReadinessBar.is-collapsed .readiness-head {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        width: 100% !important;
+        padding: 4px 2px !important;
+        border: none !important;
+      }
+      #dailyReadinessBar.is-collapsed .readiness-head > div:first-child {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 6px !important;
+        width: auto !important;
+        min-width: 0 !important;
+      }
+      #dailyReadinessBar.is-collapsed .readiness-head > button,
+      #dailyReadinessBar.is-collapsed .readiness-toggle-btn {
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 10px !important;
+        font-size: 0.72rem !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+      #dailyReadinessBar:not(.is-collapsed) .readiness-head > button,
+      #dailyReadinessBar:not(.is-collapsed) .readiness-toggle-btn {
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 8px !important;
+        font-size: 0.68rem !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        width: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      #dailyReadinessBar:not(.is-collapsed) .readiness-tab-btn {
+        height: 34px !important;
+        min-height: 34px !important;
+        padding: 0 6px !important;
+        font-size: 0.72rem !important;
+        white-space: nowrap !important;
+      }
+      #dailyReadinessBar:not(.is-collapsed) .readiness-tab-btn span {
+        white-space: nowrap !important;
+      }
+    }
+
+    /* === Restore English subtitles under BOTH Dashboard Hub cards on Mobile & Desktop === */
+    html body .dash-hub-card .dash-hub-card-title + div {
+      display: block !important;
+      color: #111827 !important;
+      font-weight: 500 !important;
+      font-size: 0.74rem !important;
+      line-height: 1.25 !important;
+      margin-top: 2px !important;
+      opacity: 0.85 !important;
+    }
+    @media (max-width: 899px) {
+      html body .dash-hub-card .dash-hub-card-title + div {
+        font-size: 0.65rem !important;
+        line-height: 1.2 !important;
+      }
+      html body .dash-hub-card {
+        padding: 8px 10px !important;
+      }
+    }
+
+    /* === 170832.jpg FIX: 1) Single-line compact ▲ إخفاء التفاصيل button, 2) Shifts in 2 balanced columns (odd last centered!) === */
+    #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) > .r-box.r-pill-shift:last-child:nth-child(odd) {
+      grid-column: 1 / -1 !important;
+      justify-self: center !important;
+      width: calc(50% - 3px) !important;
+    }
+    #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6 .r-box.r-pill-shift {
+      min-height: 40px !important;
+      height: 40px !important;
+      padding: 2px 8px !important;
+      font-size: 0.78rem !important;
+    }
+    @media (max-width: 899px) {
+      #dailyReadinessBar.readiness-bar:not(.is-collapsed) {
+        grid-template-columns: 122px minmax(0, 1fr) !important;
+        gap: 6px 8px !important;
+      }
+      html body #dailyReadinessBar .readiness-head button:not(.date-step-btn),
+      html body #dailyReadinessBar button.r-toggle,
+      html body #dailyReadinessBar button[onclick*="toggleReadiness"] {
+        height: 30px !important;
+        min-height: 30px !important;
+        max-height: 30px !important;
+        line-height: 1 !important;
+        padding: 0 7px !important;
+        font-size: 0.65rem !important;
+        white-space: nowrap !important;
+        width: auto !important;
+        max-width: 118px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex: 0 0 auto !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        border-radius: 7px !important;
+      }
+      #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) .r-box.r-pill-shift span:first-child {
+        font-size: 0.75rem !important;
+      }
+      #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) .r-box.r-pill-shift strong,
+      #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) .r-box.r-pill-shift b {
+        font-size: 0.86rem !important;
+        padding: 2px 5px !important;
+        min-width: 22px !important;
+      }
+    }
+
+    /* === 170837.jpg FIX: Keep فتح الدليل single-line compact on Mobile === */
+    @media (max-width: 899px) {
+      #driversToggleBtn,
+      button[onclick*="toggleDriversList"],
+      button[onclick*="toggleDriversDirectoryFolder"] {
+        white-space: nowrap !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        padding: 0 10px !important;
+        font-size: 0.74rem !important;
+        line-height: 1 !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+    }
+
+    /* === 170845.jpg LOCK: Keep Desktop (>=900px) Shifts in gorgeous 4-column / centered-wrap layout === */
+    @media (min-width: 900px) {
+      #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 8px !important;
+      }
+      #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) > .r-box.r-pill-shift,
+      #dailyReadinessBar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6:has(.r-pill-shift) > .r-box.r-pill-shift:last-child:nth-child(odd) {
+        flex: 0 0 calc(25% - 6px) !important;
+        width: calc(25% - 6px) !important;
+        min-width: 110px !important;
+        max-width: 180px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+      }
+    }
+
+    /* === 170850.jpg FIX: Desktop top dock -> Right=[●][حفظ][حفظ وخروج][التاريخ] | Center=EMPTY | Left=[بحث...][بطاقة سريعة][مسح] === */
+    @media (min-width: 900px) {
+      html body .home-search-dock {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+      }
+      html body .home-search-dock .dock-sync-dot,
+      html body .home-search-dock #cloudStatusBadge {
+        order: 1 !important;
+        margin: 0 !important;
+      }
+      html body .home-search-dock .dock-btn-save {
+        order: 2 !important;
+        margin: 0 !important;
+      }
+      html body .home-search-dock .dock-btn-exit {
+        order: 3 !important;
+        margin: 0 !important;
+      }
+      html body .home-search-dock .dock-date {
+        order: 4 !important;
+        margin: 0 !important;
+      }
+      html body .home-search-dock .dock-search {
+        order: 5 !important;
+        margin: 0 !important;
+        margin-inline-start: auto !important;
+        flex: 0 0 185px !important;
+        width: 185px !important;
+        max-width: 185px !important;
+      }
+      html body .home-search-dock .dock-btn-quick {
+        order: 6 !important;
+        margin: 0 !important;
+      }
+      html body .home-search-dock .dock-btn-reset {
+        order: 7 !important;
+        margin: 0 !important;
+      }
+    }
+
+    /* === 170871.jpg FIX: Exact high-specificity rule for .global-search-wrap.dock-search on Desktop & Chrome Desktop Site (980px+) === */
+    @media (min-width: 900px) {
+      html body .home-search-dock > .global-search-wrap.dock-search,
+      html body .home-search-dock .global-search-wrap.dock-search {
+        order: 5 !important;
+        margin: 0 !important;
+        margin-inline-start: auto !important;
+        margin-inline-end: 0 !important;
+        flex: 0 0 155px !important;
+        width: 155px !important;
+        min-width: 130px !important;
+        max-width: 170px !important;
+      }
+    }
 </style>
+  <style id="a4PrintGuardV30">
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm !important;
+      }
+      html, body {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body.print-single > #singleReport.print-one-page {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        max-width: 194mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        transform: none !important;
+      }
+      body.print-single > #singleReport.print-one-page > .official-card {
+        display: block !important;
+        width: 100% !important;
+        max-width: 194mm !important;
+        height: auto !important;
+        margin: 0 auto !important;
+        padding: 10mm 12mm !important;
+        box-sizing: border-box !important;
+        border: 1px solid #d9c39a !important;
+        border-radius: 6px !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        overflow: visible !important;
+      }
+      body.print-single > #singleReport.print-one-page img {
+        max-height: 52px !important;
+        height: 46px !important;
+        width: auto !important;
+        display: block !important;
+      }
+      body.print-single > #singleReport.print-one-page table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      /* Keep landscape certificate untouched on A4 landscape */
+      body.print-cert > #singleReport.print-one-page {
+        page: certLandscape;
+        max-width: 282mm !important;
+      }
+    }
+  </style>
+
+  <style id="execBellMobilePickerV32">
+    /* Mobile Bell Curve scope bar: month picker aligned directly above "النصف الأول" with matching width & height and crisp stepper arrows */
+    @media (max-width: 720px) {
+      html body #executiveDashboardBody .exec-bell-scope-bar {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: auto auto !important;
+        gap: 6px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        direction: rtl !important;
+        align-items: stretch !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar > span:first-child {
+        grid-column: 1 / 2 !important;
+        grid-row: 1 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        margin: 0 !important;
+        padding: 2px 6px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 4px !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        overflow: hidden !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar #execBellMonthInput {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: 0 !important;
+        max-width: 100% !important;
+        height: 30px !important;
+        line-height: 30px !important;
+        margin: 0 !important;
+        padding: 0 2px !important;
+        font-size: 0.72rem !important;
+        font-weight: 800 !important;
+        color: #111827 !important;
+        border: none !important;
+        background: transparent !important;
+        box-sizing: border-box !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar #execBellMonthInput::-webkit-calendar-picker-indicator {
+        padding: 0 !important;
+        margin: 0 1px !important;
+        width: 14px !important;
+        height: 14px !important;
+        flex-shrink: 0 !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar .date-stepper-col {
+        flex: 0 0 22px !important;
+        width: 22px !important;
+        height: 30px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar .date-stepper-col .date-step-btn {
+        width: 20px !important;
+        height: 13px !important;
+        min-width: 20px !important;
+        min-height: 13px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 8.5px !important;
+        line-height: 1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 3px !important;
+        box-sizing: border-box !important;
+        flex-shrink: 0 !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar > button[onclick^="setExecBellScope"] {
+        grid-row: 2 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        margin: 0 !important;
+        padding: 4px 6px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 0.78rem !important;
+        font-weight: 800 !important;
+        white-space: nowrap !important;
+        box-sizing: border-box !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar > button[onclick*="('h1')"] {
+        grid-column: 1 / 2 !important;
+      }
+      html body #executiveDashboardBody .exec-bell-scope-bar > button[onclick*="('h2')"] {
+        grid-column: 2 / 3 !important;
+      }
+    }
+  </style>
+
+
 
   <div class="modal-bg hidden" id="importDeptNamesModal">
     <div class="modal-box" style="max-width:560px;">
@@ -27485,5 +28900,178 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         ev.target.value = "";
       }
     }
+  </script>
+
+  <script id="saveGuardAndEscV27">
+    (function() {
+      // Safety flush before tab switch, minimize, or close so no debounced edit is ever lost
+      function flushPendingSafe() {
+        try {
+          if (typeof _hasPendingLocalSave !== "undefined" && _hasPendingLocalSave && typeof flushLocalSaveNow === "function") {
+            flushLocalSaveNow();
+          }
+        } catch (_) {}
+      }
+      window.addEventListener("beforeunload", flushPendingSafe);
+      window.addEventListener("pagehide", flushPendingSafe);
+      document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === "hidden") flushPendingSafe();
+      });
+
+      // PC Escape key closes strictly the top-most visible modal one step at a time
+      document.addEventListener("keydown", function(e) {
+        if (e.key !== "Escape") return;
+        const modals = Array.from(document.querySelectorAll(".modal-bg:not(.hidden)"));
+        if (!modals.length) return;
+        const top = modals[modals.length - 1];
+        if (!top) return;
+        const closeBtn = top.querySelector('button[onclick*="close"]');
+        if (closeBtn) {
+          e.preventDefault();
+          closeBtn.click();
+        } else {
+          top.classList.add("hidden");
+        }
+      });
+    })();
+  </script>
+
+  <script id="penToT3AutoSyncV31">
+    (function syncLegacyPenaltyNoticesToT3() {
+      function parsePenDays(b) {
+        const amt = String((b && (b.penaltyAmount || b.amount)) || "").trim();
+        return Number(b && b.penaltyDays) > 0
+          ? Number(b.penaltyDays)
+          : (amt.includes("نصف") ? 0.5 : (amt.includes("يوم") ? 1 : (Math.max(0.5, parseFloat(amt) || 0.5))));
+      }
+      function isPenaltyNoticeInv(x) {
+        if (!x || x.resultType !== "penalty") return false;
+        if (x.source === "penalty_notice") return true;
+        if (String(x.id || "").startsWith("inv_pen_")) return true;
+        if (String(x.note || "").trim().startsWith("إشعار جزاء")) return true;
+        return false;
+      }
+      function run() {
+        try {
+          if (typeof state === "undefined" || !state || !Array.isArray(state.behavioralLogs)) return;
+          if (!Array.isArray(state.investigationLogs)) state.investigationLogs = [];
+          const touched = new Set();
+          let changed = false;
+
+          // Build lookup of active penalty notices in behavioralLogs
+          const activePens = state.behavioralLogs.filter(b => b && b.type === "penalty" && b.code && b.date);
+
+          // 1) Remove orphaned penalty_notice rows in investigationLogs (e.g. deleted from behavioral log in older version)
+          //    and normalize legacy penalty_notice source tag so they display as "جزاء إداري"
+          const seenKeys = new Set();
+          const cleanedInv = [];
+          for (const x of state.investigationLogs) {
+            if (!x) { changed = true; continue; }
+            if (isPenaltyNoticeInv(x)) {
+              const xCode = String(x.code || "");
+              const xDate = String(x.date || "");
+              const xDays = Number(x.penaltyDays || 0);
+              const xMs = String(x.monthStr || xDate.slice(0, 7));
+              const hasMatch = activePens.some(b => {
+                if (x.penId && b.id && String(b.id) === String(x.penId)) return true;
+                if (x.id && b.id && String(x.id) === "inv_" + String(b.id)) return true;
+                return String(b.code) === xCode && String(b.date) === xDate && parsePenDays(b) === xDays;
+              });
+              if (!hasMatch) {
+                if (xCode && xMs) touched.add(xCode + "|" + xMs);
+                changed = true;
+                continue;
+              }
+              if (x.source !== "penalty_notice") {
+                x.source = "penalty_notice";
+                changed = true;
+              }
+              const dedupKey = xCode + "|" + xDate + "|" + xDays + "|" + String(x.penId || "");
+              if (seenKeys.has(dedupKey)) {
+                if (xCode && xMs) touched.add(xCode + "|" + xMs);
+                changed = true;
+                continue;
+              }
+              seenKeys.add(dedupKey);
+            }
+            cleanedInv.push(x);
+          }
+          state.investigationLogs = cleanedInv;
+
+          // 2) Mirror any legacy behavioral penalty notices missing from investigationLogs
+          activePens.forEach(b => {
+            const amt = String(b.penaltyAmount || b.amount || "").trim();
+            const days = parsePenDays(b);
+            const monthStr = String(b.date).slice(0, 7);
+            const exists = state.investigationLogs.some(x =>
+              x && String(x.code) === String(b.code) && String(x.date) === String(b.date) &&
+              x.resultType === "penalty" && (String(x.penId || "") === String(b.id || "") || Number(x.penaltyDays || 0) === days)
+            );
+            if (!exists) {
+              const drv = (typeof findDriverByCode === "function") ? findDriverByCode(b.code) : null;
+              state.investigationLogs.push({
+                id: "inv_" + (b.id || ("pen_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6))),
+                penId: b.id || "",
+                source: "penalty_notice",
+                code: String(b.code),
+                name: drv ? drv.name : "",
+                date: String(b.date),
+                monthStr,
+                resultType: "penalty",
+                penaltyDays: days,
+                note: `إشعار جزاء (${amt || (days + " يوم")}): ${b.reason || ""}`,
+                createdAt: b.createdAt || new Date().toISOString()
+              });
+              touched.add(String(b.code) + "|" + monthStr);
+              changed = true;
+            }
+          });
+
+          if (changed) {
+            touched.forEach(key => {
+              const [c, ms] = key.split("|");
+              try {
+                const mk = getMonthKpi(c, ms);
+                if (mk && mk.tech && mk.tech.t3) mk.tech.t3.m = false;
+                syncMonthRollup(c, ms, 22);
+              } catch (_) {}
+            });
+            if (typeof saveStore === "function") saveStore();
+            if (typeof renderInvestigationList === "function") renderInvestigationList();
+            if (typeof renderDriversGrid === "function") renderDriversGrid();
+            if (typeof updateHeaderBadges === "function") updateHeaderBadges();
+            if (typeof renderCard === "function" && typeof activeCode !== "undefined" && activeCode) renderCard();
+            if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
+          }
+        } catch (_) {}
+      }
+
+      function hookCloudPull() {
+        try {
+          if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && !window.ElAbdFirestore.pull.__penSyncWrapped) {
+            const origPull = window.ElAbdFirestore.pull.bind(window.ElAbdFirestore);
+            const wrapped = async function() {
+              const res = await origPull.apply(this, arguments);
+              setTimeout(run, 150);
+              return res;
+            };
+            wrapped.__penSyncWrapped = true;
+            window.ElAbdFirestore.pull = wrapped;
+          }
+        } catch (_) {}
+      }
+
+      window.__syncLegacyPenaltyNoticesToT3 = run;
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+          setTimeout(run, 400);
+          setTimeout(() => { hookCloudPull(); run(); }, 1800);
+        });
+      } else {
+        setTimeout(run, 400);
+        setTimeout(() => { hookCloudPull(); run(); }, 1800);
+      }
+      window.addEventListener("focus", () => { hookCloudPull(); setTimeout(run, 600); });
+    })();
   </script>
 </body></html>
