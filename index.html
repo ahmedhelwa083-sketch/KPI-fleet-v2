@@ -3457,8 +3457,10 @@ border-color: #8e2f36 !important;
       #adminToolsHubModal .admin-hub-topbar {
         flex-wrap: wrap !important;
       }
-      .modal-bg > div, .modal {
-        max-width: 100% !important;
+      @media (max-width: 640px) {
+        .modal-bg > div, .modal {
+          max-width: 100% !important;
+        }
       }
       .modal-box > *, .exec-two-col > *, .exec-kpi-grid > * {
         min-width: 0 !important;
@@ -4709,6 +4711,65 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     }
   </style>
   
+
+  <style id="pcModalAndLayoutFixV42">
+    @media screen and (min-width: 641px) {
+      .modal-bg {
+        padding: 20px !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .modal-bg > div,
+      .modal-bg > .modal-box {
+        margin-left: auto !important;
+        margin-right: auto !important;
+        max-height: 90vh !important;
+        overflow-y: auto !important;
+        box-sizing: border-box !important;
+      }
+      #sharedExportMonthModal > div,
+      #sharedExportMonthModal > .modal-box {
+        width: min(400px, calc(100vw - 40px)) !important;
+        max-width: 400px !important;
+      }
+      #hrEffectsPeriodModal > div,
+      #hrEffectsPeriodModal > .modal-box,
+      #travelExportPeriodModal > div,
+      #travelExportPeriodModal > .modal-box,
+      #hrOvertimePeriodModal > div,
+      #hrOvertimePeriodModal > .modal-box {
+        width: min(440px, calc(100vw - 40px)) !important;
+        max-width: 440px !important;
+      }
+      #scheduleSheetPickerModal > div,
+      #scheduleSheetPickerModal > .modal-box {
+        width: min(380px, calc(100vw - 40px)) !important;
+        max-width: 380px !important;
+      }
+      #kpiExcelImportModal > div,
+      #kpiExcelImportModal > .modal-box {
+        width: min(640px, calc(100vw - 40px)) !important;
+        max-width: 640px !important;
+      }
+      #excelExportModal > div,
+      #excelExportModal > .modal-box {
+        width: min(900px, calc(100vw - 40px)) !important;
+        max-width: 900px !important;
+      }
+      #bulkAnnualQuotaModal > div,
+      #bulkAnnualQuotaModal > .modal-box,
+      #gpsImportModal > div,
+      #gpsImportModal > .modal-box {
+        width: min(960px, calc(100vw - 40px)) !important;
+        max-width: 960px !important;
+      }
+      #tripsCenterModal > div,
+      #tripsCenterModal > .modal-box {
+        width: min(680px, calc(100vw - 40px)) !important;
+        max-width: 680px !important;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -10061,7 +10122,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
 
       <div class="row-flex" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-excel" onclick="downloadExcelXlsFile()">
-          1️⃣ تحميل Excel (.xls)
+          1️⃣ تحميل Excel (.xlsx)
         </button>
         <button type="button" class="btn btn-dark" onclick="downloadExcelCsvFile()">
           2️⃣ تحميل CSV (.csv)
@@ -10069,8 +10130,8 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <button type="button" class="btn btn-amber" onclick="copyExcelTsvToClipboard()">
           3️⃣ نسخ الجدول لـ Excel
         </button>
-        <a id="directDataUriXlsLink" href="#" download="ElAbd_Fleet_Summary.xls" class="btn btn-soft" style="font-size:0.75rem;">
-          🔗 رابط بديل (.xls)
+        <a id="directDataUriXlsLink" href="#" download="ElAbd_Fleet_Summary.xlsx" class="btn btn-soft" style="font-size:0.75rem;">
+          🔗 رابط بديل (.xlsx)
         </a>
       </div>
 
@@ -12148,6 +12209,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       const oldTitle = document.title;
       document.title = `All_Drivers_Report_${mStr}`;
       box.classList.add("print-one-page");
+      document.body.classList.remove("print-cert");
       document.body.classList.add("print-single");
       window.addEventListener("afterprint", () => {
         document.body.classList.remove("print-single", "print-cert");
@@ -12306,6 +12368,22 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       const link = document.getElementById("directDataUriXlsLink");
       if (!link) return;
       const htmlDoc = buildExcelHtmlDocument(ds);
+      try {
+        if (typeof XLSX !== "undefined" && XLSX.utils && XLSX.utils.table_to_book && XLSX.write) {
+          const parsed = new DOMParser().parseFromString(String(htmlDoc || ""), "text/html");
+          const tbl = parsed.querySelector("table");
+          if (tbl) {
+            const wb = XLSX.utils.table_to_book(tbl, { sheet: "KPI", raw: false });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            if (ws) ws["!views"] = [{ rightToLeft: true }];
+            wb.Workbook = { Views: [{ RTL: true }] };
+            const b64 = XLSX.write(wb, { bookType: "xlsx", type: "base64", compression: true });
+            link.href = "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," + b64;
+            link.download = `ElAbd_FleetPro_KPI_${ds.monthStr}.xlsx`;
+            return;
+          }
+        }
+      } catch (_) {}
       const base64 = btoa(unescape(encodeURIComponent("\ufeff" + htmlDoc)));
       link.href = "data:application/vnd.ms-excel;base64," + base64;
       link.download = `ElAbd_FleetPro_KPI_${ds.monthStr}.xls`;
@@ -12364,9 +12442,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       const ds = buildExcelDataset(null, getSelectedExcelCenterMonth());
       refreshDirectExcelDownloadLink(ds);
       const htmlDoc = buildExcelHtmlDocument(ds);
+      const fname = `ElAbd_FleetPro_KPI_${ds.monthStr}.xlsx`;
+      if (typeof downloadHtmlTableAsXlsx === "function") {
+        downloadHtmlTableAsXlsx(htmlDoc, fname);
+        toast(`✓ تم تصدير ملف الإكسيل (${fname})`);
+        return;
+      }
       const blob = new Blob(["\ufeff", htmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
-      const fname = `ElAbd_FleetPro_KPI_${ds.monthStr}.xls`;
-      triggerFileDownload(blob, fname);
+      triggerFileDownload(blob, fname.replace(/\.xlsx$/i, ".xls"));
       toast(`✓ تم تصدير ملف الإكسيل (${fname})`);
     }
 
@@ -13873,8 +13956,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </table>
 
 </body></html>`;
-      const blob = new Blob(["\uFEFF" + doc], { type: "application/vnd.ms-excel;charset=utf-8;" });
-      triggerFileDownload(blob, `كشف_رحلات_السائقين_${mStr}.xls`);
+      if (typeof downloadHtmlTableAsXlsx === "function") {
+        downloadHtmlTableAsXlsx(doc, `كشف_رحلات_السائقين_${mStr}.xlsx`);
+      } else {
+        const blob = new Blob(["\uFEFF" + doc], { type: "application/vnd.ms-excel;charset=utf-8;" });
+        triggerFileDownload(blob, `كشف_رحلات_السائقين_${mStr}.xls`);
+      }
       toast(`✓ تم تصدير كشف رحلات شهر ${mStr}`);
     }
 
@@ -15339,8 +15426,72 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
 
-    function exportHrOvertimeExcel() {
-      const period = getHrOvertimePeriod(activeDay);
+    function openHrOvertimePeriodModal() {
+      let m = document.getElementById("hrOvertimePeriodModal");
+      if (!m) {
+        m = document.createElement("div");
+        m.id = "hrOvertimePeriodModal";
+        m.className = "modal-bg hidden";
+        m.style.zIndex = "1346";
+        m.onclick = (e) => { if (e.target === m) m.classList.add("hidden"); };
+        m.innerHTML = `<div class="modal-box" style="width:min(440px,calc(100% - 24px));max-width:440px;margin:auto;padding:18px 20px;border-radius:14px;">
+          <div class="row-flex" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;color:#6e1623;font-size:0.98rem;font-weight:900;">📅 فترة تصدير الإضافي والسهر (دورة HR من 16 إلى 15)</h3>
+            <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="document.getElementById('hrOvertimePeriodModal').classList.add('hidden')">✕</button>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="display:block;font-size:0.8rem;font-weight:800;margin-bottom:4px;">شهر الدورة (16 ← 15)</label>
+            <input type="month" id="hrOtCycleMonthInput" class="input" onchange="
+              const v = this.value; if (!v) return;
+              const [y,mo] = v.split('-').map(Number);
+              const prev = new Date(Date.UTC(y, mo-2, 16)).toISOString().slice(0,10);
+              const curr = new Date(Date.UTC(y, mo-1, 15)).toISOString().slice(0,10);
+              document.getElementById('hrOtFromDate').value = prev;
+              document.getElementById('hrOtToDate').value = curr;
+            ">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+            <div>
+              <label style="display:block;font-size:0.78rem;font-weight:800;margin-bottom:4px;">من تاريخ</label>
+              <input type="date" id="hrOtFromDate" class="input">
+            </div>
+            <div>
+              <label style="display:block;font-size:0.78rem;font-weight:800;margin-bottom:4px;">إلى تاريخ</label>
+              <input type="date" id="hrOtToDate" class="input">
+            </div>
+          </div>
+          <div class="row-flex" style="justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn btn-soft" onclick="document.getElementById('hrOvertimePeriodModal').classList.add('hidden')">إلغاء</button>
+            <button type="button" class="btn btn-excel" onclick="
+              const cm = document.getElementById('hrOtCycleMonthInput').value;
+              const f = document.getElementById('hrOtFromDate').value;
+              const t = document.getElementById('hrOtToDate').value;
+              document.getElementById('hrOvertimePeriodModal').classList.add('hidden');
+              exportHrOvertimeExcel(f, t, cm);
+            ">📥 تصدير Excel (.xlsx)</button>
+          </div>
+        </div>`;
+        document.body.appendChild(m);
+      }
+      const defPeriod = getHrOvertimePeriod(activeDay);
+      document.getElementById("hrOtCycleMonthInput").value = defPeriod.cycleMonth || (activeDay || getTodayIso()).slice(0, 7);
+      document.getElementById("hrOtFromDate").value = defPeriod.startIso;
+      document.getElementById("hrOtToDate").value = defPeriod.endIso;
+      m.classList.remove("hidden");
+    }
+
+    function exportHrOvertimeExcel(customStartIso, customEndIso, customCycleMonth) {
+      if (!customStartIso || !customEndIso) {
+        openHrOvertimePeriodModal();
+        return;
+      }
+      const basePeriod = getHrOvertimePeriod(activeDay);
+      const period = {
+        startIso: customStartIso,
+        endIso: customEndIso,
+        cycleMonth: customCycleMonth || String(customEndIso).slice(0, 7) || basePeriod.cycleMonth,
+        label: `${customStartIso} ← ${customEndIso}`
+      };
       const dates = [];
       const cur = new Date(period.startIso + "T00:00:00Z");
       const end = new Date(period.endIso + "T00:00:00Z");
@@ -15386,8 +15537,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <tbody>${rowsHtml}</tbody>
         </table>
       </body></html>`;
-      const fname = `اضافي_والسهر_السائقين_${period.cycleMonth}_(16-15).xls`;
-      triggerFileDownload(new Blob(["\ufeff", doc], { type: "application/vnd.ms-excel;charset=utf-8;" }), fname);
+      const fname = `اضافي_والسهر_السائقين_${period.cycleMonth}_(16-15).xlsx`;
+      if (typeof downloadHtmlTableAsXlsx === "function") {
+        downloadHtmlTableAsXlsx(doc, fname);
+      } else {
+        triggerFileDownload(new Blob(["\ufeff", doc], { type: "application/vnd.ms-excel;charset=utf-8;" }), fname.replace(/\.xlsx$/i, ".xls"));
+      }
       toast(`✓ تم تصدير شيت الإضافي والسهر (${period.label})`);
     }
 
@@ -15541,10 +15696,16 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (file.name.toLowerCase().endsWith(".csv")) {
           rows = parseCsvText(await file.text());
         } else if (file.name.toLowerCase().endsWith(".xls")) {
-          const doc = new DOMParser().parseFromString(await file.text(), "text/html");
-          rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
-            Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
-          );
+          try {
+            const entries = await unzipXlsxEntries(await file.arrayBuffer());
+            rows = parseXlsxRows(entries) || [];
+          } catch (_) { rows = []; }
+          if (!rows.length) {
+            const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+            rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
+              Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
+            );
+          }
         } else {
           const entries = await unzipXlsxEntries(await file.arrayBuffer());
           rows = parseXlsxRows(entries);
@@ -15746,10 +15907,16 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (file.name.toLowerCase().endsWith(".csv")) {
           rows = parseCsvText(await file.text());
         } else if (file.name.toLowerCase().endsWith(".xls")) {
-          const doc = new DOMParser().parseFromString(await file.text(), "text/html");
-          rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
-            Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
-          );
+          try {
+            const entries = await unzipXlsxEntries(await file.arrayBuffer());
+            rows = parseXlsxRows(entries) || [];
+          } catch (_) { rows = []; }
+          if (!rows.length) {
+            const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+            rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
+              Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
+            );
+          }
         } else {
           const entries = await unzipXlsxEntries(await file.arrayBuffer());
           rows = parseXlsxRows(entries);
@@ -15770,11 +15937,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const rows = parseCsvText(txt);
           applyLicenseRows(rows);
         } else if (file.name.toLowerCase().endsWith(".xls")) {
-          const txt = await file.text();
-          const doc = new DOMParser().parseFromString(txt, "text/html");
-          const rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
-            Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
-          );
+          let rows = [];
+          try {
+            const entries = await unzipXlsxEntries(await file.arrayBuffer());
+            rows = parseXlsxRows(entries) || [];
+          } catch (_) { rows = []; }
+          if (!rows.length) {
+            const txt = await file.text();
+            const doc = new DOMParser().parseFromString(txt, "text/html");
+            rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
+              Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
+            );
+          }
           applyLicenseRows(rows);
         } else {
           const buf = await file.arrayBuffer();
@@ -20407,8 +20581,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         let rows;
         if (file.name.toLowerCase().endsWith(".csv")) rows = parseCsvText(await file.text());
         else if (file.name.toLowerCase().endsWith(".xls")) {
-          const doc = new DOMParser().parseFromString(await file.text(), "text/html");
-          rows = Array.from(doc.querySelectorAll("table tr")).map(tr => Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim()));
+          try {
+            rows = parseXlsxRows(await unzipXlsxEntries(await file.arrayBuffer())) || [];
+          } catch (_) { rows = []; }
+          if (!rows.length) {
+            const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+            rows = Array.from(doc.querySelectorAll("table tr")).map(tr => Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim()));
+          }
         } else {
           rows = parseXlsxRows(await unzipXlsxEntries(await file.arrayBuffer()));
         }
@@ -23035,6 +23214,36 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
  </Worksheet>
 </Workbook>`;
 
+      if (typeof XLSX !== "undefined" && XLSX.utils && typeof downloadWorkbookXlsx === "function") {
+        try {
+          const aoa = [
+            [`شركة العبد للأغذية — كشف كيلومترات السائقين لشهر ${mStr}`],
+            ["كود السائق", "اسم السائق", "بداية الشهر", "نهاية الشهر", "إجمالي الكيلومتر"]
+          ];
+          drivers.forEach((d, idx) => {
+            const st = getDriverKmEntry(d.code, mStr);
+            const r = idx + 3;
+            aoa.push([
+              String(d.code || ""),
+              String(d.name || ""),
+              st.start === "" || st.start == null ? "" : Number(st.start),
+              st.end === "" || st.end == null ? "" : Number(st.end),
+              { f: `IF(OR(C${r}="",D${r}=""),"",D${r}-C${r})` }
+            ]);
+          });
+          const ws = XLSX.utils.aoa_to_sheet(aoa);
+          ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+          ws["!cols"] = [{ wch: 12 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 16 }];
+          ws["!views"] = [{ rightToLeft: true }];
+          const wb = XLSX.utils.book_new();
+          wb.Workbook = { Views: [{ RTL: true }] };
+          XLSX.utils.book_append_sheet(wb, ws, `Km_${mStr}`);
+          if (downloadWorkbookXlsx(wb, `Monthly_Km_${mStr}.xlsx`)) {
+            toast(`✓ تم تصدير شيت الكيلومتر (.xlsx بمعادلة تلقائية) (${drivers.length} سائق — ${mStr})`);
+            return;
+          }
+        } catch (e) { console.warn("KM XLSX export fallback:", e); }
+      }
       triggerFileDownload(new Blob([xmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" }), `Monthly_Km_${mStr}.xls`);
       toast(`✓ تم تصدير شيت الكيلومتر بمعادلة تلقائية (${drivers.length} سائق — ${mStr})`);
     }
