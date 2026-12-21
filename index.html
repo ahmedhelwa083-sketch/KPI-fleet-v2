@@ -1231,7 +1231,7 @@ color: #ffffff;
       #singleReport .iso-signs { font-size: 7pt; gap: 4px; }
       #singleReport .iso-foot { font-size: 6.8pt; margin-top: 4px; padding-top: 2px; }
       #singleReport .card-page2 .rep-tbl td:nth-child(6) { font-size: 5.8pt; line-height: 1.03; }
-      body.print-single > #singleReport { display: block !important; width: 210mm; height: 594mm; padding: 0; overflow: hidden; }
+      body.print-single > #singleReport { display: block !important; width: 100% !important; max-width: 196mm !important; height: auto !important; padding: 0 !important; margin: 0 auto !important; overflow: visible !important; position: static !important; }
       body.print-single > #singleReport.print-one-page { width: 100% !important; max-width: 194mm !important; height: auto !important; min-height: auto !important; margin: 8mm auto !important; padding: 0 !important; overflow: visible !important; }
       body.print-single > #singleReport.print-one-page .official-card { width: 100% !important; max-width: 194mm !important; height: auto !important; padding: 8mm !important; margin: 0 auto !important; font-size: 9.5pt !important; line-height: 1.35 !important; }
       body.print-single > #singleReport.print-one-page .penalty-sheet-print { width: 100% !important; max-width: 194mm !important; min-height: 268mm !important; margin: 0 auto !important; box-sizing: border-box !important; break-inside: avoid; page-break-inside: avoid; }
@@ -17070,12 +17070,17 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       document.title = `الملخص_التنفيذي_الأسبوعي_${mStr}`;
       box.classList.add("print-one-page");
       document.body.classList.add("print-single");
+      try {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      } catch(_) {}
       window.addEventListener("afterprint", () => {
         document.body.classList.remove("print-single");
         box.classList.remove("print-one-page");
         document.title = oldTitle;
       }, { once: true });
-      window.print();
+      setTimeout(() => window.print(), 140);
     }
 
     function openPresentationModal() {
@@ -28862,7 +28867,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     @media print {
       @page {
         size: A4 portrait;
-        margin: 8mm !important;
+        margin: 6mm !important;
       }
       @page certLandscape {
         size: A4 landscape;
@@ -28870,46 +28875,64 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       }
       html, body {
         display: block !important;
+        position: static !important;
         margin: 0 !important;
         padding: 0 !important;
-        width: auto !important;
+        width: 100% !important;
         height: auto !important;
         min-height: 0 !important;
+        max-height: none !important;
         overflow: visible !important;
+        transform: none !important;
         background: #ffffff !important;
         background-image: none !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
+      body.print-single > *:not(#singleReport) {
+        display: none !important;
+      }
+      body.print-single > #singleReport,
       body.print-single > #singleReport.print-one-page {
         display: block !important;
         position: static !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
         width: 100% !important;
-        max-width: 194mm !important;
+        max-width: 196mm !important;
         height: auto !important;
         min-height: 0 !important;
+        max-height: none !important;
         margin: 0 auto !important;
         padding: 0 !important;
         overflow: visible !important;
         transform: none !important;
+        break-before: avoid !important;
+        page-break-before: avoid !important;
       }
       body.print-single > #singleReport.print-one-page > .official-card {
         display: block !important;
+        position: static !important;
         width: 100% !important;
-        max-width: 194mm !important;
+        max-width: 196mm !important;
         height: auto !important;
+        min-height: 0 !important;
         margin: 0 auto !important;
-        padding: 6mm 8mm !important;
+        padding: 4.5mm 6mm !important;
         box-sizing: border-box !important;
         border: 1.5px solid #c9a86a !important;
         border-radius: 6px !important;
         background: #ffffff !important;
         color: #111827 !important;
         overflow: visible !important;
+        transform: none !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
       body.print-single > #singleReport.print-one-page img {
-        max-height: 52px !important;
-        height: 46px !important;
+        max-height: 46px !important;
+        height: 44px !important;
         width: auto !important;
         display: block !important;
       }
@@ -28917,43 +28940,44 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         width: 100% !important;
         border-collapse: collapse !important;
       }
+      body.print-single > #singleReport.print-one-page .official-card h3 {
+        margin: 6px 0 3px !important;
+        font-size: 0.85rem !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      body.print-single > #singleReport.print-one-page .official-card h4 {
+        margin: 4px 0 2px !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      body.print-single > #singleReport.print-one-page .official-card td,
+      body.print-single > #singleReport.print-one-page .official-card th {
+        padding: 3.5px 5.5px !important;
+        line-height: 1.22 !important;
+      }
+      body.print-single > #singleReport.print-one-page .official-card p {
+        margin: 3px 0 !important;
+        line-height: 1.25 !important;
+      }
       body.print-single > #singleReport.print-one-page tr,
       body.print-single > #singleReport.print-one-page thead,
       body.print-single > #singleReport.print-one-page tbody tr {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
-      body.print-single > #singleReport.print-one-page h3,
-      body.print-single > #singleReport.print-one-page h4 {
-        page-break-after: avoid !important;
-        break-after: avoid !important;
-      }
-      /* Keep landscape certificate untouched on A4 landscape */
+      body.print-cert > #singleReport,
       body.print-cert > #singleReport.print-one-page {
         page: certLandscape;
         max-width: 285mm !important;
       }
       body.print-cert > #singleReport.print-one-page > .official-card {
         max-width: 285mm !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
       }
     }
-        /* Extra-safe compact spacing so Grievance Form & Weekly Follow-up ALWAYS fit 1/1 A4 page on Edge & Chrome */
-      body.print-single > #singleReport.print-one-page .official-card h3 {
-        margin: 6px 0 3px !important;
-      }
-      body.print-single > #singleReport.print-one-page .official-card td,
-      body.print-single > #singleReport.print-one-page .official-card th {
-        padding: 4px 6px !important;
-        line-height: 1.25 !important;
-      }
-      body.print-single > #singleReport.print-one-page .official-card p {
-        margin: 4px 0 !important;
-        line-height: 1.28 !important;
-      }
-      body.print-single > #singleReport.print-one-page .official-card {
-        padding: 4.5mm 6.5mm !important;
-      }
-</style>
+  </style>
 
   <style id="noGreenExcelBtnsV35">
     /* Unified single style for ALL Excel export buttons & cards across the entire app: cream #fdf8f6 / gold #d9c39a / black #111827 */
@@ -29586,6 +29610,33 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         else if (e.key === "ArrowUp") next = Math.max(0, idx - cols);
         cards[next].focus();
         cards[next].scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
+    })();
+  </script>
+
+  <script id="globalPrintScrollResetV38">
+    (function() {
+      if (window.__printScrollResetPatchedV38) return;
+      window.__printScrollResetPatchedV38 = true;
+      const _origPrint = window.print ? window.print.bind(window) : null;
+      if (_origPrint) {
+        window.print = function() {
+          try {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+            const modals = document.querySelectorAll('.modal-bg, .modal-box');
+            modals.forEach(m => { try { m.scrollTop = 0; } catch(_) {} });
+          } catch(_) {}
+          return _origPrint();
+        };
+      }
+      window.addEventListener("beforeprint", function() {
+        try {
+          window.scrollTo(0, 0);
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+        } catch(_) {}
       });
     })();
   </script>
