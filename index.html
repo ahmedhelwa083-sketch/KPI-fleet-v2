@@ -9700,13 +9700,9 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <div class="admin-hub-card-title">تعيين سائق جديد</div>
           <div class="admin-hub-card-desc">إضافة سائق جديد للمنظومة</div>
         </button>
-          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openImportDeptNamesModal)">
-            <span class="admin-hub-card-ic">📥</span>
-            <div>
-              <div class="admin-hub-card-title">استيراد أسماء القسم</div>
-              <div class="admin-hub-card-sub">شيت استيراد أسماء القسم</div>
-            </div>
-          </button>
+        <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openImportDeptNamesModal)">
+          <div class="admin-hub-card-title">📥 استيراد أسماء القسم</div>
+        </button>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openMissingDataModal)">
           <div class="admin-hub-card-title">🔍 كشف البيانات الناقصة</div>
           <div class="admin-hub-card-desc">حصر السائقين النشطين الناقصين تليفون أو تاريخ رخصة أو شهادة صحية أو مقاس يونيفورم.</div>
@@ -13833,17 +13829,43 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <span class="w-pill">وزن ${item.w.toFixed(2)}</span>
             </div>
             ${(secKey === 'tech' && item.id === 't2') ? (() => {
+              const _b2Mode = (typeof getMonthBand2Mode === "function") ? getMonthBand2Mode(monthStr) : "trips";
               const _tr = (entry.trips !== undefined && entry.trips !== null && entry.trips !== "") ? entry.trips : "";
               const _wd = roll.workDays || 0;
               const _avg = (_tr !== "" && _wd > 0) ? (Number(_tr) / _wd).toFixed(2) : "—";
+              const _km = (entry.km !== undefined && entry.km !== null && entry.km !== "") ? entry.km : "";
+              const _workedRaw = (typeof calculateCalendarMonthWorkedHours === "function")
+                ? calculateCalendarMonthWorkedHours(activeCode, monthStr)
+                : (typeof calculateMonthOvertime === "function" ? (calculateMonthOvertime(activeCode, monthStr)?.monthWorkedHours || 0) : 0);
+              const _workedHrs = Math.round((Number(_workedRaw) || 0) * 10) / 10;
+              const _kmTgt = (typeof getMonthKmTarget === "function") ? getMonthKmTarget(monthStr) : 12;
+              const _kmRate = (_km !== "" && _workedHrs > 0) ? (Number(_km) / _workedHrs).toFixed(2) : "—";
               return `
-                <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:#f8fafc; border:1px solid #cbd5e1; display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:0.75rem; font-weight:800; color:#334155;">
-                  <label style="display:inline-flex; align-items:center; gap:6px; color:var(--primary);">
-                    عدد الرحلات المنفذة:
-                    <input type="number" min="0" step="1" class="input" style="width:90px; padding:4px 8px; font-weight:900;" placeholder="مثلاً 22" value="${escAttr(_tr)}" onchange="onKpiTripsChange(this.value)" />
-                  </label>
-                  <span>أيام العمل من الجدول: <strong>${_wd} يوم</strong></span>
-                  <span>المتوسط / وردية: <strong>${_avg}</strong></span>
+                <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:#fef8f7; border:1px solid #e5ccc6; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; font-size:0.75rem; font-weight:800; color:#8e2f36;">
+                  <div style="display:inline-flex; border:1px solid #e5ccc6; border-radius:8px; overflow:hidden; background:#fff;">
+                    <button type="button" style="border:none; padding:3px 9px; font-size:0.71rem; font-weight:800; cursor:pointer; background:${_b2Mode === 'trips' ? '#9e4740' : '#fff'}; color:${_b2Mode === 'trips' ? '#fff' : '#8e2f36'};" onclick="setMonthBand2Mode('${escAttr(monthStr)}','trips')">🚚 رحلات</button>
+                    <button type="button" style="border:none; padding:3px 9px; font-size:0.71rem; font-weight:800; cursor:pointer; background:${_b2Mode === 'km' ? '#9e4740' : '#fff'}; color:${_b2Mode === 'km' ? '#fff' : '#8e2f36'};" onclick="setMonthBand2Mode('${escAttr(monthStr)}','km')">🛣️ كيلومتر</button>
+                  </div>
+                  ${_b2Mode === 'km' ? `
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                      <label style="display:inline-flex; align-items:center; gap:6px; color:var(--primary);">
+                        الكيلومتر الشهري:
+                        <input type="number" min="0" step="0.1" class="input" style="width:95px; padding:4px 8px; font-weight:900;" placeholder="كم" value="${escAttr(_km)}" onchange="onKpiKmChange(this.value)" />
+                      </label>
+                      <span>ساعات العمل: <strong>${_workedHrs.toFixed(1)} ساعة</strong></span>
+                      <span>المعدل: <strong>${_kmRate} كم/ساعة</strong></span>
+                      <span style="color:#6e4e47;">(المستهدف: ${_kmTgt} كم/ساعة • سقف 100%)</span>
+                    </div>
+                  ` : `
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                      <label style="display:inline-flex; align-items:center; gap:6px; color:var(--primary);">
+                        عدد الرحلات المنفذة:
+                        <input type="number" min="0" step="1" class="input" style="width:90px; padding:4px 8px; font-weight:900;" placeholder="مثلاً 22" value="${escAttr(_tr)}" onchange="onKpiTripsChange(this.value)" />
+                      </label>
+                      <span>أيام العمل من الجدول: <strong>${_wd} يوم</strong></span>
+                      <span>المتوسط / وردية: <strong>${_avg}</strong></span>
+                    </div>
+                  `}
                 </div>
               `;
             })() : ""}
@@ -13965,7 +13987,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       toast(`✓ تم تصدير كشف رحلات شهر ${mStr}`);
     }
 
-    function triggerTripsExcelImport(monthStr) {
+    function triggerTripsExcelImport(monthStr, _confirmed) {
+      if (!_confirmed && typeof openSharedExportMonthPicker === "function") {
+        const defM = monthStr || (activeDay || getTodayIso()).slice(0, 7);
+        openSharedExportMonthPicker("🚚 اختر شهر استيراد إكسيل الرحلات", defM, (m) => triggerTripsExcelImport(m, true));
+        return;
+      }
       window._tripsImportMonth = monthStr || (activeDay || getTodayIso()).slice(0, 7);
       let inp = document.getElementById("tripsExcelFileInput");
       if (!inp) {
@@ -23343,7 +23370,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       toast(`✓ تم تصدير شيت الكيلومتر بمعادلة تلقائية (${drivers.length} سائق — ${mStr})`);
     }
 
-    function triggerKmExcelImport(monthStr) {
+    function triggerKmExcelImport(monthStr, _confirmed) {
+      if (!_confirmed && typeof openSharedExportMonthPicker === "function") {
+        const defM = monthStr || (activeDay || getTodayIso()).slice(0, 7);
+        openSharedExportMonthPicker("🚗 اختر شهر استيراد شيت الكيلومتر", defM, (m) => triggerKmExcelImport(m, true));
+        return;
+      }
+      window._kmImportMonthExplicit = !!monthStr;
       window._kmImportMonth = monthStr || (activeDay || getTodayIso()).slice(0, 7);
       let inp = document.getElementById("kmExcelFileInput");
       if (!inp) {
@@ -23362,7 +23395,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     async function handleKmExcelImport(e) {
       const file = e.target?.files?.[0];
       if (!file) return;
-      const mStr = window._kmImportMonth || (activeDay || getTodayIso()).slice(0, 7);
+      let mStr = window._kmImportMonth || (activeDay || getTodayIso()).slice(0, 7);
       try {
         let rows = [];
         const fname = (file.name || "").toLowerCase();
@@ -23384,7 +23417,24 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           alert("⚠️ ملف الكيلومتر فارغ أو لا يحتوي على صفوف بيانات.");
           return;
         }
-        let hdrIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => /كود|code|اسم|سائق|كيلو|km/i.test(String(c || ""))));
+        // Auto-detect YYYY-MM from filename or title row if caller didn't specify a month
+        if (!window._kmImportMonthExplicit) {
+          const titleJoined = rows.slice(0, 3).map(r => Array.isArray(r) ? r.join(" ") : String(r || "")).join(" ");
+          const mm = (String(file.name || "").match(/20\d{2}[-_]?(0[1-9]|1[0-2])/) || titleJoined.match(/20\d{2}[-_]?(0[1-9]|1[0-2])/));
+          if (mm) {
+            const rawM = mm[0].replace("_", "-");
+            mStr = rawM.includes("-") ? rawM : (rawM.slice(0, 4) + "-" + rawM.slice(4, 6));
+          }
+        }
+        // Require a real header row containing BOTH code/name AND km column (never match merged title row!)
+        let hdrIdx = rows.findIndex(r => {
+          if (!Array.isArray(r)) return false;
+          const cells = r.map(c => String(c || "").trim());
+          const hasCodeOrName = cells.some(c => /كود|code|اسم|سائق|driver|name/i.test(c));
+          const hasKm = cells.some(c => /^(?:ال)?كيلومتر|^km$|^مساف/i.test(c) || (c.length <= 24 && /كيلو|km|مساف/i.test(c)));
+          return hasCodeOrName && hasKm;
+        });
+        if (hdrIdx === -1) hdrIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => /كود|code/i.test(String(c || ""))));
         if (hdrIdx === -1) hdrIdx = 0;
         const headers = rows[hdrIdx].map(h => String(h || "").trim());
         const codeCol = headers.findIndex(h => /كود|code/i.test(h));
@@ -30114,22 +30164,32 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     }
     #adminToolsHubModal .admin-hub-card {
       width: 100% !important;
-      height: 58px !important;
-      min-height: 58px !important;
-      max-height: 58px !important;
+      height: 76px !important;
+      min-height: 76px !important;
+      max-height: 76px !important;
       display: flex !important;
+      flex-direction: column !important;
       align-items: center !important;
-      justify-content: flex-start !important;
-      gap: 10px !important;
-      padding: 8px 14px !important;
+      justify-content: center !important;
+      text-align: center !important;
+      padding: 10px 12px !important;
       box-sizing: border-box !important;
       overflow: hidden !important;
+      border-radius: 12px !important;
     }
     #adminToolsHubModal .admin-hub-card-title {
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      line-height: 1.3 !important;
+      width: 100% !important;
+      white-space: normal !important;
+      word-break: normal !important;
+      overflow-wrap: break-word !important;
+      text-align: center !important;
+      line-height: 1.38 !important;
+      font-size: 0.84rem !important;
+      font-weight: 800 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      display: block !important;
     }
   </style>
   <script id="adminHubKeyboardNavV37">
