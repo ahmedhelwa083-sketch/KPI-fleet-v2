@@ -4885,7 +4885,8 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
         </button>
       </div>
 
-      <div id="mainTabPanel_save" class="hidden" style="display:none;"></div>
+      <div id="mainTabPanel_save" class="hidden" style="display:none;">
+</div>
 
       <div id="mainTabPanel_import" class="card hidden" style="width:100%; margin-bottom:0;">
         <button type="button" class="btn btn-excel" onclick="document.getElementById('scheduleUploadInput').click()">جدول المواعيد</button>
@@ -4950,6 +4951,35 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
           <button type="button" class="btn adv-cloud-btn adv-cloud-push" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.push(true) : cloudPushNow(true))">☁️ حفظ على السحابة</button>
           <button type="button" class="btn adv-cloud-btn adv-cloud-pull" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.pull(false) : cloudPullNow(true))">⬇️ سحب من السحابة</button>
         </div>
+
+      <div id="cloudStorageMeterCard" style="background:#ffffff; border:1.5px solid #e2cac5; border-right:5px solid #a6424a; border-radius:14px; padding:14px 16px; margin-top:6px; margin-bottom:2px; direction:rtl; grid-column:1 / -1; width:100%; box-sizing:border-box;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="width:36px; height:36px; border-radius:10px; background:#fbf3f1; border:1px solid #e2cac5; display:inline-flex; align-items:center; justify-content:center; font-size:1.15rem;">☁️</span>
+            <div style="font-size:0.96rem; font-weight:900; color:#6e1623;">مؤشر تخزين البيانات على السحابة</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;"><button type="button" onclick="updateCloudStorageMeter()" style="padding:3px 9px; min-height:28px !important; border-radius:999px; background:#fbf3f1 !important; border:1px solid #d9c39a !important; color:#6e1623 !important; font-size:0.72rem; font-weight:800; cursor:pointer;">🔄 تحديث</button>
+            <span id="csmPctBadge" style="padding:4px 12px; border-radius:999px; background:#eef6f0; border:1px solid #c5e0cd; color:#166534; font-size:0.8rem; font-weight:900; font-family:system-ui,sans-serif; direction:ltr;">&lt; 0.01%</span></div>
+        </div>
+        <div style="width:100%; height:10px; background:#f4e4e1; border-radius:999px; overflow:hidden; margin-bottom:12px;">
+          <div id="csmProgressBar" style="height:100%; width:1%; background:linear-gradient(90deg, #166534, #2c6e91); border-radius:999px; transition:width 0.3s ease;"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; text-align:center;">
+          <div style="background:#fbf3f1; border:1px solid #e2cac5; border-radius:10px; padding:9px 6px;">
+            <div style="font-size:0.74rem; color:#6e4e47; font-weight:800;">المستخدم</div>
+            <div id="csmUsedTxt" style="font-size:0.98rem; color:#6e1623; font-weight:900; margin-top:2px; direction:ltr;">--</div>
+          </div>
+          <div style="background:#eef6f0; border:1px solid #c5e0cd; border-radius:10px; padding:9px 6px;">
+            <div style="font-size:0.74rem; color:#166534; font-weight:800;">المتبقي</div>
+            <div id="csmRemTxt" style="font-size:0.98rem; color:#166534; font-weight:900; margin-top:2px; direction:ltr;">--</div>
+          </div>
+          <div style="background:#f0f6fa; border:1px solid #c6dce9; border-radius:10px; padding:9px 6px;">
+            <div style="font-size:0.74rem; color:#2c6e91; font-weight:800;">الحد الكلي</div>
+            <div style="font-size:0.98rem; color:#2c6e91; font-weight:900; margin-top:2px; direction:ltr;">1.00 GB</div>
+          </div>
+        </div>
+        <div id="csmLocalSubTxt" style="margin-top:9px; font-size:0.76rem; color:#6e4e47; font-weight:700; text-align:center;">التخزين المحلي على المتصفح: --</div>
+      </div>
       </div>
     </div>
 
@@ -9712,6 +9742,9 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <div class="admin-hub-card-title">🔍 كشف البيانات الناقصة</div>
           <div class="admin-hub-card-desc">حصر السائقين النشطين الناقصين تليفون أو تاريخ رخصة أو شهادة صحية أو مقاس يونيفورم.</div>
         </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openDriverDirectoryExportModal)">
+          <div class="admin-hub-card-title">📋 كشوف بيانات السائقين</div>
+        </button>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openUniformCenterModal)">
           <div class="admin-hub-card-title">👕 كشف اليونيفورم (الشؤون الإدارية)</div>
           <div class="admin-hub-card-desc">استيراد الشيت الحالي وتصدير كشف إكسيل مفتوح وقابل للتعديل بـ 4 جداول إحصاء للمقاسات.</div>
@@ -10991,8 +11024,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       if (hdrCnt) hdrCnt.textContent = state.drivers.length;
       const chipAll = document.getElementById("chipAllCount");
       if (chipAll) chipAll.textContent = state.drivers.length;
+      const archCnt = Array.isArray(state.archivedDrivers) ? state.archivedDrivers.length : 0;
       const archB = document.getElementById("archivedCountBadge");
-      if (archB) archB.textContent = Array.isArray(state.archivedDrivers) ? state.archivedDrivers.length : 0;
+      if (archB) archB.textContent = archCnt;
+      const archBHub = document.getElementById("archivedCountBadgeHub");
+      if (archBHub) archBHub.textContent = archCnt;
       const licCntEl = document.getElementById("chipLicAlertCount");
       const hcCntEl = document.getElementById("chipHcAlertCount");
       const issCntEl = document.getElementById("chipIssuesCount");
@@ -13977,7 +14013,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <h3>كشف رحلات السائقين الشهري — بند 2 (الشهر: ${escHtml(mStr)} | المستهدف: ${target} رحلة/وردية)</h3>
         <table border="1" style="border-collapse:collapse;">
           <thead><tr>
-            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود الوظيفي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">اسم السائق</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الشهر</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام العمل من الجدول</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">عدد الرحلات المنفذة</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المتوسط / وردية</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">النسبة %</th>
+            <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود الوظيفي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">اسم السائق</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الشهر</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام العمل من الجدول</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">عدد الرحلات المنفذة</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المتوسط / وردية</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">النسبة %</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -15569,7 +15605,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <h3>شيت إضافي وأيام السهر للسائقين - شركة العبد للأغذية (دورة ${escHtml(period.label)})</h3>
         <table border="1">
           <thead>
-            <tr>${hdr1.map(h => `<th style="background:#8e2f36;color:#fff;padding:6px;">${escHtml(h)}</th>`).join("")}</tr>
+            <tr>${hdr1.map(h => `<th style="background:#a6424a;color:#fff;padding:6px;">${escHtml(h)}</th>`).join("")}</tr>
             <tr>${hdr2.map(h => `<th style="background:#fdf6f5;color:#8e2f36;padding:4px;">${escHtml(h)}</th>`).join("")}</tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -17219,7 +17255,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       }).length;
       const g = stats.gradeCounts || { A: 0, B: 0, D: 0, E: 0 };
 
-      box.innerHTML = `<div class="official-card" style="border:2px solid #c9a86a; border-radius:10px; padding:14px 16px; background:#ffffff; color:#111827; font-family:'Cairo','Noto Sans Arabic','DejaVu Sans',sans-serif; direction:rtl;">
+      box.innerHTML = `<div class="official-card weekly-followup-a4" style="border:2px solid #c9a86a; border-radius:10px; padding:22px 24px; background:#ffffff; color:#111827; font-family:'Cairo','Noto Sans Arabic','DejaVu Sans',sans-serif; direction:rtl; box-sizing:border-box;">
         <table style="width:100%; border-collapse:collapse; border-bottom:2.5px solid #d4b06a; margin-bottom:12px; background:#fdf8f4;">
           <tr>
             <td style="border:none; padding:10px 12px; text-align:right; vertical-align:middle;">
@@ -17401,7 +17437,40 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         box.classList.remove("print-one-page");
         box.innerHTML = "";
       }, { once: true });
-      window.print();
+      let _wfStyle = document.getElementById("_weeklyFollowupPrintStyle");
+      if (_wfStyle) _wfStyle.remove();
+      _wfStyle = document.createElement("style");
+      _wfStyle.id = "_weeklyFollowupPrintStyle";
+      _wfStyle.textContent = `
+        @media print {
+          @page { size: A4 portrait; margin: 10mm; }
+          #singleReport .weekly-followup-a4 {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-height: 270mm !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            padding: 18mm 14mm !important;
+            box-sizing: border-box !important;
+          }
+          #singleReport .weekly-followup-a4 table th,
+          #singleReport .weekly-followup-a4 table td {
+            padding: 10px 9px !important;
+            font-size: 0.9rem !important;
+          }
+          #singleReport .weekly-followup-a4 h3 {
+            margin: 18px 0 8px !important;
+            font-size: 1rem !important;
+          }
+        }
+      `;
+      document.body.appendChild(_wfStyle);
+      window.addEventListener("afterprint", () => {
+        const s = document.getElementById("_weeklyFollowupPrintStyle");
+        if (s) s.remove();
+      }, { once: true });
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
 
     function openHtmlBackupConfirmModal() {
@@ -18140,7 +18209,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         box.innerHTML = "";
         document.title = oldTitle;
       }, { once: true });
-      window.print();
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
 
     /* أدوات أمان النصوص */
@@ -19092,7 +19161,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <h3>كشف أرصدة الإجازات السنوية وبدل الرسمي — شركة العبد للأغذية (سنة ${escHtml(y)})</h3>
         <table border="1" style="border-collapse:collapse;">
           <thead><tr>
-            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الرصيد الافتتاحي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">بدل رسمي مكتسب</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">بدل رسمي متاح</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مستهلك سنوي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">نصف يوم (0.5)</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المتبقي</th>
+            <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الرصيد الافتتاحي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">بدل رسمي مكتسب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">بدل رسمي متاح</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مستهلك سنوي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">نصف يوم (0.5)</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المتبقي</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -20404,7 +20473,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         document.body.classList.remove("print-single");
         box.classList.remove("print-one-page");
       }, { once: true });
-      window.print();
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
 
     /* === مولّد إشعار الجزاء الرسمي (El Abd FOODS) === */
@@ -20560,7 +20629,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           document.body.classList.remove("print-single");
           box.classList.remove("print-one-page");
         }, { once: true });
-        window.print();
+        requestAnimationFrame(() => setTimeout(() => window.print(), 180));
       }
     }
 
@@ -20787,7 +20856,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       const makeSumTable = (title, keys, map, mult2) => `
         <table border="1" style="margin-top:12px; border-collapse:collapse; width:360px;">
-          <thead><tr><th style="background:#8e2f36;color:#fff;" colspan="${mult2 ? 3 : 2}">${escHtml(title)}</th></tr>
+          <thead><tr><th style="background:#a6424a;color:#fff;" colspan="${mult2 ? 3 : 2}">${escHtml(title)}</th></tr>
           <tr><th>المقاس</th><th>العدد</th>${mult2 ? "<th>× 2 (قطعتين)</th>" : ""}</tr></thead>
           <tbody>
             ${keys.map(k => `<tr><td>${k}</td><td>${map[k]}</td>${mult2 ? `<td>${map[k] * 2}</td>` : ""}</tr>`).join("")}
@@ -20801,7 +20870,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <table border="1" style="border-collapse:collapse;">
           <thead>
             <tr>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس تيشيرت</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس بنطلون</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس كوتشي</th>${isWinter ? `<th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس جاكيت</th>` : ""}
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس تيشيرت</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس بنطلون</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس كوتشي</th>${isWinter ? `<th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">مقاس جاكيت</th>` : ""}
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -20886,7 +20955,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <h3>كشف المؤثرات الشهري للسائقين (HR) — شركة العبد للأغذية (الدورة: ${escHtml(startIso)} ← ${escHtml(endIso)})</h3>
         <table border="1" style="border-collapse:collapse;">
           <thead><tr>
-            <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
+            <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -21015,7 +21084,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <div style="font-size:1.65rem; font-weight:900; color:#832232; line-height:1.35;">${escHtml(drv.name)}</div>
             <div style="margin-top:4px; font-size:0.86rem; font-weight:800; color:#8e2f36;">
               كود السائق: <span style="background:#8e2f36; color:#fde68a; padding:2px 10px; border-radius:999px;">${escHtml(drv.code)}</span>
-              &nbsp;•&nbsp; الشهر: <strong>${escHtml(mStr)}</strong> (1 ← 30)
+              &nbsp;•&nbsp; الشهر: <strong>${escHtml(mStr)}</strong>
             </div>
           </div>
           <p style="font-size:0.92rem; margin:10px auto; max-width:92%; line-height:1.8; color:#3b231b; font-weight:700; position:relative; z-index:2;">
@@ -21024,7 +21093,6 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <div class="cert-kpi-strip" style="position:relative; z-index:2;">
             <div class="cert-kpi-pill">🏆 التقييم العام: <strong style="color:#fff;">${s.totalScore}%</strong></div>
             <div class="cert-kpi-pill">⚙️ التقييم الفني: <strong style="color:#fff;">${s.techScore}%</strong> / 70%</div>
-            <div class="cert-kpi-pill">✅ الغياب: <strong style="color:#fff;">${s.roll.absDays} يوم</strong></div>
           </div>
           <div class="cert-sigs-row" style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:22px; padding:0 12px; gap:10px; font-size:0.84rem; font-weight:800; color:#8e2f36; position:relative; z-index:2;">
             <div class="cert-sig-col" style="text-align:center; flex:1; min-width:0;">
@@ -21054,7 +21122,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         _certPageStyle.id = "certDynamicPageSize";
         document.body.appendChild(_certPageStyle);
       }
-      _certPageStyle.textContent = "@media print { @page certLandscape { size: A4 landscape; margin: 6mm; } }";
+      _certPageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 6mm; } @page certLandscape { size: A4 landscape; margin: 6mm; } #singleReport .cert-sheet-print { width: 100% !important; max-width: 100% !important; min-height: 194mm !important; box-sizing: border-box !important; } }";
       box.classList.add("print-one-page");
       document.body.classList.add("print-single", "print-cert");
       window.addEventListener("afterprint", () => {
@@ -21063,7 +21131,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const st = document.getElementById("certDynamicPageSize");
         if (st) st.remove();
       }, { once: true });
-      window.print();
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
 
     /* === رسم بياني SVG لمقارنة آخر 6 شهور في لوحة المدير === */
@@ -22265,14 +22333,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <table style="width:100%; border-collapse:collapse; font-size:0.78rem;">
           <thead>
             <tr>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">م</th>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">الكود</th>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 8px; text-align:right;">الاسم</th>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">الجهة</th>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">التاريخ</th>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">المبلغ</th>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">المشرف</th>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 4px; text-align:center;">حذف</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">م</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">الكود</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 8px; text-align:right;">الاسم</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">الجهة</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">التاريخ</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">المبلغ</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 6px; text-align:center;">المشرف</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;padding:7px 4px; text-align:center;">حذف</th>
             </tr>
           </thead>
           <tbody>
@@ -22330,12 +22398,476 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       } catch (_) {}
     }
 
+    /* === ELABD NATIVE XLSX AUTO-STYLER (Lighter Burgundy #A6424A, Strict Table Bounds, Auto-Fit Cols & Rows) === */
+    function __crc32Table() {
+      if (window.__elabdCrc32Tbl) return window.__elabdCrc32Tbl;
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      window.__elabdCrc32Tbl = t;
+      return t;
+    }
+    function __crc32Bytes(bytes) {
+      const t = __crc32Table();
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = t[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function __readZipEntriesStored(u8) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      let eocd = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) return null;
+      const total = dv.getUint16(eocd + 10, true);
+      let cdOff = dv.getUint32(eocd + 16, true);
+      const td = new TextDecoder("utf-8");
+      const entries = [];
+      for (let i = 0; i < total; i++) {
+        if (dv.getUint32(cdOff, true) !== 0x02014b50) return null;
+        const method = dv.getUint16(cdOff + 10, true);
+        const crc = dv.getUint32(cdOff + 16, true);
+        const cSize = dv.getUint32(cdOff + 20, true);
+        const uSize = dv.getUint32(cdOff + 24, true);
+        const nameLen = dv.getUint16(cdOff + 28, true);
+        const extraLen = dv.getUint16(cdOff + 30, true);
+        const commentLen = dv.getUint16(cdOff + 32, true);
+        const lfhOff = dv.getUint32(cdOff + 42, true);
+        const name = td.decode(u8.subarray(cdOff + 46, cdOff + 46 + nameLen));
+        const lfhNameLen = dv.getUint16(lfhOff + 26, true);
+        const lfhExtraLen = dv.getUint16(lfhOff + 28, true);
+        const dataStart = lfhOff + 30 + lfhNameLen + lfhExtraLen;
+        const raw = u8.subarray(dataStart, dataStart + cSize);
+        if (method !== 0) return null;
+        entries.push({ name, bytes: new Uint8Array(raw), crc, uSize });
+        cdOff += 46 + nameLen + extraLen + commentLen;
+      }
+      return entries;
+    }
+    function __buildZipStored(entries) {
+      const te = new TextEncoder();
+      const parts = [];
+      const cdParts = [];
+      let offset = 0;
+      for (const ent of entries) {
+        const nameBytes = te.encode(ent.name);
+        const data = ent.bytes;
+        const crc = __crc32Bytes(data);
+        const lfh = new Uint8Array(30 + nameBytes.length);
+        const ldv = new DataView(lfh.buffer);
+        ldv.setUint32(0, 0x04034b50, true);
+        ldv.setUint16(4, 20, true);
+        ldv.setUint16(6, 0x0800, true);
+        ldv.setUint16(8, 0, true);
+        ldv.setUint16(10, 0, true);
+        ldv.setUint16(12, 0x5421, true);
+        ldv.setUint32(14, crc, true);
+        ldv.setUint32(18, data.length, true);
+        ldv.setUint32(22, data.length, true);
+        ldv.setUint16(26, nameBytes.length, true);
+        ldv.setUint16(28, 0, true);
+        lfh.set(nameBytes, 30);
+        parts.push(lfh, data);
+
+        const cd = new Uint8Array(46 + nameBytes.length);
+        const cdv = new DataView(cd.buffer);
+        cdv.setUint32(0, 0x02014b50, true);
+        cdv.setUint16(4, 20, true);
+        cdv.setUint16(6, 20, true);
+        cdv.setUint16(8, 0x0800, true);
+        cdv.setUint16(10, 0, true);
+        cdv.setUint16(12, 0, true);
+        cdv.setUint16(14, 0x5421, true);
+        cdv.setUint32(16, crc, true);
+        cdv.setUint32(20, data.length, true);
+        cdv.setUint32(24, data.length, true);
+        cdv.setUint16(28, nameBytes.length, true);
+        cdv.setUint16(30, 0, true);
+        cdv.setUint16(32, 0, true);
+        cdv.setUint16(34, 0, true);
+        cdv.setUint16(36, 0, true);
+        cdv.setUint32(38, 0, true);
+        cdv.setUint32(42, offset, true);
+        cd.set(nameBytes, 46);
+        cdParts.push(cd);
+
+        offset += lfh.length + data.length;
+      }
+      const cdSize = cdParts.reduce((s, p) => s + p.length, 0);
+      const eocd = new Uint8Array(22);
+      const edv = new DataView(eocd.buffer);
+      edv.setUint32(0, 0x06054b50, true);
+      edv.setUint16(4, 0, true);
+      edv.setUint16(6, 0, true);
+      edv.setUint16(8, entries.length, true);
+      edv.setUint16(10, entries.length, true);
+      edv.setUint32(12, cdSize, true);
+      edv.setUint32(16, offset, true);
+      edv.setUint16(20, 0, true);
+      const totalLen = offset + cdSize + 22;
+      const out = new Uint8Array(totalLen);
+      let pos = 0;
+      for (const p of parts) { out.set(p, pos); pos += p.length; }
+      for (const p of cdParts) { out.set(p, pos); pos += p.length; }
+      out.set(eocd, pos);
+      return out;
+    }
+    function __elabdStyledXlsxXml() {
+      // Style IDs (cellXfs index):
+      // 0 = Normal (Calibri 11, center, wrap, no border)
+      // 1 = Title Banner (Calibri 13 bold #6E1623 on #FDF8F4, center, wrap, thin gold bottom/outer border)
+      // 2 = Table Header (Calibri 11 bold #FFFFFF on #A6424A lighter burgundy, center, wrap, #D9C39A border)
+      // 3 = Data Odd Center (Calibri 11 #1E293B on #FFFFFF, center, wrap, thin #CBD5E1 border)
+      // 4 = Data Odd Right (Calibri 11 #1E293B on #FFFFFF, right, wrap, thin #CBD5E1 border)
+      // 5 = Data Even Center (Calibri 11 #1E293B on #F8FAFC, center, wrap, thin #CBD5E1 border)
+      // 6 = Data Even Right (Calibri 11 #1E293B on #F8FAFC, right, wrap, thin #CBD5E1 border)
+      // 7 = Total Row (Calibri 11 bold #1E293B on #F1F5F9, center, wrap, medium top #94A3B8 + thin #94A3B8 border)
+      // 8 = Signature Row (Calibri 11 bold #6E1623, no fill, center, no border)
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="5">
+    <font><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FF6E1623"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF6E1623"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="7">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFDF8F4"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFA6424A"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="5">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD9C39A"/></left>
+      <right style="thin"><color rgb="FFD9C39A"/></right>
+      <top style="thin"><color rgb="FFD9C39A"/></top>
+      <bottom style="medium"><color rgb="FFA6424A"/></bottom>
+      <diagonal/>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFD9C39A"/></left>
+      <right style="thin"><color rgb="FFD9C39A"/></right>
+      <top style="thin"><color rgb="FFD9C39A"/></top>
+      <bottom style="thin"><color rgb="FFD9C39A"/></bottom>
+      <diagonal/>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FF94A3B8"/></left>
+      <right style="thin"><color rgb="FF94A3B8"/></right>
+      <top style="medium"><color rgb="FF94A3B8"/></top>
+      <bottom style="thin"><color rgb="FF94A3B8"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="9">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="6" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+  <dxfs count="0"/>
+  <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
+</styleSheet>`;
+    }
+    function __elabdDisplayWidth(val) {
+      if (val === null || val === undefined) return 0;
+      const s = String(val).trim();
+      if (!s) return 0;
+      let w = 0;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s.charCodeAt(i);
+        if (ch >= 0x0600 && ch <= 0x06FF) w += 1.22;
+        else if (ch >= 0x2000) w += 1.4;
+        else w += 1.0;
+      }
+      return w;
+    }
+    function __elabdAnalyzeSheetLayout(ws) {
+      const ref = ws && ws["!ref"];
+      if (!ref || typeof XLSX === "undefined" || !XLSX.utils || !XLSX.utils.decode_range) return null;
+      const rng = XLSX.utils.decode_range(ref);
+      const merges = Array.isArray(ws["!merges"]) ? ws["!merges"] : [];
+      const rowMergeSpan = new Map();
+      const mergedCellMap = new Set();
+      merges.forEach(m => {
+        if (m.e.c > m.s.c) {
+          const span = m.e.c - m.s.c + 1;
+          for (let r = m.s.r; r <= m.e.r; r++) {
+            rowMergeSpan.set(r, Math.max(rowMergeSpan.get(r) || 0, span));
+          }
+        }
+        for (let r = m.s.r; r <= m.e.r; r++) {
+          for (let c = m.s.c; c <= m.e.c; c++) mergedCellMap.add(`${r}:${c}`);
+        }
+      });
+
+      const getVal = (r, c) => {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })];
+        if (!cell) return "";
+        if (cell.f && (cell.v === undefined || cell.v === null || cell.v === "")) return "";
+        return cell.w !== undefined ? String(cell.w) : (cell.v !== undefined && cell.v !== null ? String(cell.v) : "");
+      };
+      const hasContent = (r, c) => {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })];
+        if (!cell) return false;
+        if (cell.f) return true;
+        return cell.v !== undefined && cell.v !== null && String(cell.v).trim() !== "";
+      };
+
+      const rowStyle = {}; // r -> { kind, minC, maxC, ht }
+      const rightCols = new Set();
+      const headerKeywords = /^(م|الكود|الاسم|اسم السائق|الكود الوظيفي|الكيلومتر|المعدل|المقاس|العدد|الإجمالي|الاجمالي|غياب|مرضي|سنوي|ملاحظات|التاريخ|الجهة|المبلغ|المشرف|السبب|الحالة|درجة الرخصة|انتهاء|التليفون|الهاتف|الشهر|النسبة)/;
+      const totalRe = /(الإجمالي|الاجمالي|المجموع)/;
+      const sigRe = /^(إداري الحركة|اداري الحركة|أخصائي|اخصائي|مدير الأسطول|مدير الاسطول|اعتماد)/;
+
+      let prevNonEmpty = false;
+      let dataStripe = 0;
+      let activeTableMinC = rng.s.c;
+      let activeTableMaxC = rng.e.c;
+      let inTable = false;
+
+      // First pass: detect row kinds & exact table column bounds per row
+      for (let r = rng.s.r; r <= rng.e.r; r++) {
+        let nonEmptyCols = [];
+        for (let c = rng.s.c; c <= rng.e.c; c++) {
+          if (hasContent(r, c)) nonEmptyCols.push(c);
+        }
+        if (nonEmptyCols.length === 0) {
+          prevNonEmpty = false;
+          inTable = false;
+          dataStripe = 0;
+          continue;
+        }
+        const firstTxt = getVal(r, nonEmptyCols[0]).trim();
+        const span = rowMergeSpan.get(r) || 0;
+
+        // Signature line near bottom
+        if (!inTable && sigRe.test(firstTxt)) {
+          rowStyle[r] = { kind: "sig", minC: nonEmptyCols[0], maxC: nonEmptyCols[nonEmptyCols.length - 1], ht: 26 };
+          prevNonEmpty = true;
+          continue;
+        }
+        // Title banner (merged across >= 2 cols and starts a block)
+        if (!inTable && span >= 2 && nonEmptyCols.length <= 2) {
+          const mEnd = merges.reduce((mx, m) => (m.s.r <= r && m.e.r >= r ? Math.max(mx, m.e.c) : mx), nonEmptyCols[nonEmptyCols.length - 1]);
+          const lines = Math.max(1, Math.ceil(__elabdDisplayWidth(firstTxt) / Math.max(40, (mEnd - nonEmptyCols[0] + 1) * 14)));
+          rowStyle[r] = { kind: "title", minC: nonEmptyCols[0], maxC: mEnd, ht: Math.max(30, 18 + lines * 14) };
+          prevNonEmpty = true;
+          continue;
+        }
+        // Totals row
+        if (totalRe.test(firstTxt) && inTable) {
+          const tEnd = Math.max(activeTableMaxC, nonEmptyCols[nonEmptyCols.length - 1]);
+          rowStyle[r] = { kind: "total", minC: activeTableMinC, maxC: tEnd, ht: 24 };
+          inTable = false;
+          dataStripe = 0;
+          prevNonEmpty = true;
+          continue;
+        }
+        // Header row: starts a table block (either first row after blank/title, or matches multiple header keywords)
+        const kwHits = nonEmptyCols.filter(c => headerKeywords.test(getVal(r, c).trim())).length;
+        if (!inTable && (nonEmptyCols.length >= 2 || kwHits >= 1)) {
+          // If it's a single-cell caption right before a multi-col table (e.g. "إحصاء مقاسات التيشيرت")
+          if (nonEmptyCols.length === 1 && r + 1 <= rng.e.r) {
+            let nextCnt = 0;
+            for (let c = rng.s.c; c <= rng.e.c; c++) if (hasContent(r + 1, c)) nextCnt++;
+            if (nextCnt >= 2) {
+              rowStyle[r] = { kind: "title", minC: nonEmptyCols[0], maxC: Math.max(nonEmptyCols[0], Math.min(rng.e.c, nonEmptyCols[0] + nextCnt - 1)), ht: 26 };
+              prevNonEmpty = true;
+              continue;
+            }
+          }
+          const minC = nonEmptyCols[0];
+          const maxC = nonEmptyCols[nonEmptyCols.length - 1];
+          // Determine wrapped header row height
+          let maxHdrLines = 1;
+          for (let c = minC; c <= maxC; c++) {
+            const txt = getVal(r, c).trim();
+            if (/(الاسم|اسم السائق|الجهة|ملاحظات|السبب|البيان)/.test(txt)) rightCols.add(c);
+            const estLines = txt.length > 18 ? 2 : 1;
+            if (estLines > maxHdrLines) maxHdrLines = estLines;
+          }
+          rowStyle[r] = { kind: "header", minC, maxC, ht: maxHdrLines > 1 ? 32 : 26 };
+          activeTableMinC = minC;
+          activeTableMaxC = maxC;
+          inTable = true;
+          dataStripe = 0;
+          prevNonEmpty = true;
+          continue;
+        }
+        // Signature line inside/right after empty row
+        if (sigRe.test(firstTxt)) {
+          rowStyle[r] = { kind: "sig", minC: nonEmptyCols[0], maxC: nonEmptyCols[nonEmptyCols.length - 1], ht: 26 };
+          inTable = false;
+          prevNonEmpty = true;
+          continue;
+        }
+        // Regular data row (strictly bounded to activeTableMinC..activeTableMaxC!)
+        rowStyle[r] = { kind: (dataStripe % 2 === 0 ? "dataOdd" : "dataEven"), minC: activeTableMinC, maxC: activeTableMaxC, ht: 21 };
+        dataStripe++;
+        prevNonEmpty = true;
+      }
+
+      // Compute smart auto-fit column widths (skipping merged title banners!)
+      const colWidths = [];
+      for (let c = rng.s.c; c <= rng.e.c; c++) {
+        let maxW = 0;
+        let isSerial = false;
+        let isName = rightCols.has(c);
+        for (let r = rng.s.r; r <= rng.e.r; r++) {
+          const rs = rowStyle[r];
+          if (rs && rs.kind === "title") continue;
+          if (rs && rs.kind === "sig") continue;
+          if (mergedCellMap.has(`${r}:${c}`)) continue;
+          const cell = ws[XLSX.utils.encode_cell({ r, c })];
+          if (!cell) continue;
+          if (cell.f && (cell.v === undefined || cell.v === null || cell.v === "")) {
+            maxW = Math.max(maxW, 10);
+            continue;
+          }
+          const txt = getVal(r, c).trim();
+          if (rs && rs.kind === "header" && txt === "م") isSerial = true;
+          if (rs && rs.kind === "header" && /(الاسم|اسم السائق)/.test(txt)) isName = true;
+          let dw = __elabdDisplayWidth(txt);
+          if (rs && rs.kind === "header" && dw > 16) dw = Math.max(14, dw * 0.78); // allow gentle 2-line wrap on long headers
+          if (dw > maxW) maxW = dw;
+        }
+        let finalW = Math.ceil(maxW + 4.5);
+        if (isSerial) finalW = Math.max(6, Math.min(8, finalW));
+        else if (isName) finalW = Math.max(24, Math.min(42, finalW));
+        else finalW = Math.max(10, Math.min(34, finalW));
+        colWidths.push(finalW);
+      }
+
+      ws["!cols"] = colWidths.map(wch => ({ wch }));
+      const maxRowIdx = rng.e.r;
+      const rowsMeta = [];
+      for (let r = 0; r <= maxRowIdx; r++) {
+        const rs = rowStyle[r];
+        rowsMeta[r] = rs ? { hpt: rs.ht } : { hpt: 12 };
+      }
+      ws["!rows"] = rowsMeta;
+
+      return { rng, rowStyle, rightCols, colWidths };
+    }
+    function __elabdStyleSheetXml(xmlStr, meta) {
+      if (!meta) return xmlStr;
+      const { rng, rowStyle, rightCols, colWidths } = meta;
+
+      // 1) Inject/replace <cols> with auto-fitted widths
+      const colsXml = "<cols>" + colWidths.map((w, i) => `<col min="${rng.s.c + i + 1}" max="${rng.s.c + i + 1}" width="${w}" customWidth="1"/>`).join("") + "</cols>";
+      if (/<cols[\s\S]*?<\/cols>/.test(xmlStr)) {
+        xmlStr = xmlStr.replace(/<cols[\s\S]*?<\/cols>/, colsXml);
+      } else {
+        xmlStr = xmlStr.replace(/<sheetData/, colsXml + "<sheetData");
+      }
+
+      // 2) Apply style IDs & row heights strictly within table bounds (NEVER spilling past maxC!)
+      const colLettersToIdx = (colStr) => {
+        let n = 0;
+        for (let i = 0; i < colStr.length; i++) n = n * 26 + (colStr.charCodeAt(i) - 64);
+        return n - 1;
+      };
+      xmlStr = xmlStr.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/g, (full, attrs, inner) => {
+        const rMatch = /\br="(\d+)"/.exec(attrs);
+        if (!rMatch) return full;
+        const r = parseInt(rMatch[1], 10) - 1;
+        const rs = rowStyle[r];
+        if (!rs) return full;
+
+        let newAttrs = attrs.replace(/\s*\b(ht|customHeight)="[^"]*"/g, "");
+        newAttrs += ` ht="${rs.ht}" customHeight="1"`;
+
+        const styledInner = inner.replace(/<c\b([^>]*?)(\/?)>/g, (cf, cattrs, selfClose) => {
+          const refM = /\br="([A-Z]+)\d+"/.exec(cattrs);
+          if (!refM) return cf;
+          const c = colLettersToIdx(refM[1]);
+          if (c < rs.minC || c > rs.maxC) return cf; // STRICT table bound — zero color spill!
+          let sid = 0;
+          if (rs.kind === "title") sid = 1;
+          else if (rs.kind === "header") sid = 2;
+          else if (rs.kind === "dataOdd") sid = rightCols.has(c) ? 4 : 3;
+          else if (rs.kind === "dataEven") sid = rightCols.has(c) ? 6 : 5;
+          else if (rs.kind === "total") sid = 7;
+          else if (rs.kind === "sig") sid = 8;
+          const cleaned = cattrs.replace(/\s*\bs="[^"]*"/g, "");
+          return `<c${cleaned} s="${sid}"${selfClose}>`;
+        });
+        return `<row${newAttrs}>${styledInner}</row>`;
+      });
+
+      // 3) Guarantee RTL view
+      if (/<sheetView\b/.test(xmlStr) && !/rightToLeft="1"/.test(xmlStr)) {
+        xmlStr = xmlStr.replace(/<sheetView\b/, '<sheetView rightToLeft="1"');
+      }
+      return xmlStr;
+    }
+    function __elabdApplyNativeXlsxStyles(rawU8, wb) {
+      const entries = __readZipEntriesStored(rawU8);
+      if (!entries) return rawU8;
+      const te = new TextEncoder();
+      const td = new TextDecoder("utf-8");
+      const metas = (wb.SheetNames || []).map(name => {
+        try { return __elabdAnalyzeSheetLayout(wb.Sheets[name]); } catch (_) { return null; }
+      });
+      const outEntries = entries.map(ent => {
+        if (ent.name === "xl/styles.xml") {
+          return { name: ent.name, bytes: te.encode(__elabdStyledXlsxXml()) };
+        }
+        const m = /^xl\/worksheets\/sheet(\d+)\.xml$/i.exec(ent.name);
+        if (m) {
+          const idx = parseInt(m[1], 10) - 1;
+          const meta = metas[idx];
+          if (meta) {
+            const styled = __elabdStyleSheetXml(td.decode(ent.bytes), meta);
+            return { name: ent.name, bytes: te.encode(styled) };
+          }
+        }
+        return { name: ent.name, bytes: ent.bytes };
+      });
+      return __buildZipStored(outEntries);
+    }
+
     function downloadWorkbookXlsx(wb, filename) {
+      // Pre-compute column widths & row heights on workbook sheets before A4 setup
+      try {
+        (wb.SheetNames || []).forEach(name => {
+          const ws = wb.Sheets[name];
+          if (ws) __elabdAnalyzeSheetLayout(ws);
+        });
+      } catch (_) {}
       applyA4PageSetupToWorkbook(wb);
       try {
         if (typeof XLSX !== "undefined" && XLSX.write) {
-          const out = XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true });
-          const blob = new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+          const raw = XLSX.write(wb, { bookType: "xlsx", type: "array", compression: false });
+          const rawU8 = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+          let finalU8 = rawU8;
+          try { finalU8 = __elabdApplyNativeXlsxStyles(rawU8, wb); } catch (se) { console.warn("Native XLSX styling fallback:", se); }
+          const blob = new Blob([finalU8], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
           triggerFileDownload(blob, filename);
           return true;
         }
@@ -22551,7 +23083,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <thead>
             <tr><th colspan="7" style="background:#f8fafc;color:#1e293b;font-family:Calibri,sans-serif;font-size:11pt;padding:8px;">سفر السائقين عن الفترة مابين ${escHtml(formatDateYMD_Slash(startIso))} وحتي ${escHtml(formatDateYMD_Slash(endIso))}</th></tr>
             <tr>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الجهة</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">التاريخ</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المبلغ</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المشرف</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الجهة</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">التاريخ</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المبلغ</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">المشرف</th>
             </tr>
           </thead>
           <tbody>
@@ -22756,7 +23288,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <thead>
             <tr><th colspan="6" style="background:#f8fafc;color:#1e293b;font-family:Calibri,sans-serif;font-size:11pt;padding:8px;">كشف ساعات الإضافي للسائقين — شركة العبد للأغذية (الدورة: ${escHtml(formatDateDMY(startIso))} ← ${escHtml(formatDateDMY(endIso))})</th></tr>
             <tr>
-              <th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">اسم السائق</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات العمل</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام السهر (≥ 3 س)</th><th style="background:#8e2f36;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات الإضافي (16←15)</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">اسم السائق</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات العمل</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام السهر (≥ 3 س)</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات الإضافي (16←15)</th>
             </tr>
           </thead>
           <tbody>
@@ -23111,7 +23643,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         box.classList.remove("print-one-page");
         document.title = oldTitle;
       }, { once: true });
-      window.print();
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
   </script>
 
@@ -23222,7 +23754,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
    <Alignment ss:Vertical="Center" ss:Horizontal="Center"/>
   </Style>
   <Style ss:ID="sTitle">
-   <Font ss:FontName="Calibri" ss:Size="13" ss:Bold="1" ss:Color="#8E2F36"/>
+   <Font ss:FontName="Calibri" ss:Size="13" ss:Bold="1" ss:Color="#A6424A"/>
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
    <Interior ss:Color="#FDF8F6" ss:Pattern="Solid"/>
    <Borders>
@@ -23232,7 +23764,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   <Style ss:ID="sHdr">
    <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
-   <Interior ss:Color="#8E2F36" ss:Pattern="Solid"/>
+   <Interior ss:Color="#A6424A" ss:Pattern="Solid"/>
    <Borders>
     <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9C39A"/>
     <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D9C39A"/>
@@ -23293,7 +23825,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
    </Borders>
   </Style>
   <Style ss:ID="sRate">
-   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#8E2F36"/>
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#A6424A"/>
    <NumberFormat ss:Format="0.00"/>
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
    <Borders>
@@ -23571,10 +24103,6 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <label class="field-lbl" style="font-size:0.72rem; color:#8e2f36; margin-bottom:2px;">المستهدف (كم/س)</label>
               <input type="number" id="opsKmTargetInput" class="input" style="width:100%; padding:4px 7px; font-size:0.82rem; font-weight:800; background:#fdf9f8; border-color:#dfcac5; color:#8e2f36;" min="1" step="0.5" value="12" oninput="onOpsKmTargetChange(this.value)">
             </div>
-            <div>
-              <label class="field-lbl" style="font-size:0.72rem; color:#8e2f36; margin-bottom:2px;">الاحتياج اليومي للشهر</label>
-              <input type="number" id="opsMonthlyNeedInput" class="input" style="width:100%; padding:4px 7px; font-size:0.82rem; font-weight:800; background:#fdf9f8; border-color:#dfcac5; color:#8e2f36;" min="1" max="500" step="1" placeholder="مثلاً 66" oninput="onOpsMonthlyNeedChange(this.value)">
-            </div>
           </div>
         </div>
       </div>
@@ -23594,11 +24122,6 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (cSel) cSel.value = "cal";
       if (otInp) otInp.value = state.maxMonthlyOvertime || 60;
       if (kmInp) kmInp.value = getMonthKmTarget(mStr);
-      const needInp = document.getElementById("opsMonthlyNeedInput");
-      if (needInp) {
-        const savedNeed = (state.opsDailyNeedByMonth && state.opsDailyNeedByMonth[mStr]);
-        needInp.value = (savedNeed !== undefined && savedNeed !== null && savedNeed !== "") ? savedNeed : "";
-      }
       renderOpsAnalytics();
       const modal = document.getElementById("opsAnalyticsModal");
       if (modal) modal.classList.remove("hidden");
@@ -24621,8 +25144,6 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <div style="font-size:0.78rem; color:#8e2f36;">تشغيل: <strong>${cur.utilization.pct}%</strong> • ذروة الغياب: <strong>${escHtml(cur.utilization.peakAbsDay)}</strong></div>
           </div>
         </div>
-
-        ${(typeof renderOpsDailyNeedPanel === "function") ? renderOpsDailyNeedPanel(mStr) : ""}
 
         <div class="exec-two-col">
           ${renderOpsOvertimeHistogramSvg(cur, plannedOt)}
@@ -27262,7 +27783,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة أو الحفظ كـ PDF."); return; }
       w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>Investigation_${escHtml(item.code)}_${escHtml(item.date)}</title><style>@page{size:A4;margin:12mm;}body{margin:0;padding:8px;font-family:Cairo,Tahoma,sans-serif;}</style>
   
-</head><body>${_buildInvMemoHtml(item)}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+</head><body>${_buildInvMemoHtml(item)}<script>window.onload=function(){requestAnimationFrame(() => setTimeout(() => window.print(), 180));};<\/script></body></html>`);
       w.document.close();
     }
   </script>
@@ -30822,7 +31343,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     function renderExecAdvancedKpiRow(monthStr, cur) {
       const adv = computeExecAdvancedMetrics(monthStr);
       const gapSub = adv.gapMonthsCount > 0
-        ? `محسوب من ${adv.gapMonthsCount} شهر (${adv.gapDetails.map(x => x.month.slice(5) + ":" + x.gap).join(" • ")})`
+        ? `متوسط آخر ${adv.gapMonthsCount} ${adv.gapMonthsCount === 1 ? "شهر" : "شهور"}`
         : "لا توجد بيانات كافية بعد";
       return `
         <div class="exec-adv-grid">
@@ -30854,110 +31375,6 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             </div>
             <div style="font-size:1.85rem; font-weight:900; color:${adv.eitherChronicCnt > 0 ? '#b94a48' : '#166534'}; line-height:1.15;">${adv.eitherChronicCnt} <span style="font-size:0.86rem; color:#6e4e47;">سائق</span></div>
             <div style="font-size:0.76rem; color:#6e4e47; font-weight:700;">غياب متكرر: <strong>${adv.absChronicCnt}</strong> • مخالفات متكررة: <strong>${adv.vioChronicCnt}</strong></div>
-          </div>
-        </div>`;
-    }
-
-    function onOpsMonthlyNeedChange(val) {
-      const mStr = (document.getElementById("opsMonthInput") || {}).value || (activeDay || getTodayIso()).slice(0, 7);
-      if (!state.opsDailyNeedByMonth || typeof state.opsDailyNeedByMonth !== "object") state.opsDailyNeedByMonth = {};
-      const cleaned = String(val || "").trim();
-      if (cleaned === "") {
-        delete state.opsDailyNeedByMonth[mStr];
-      } else {
-        const n = Math.max(1, Math.round(Number(cleaned) || 0));
-        if (n > 0) state.opsDailyNeedByMonth[mStr] = n;
-      }
-      saveStore();
-      renderOpsAnalytics();
-    }
-
-    function onOpsDayNeedOverrideChange(dateIso, val) {
-      if (!dateIso) return;
-      if (!state.opsDailyNeedOverrides || typeof state.opsDailyNeedOverrides !== "object") state.opsDailyNeedOverrides = {};
-      const cleaned = String(val || "").trim();
-      if (cleaned === "") {
-        delete state.opsDailyNeedOverrides[dateIso];
-      } else {
-        const n = Math.max(1, Math.round(Number(cleaned) || 0));
-        if (n > 0) state.opsDailyNeedOverrides[dateIso] = n;
-      }
-      saveStore();
-      renderOpsAnalytics();
-    }
-
-    function computeDailyNeedSnapshot(monthStr) {
-      const mStr = String(monthStr || activeDay.slice(0, 7)).slice(0, 7);
-      const todayIso = getTodayIso();
-      const refIso = (activeDay && activeDay.startsWith(mStr + "-")) ? activeDay : (todayIso.startsWith(mStr + "-") ? todayIso : `${mStr}-01`);
-
-      const monthDefault = (state.opsDailyNeedByMonth && state.opsDailyNeedByMonth[mStr]) ? Number(state.opsDailyNeedByMonth[mStr]) : null;
-      const dayOverride = (state.opsDailyNeedOverrides && state.opsDailyNeedOverrides[refIso]) ? Number(state.opsDailyNeedOverrides[refIso]) : null;
-      const effectiveNeed = dayOverride !== null ? dayOverride : monthDefault;
-
-      let activeRoster = 0;
-      let availableToday = 0;
-      let absentOrOff = 0;
-      (state.drivers || []).forEach(d => {
-        // Respect future hire-date exclusion rule
-        const hd = String(d.hireDate || "").trim();
-        if (hd && hd > refIso) return;
-        activeRoster += 1;
-        const rec = (state.logs && state.logs[d.code] && state.logs[d.code][refIso]) ? state.logs[d.code][refIso] : null;
-        if (rec && isNonPresentDay(rec)) {
-          absentOrOff += 1;
-        } else {
-          availableToday += 1;
-        }
-      });
-
-      const gap = effectiveNeed !== null ? (availableToday - effectiveNeed) : null;
-      return { refIso, monthDefault, dayOverride, effectiveNeed, activeRoster, availableToday, absentOrOff, gap };
-    }
-
-    function renderOpsDailyNeedPanel(monthStr) {
-      const snap = computeDailyNeedSnapshot(monthStr);
-      const hasNeed = snap.effectiveNeed !== null && snap.effectiveNeed > 0;
-      const gapColor = !hasNeed ? "#6e4e47" : (snap.gap < 0 ? "#b94a48" : "#166534");
-      const gapBg = !hasNeed ? "#fdf9f8" : (snap.gap < 0 ? "#fef4f4" : "#eef6f0");
-      const gapLabel = !hasNeed
-        ? "أدخل الاحتياج"
-        : (snap.gap < 0 ? `عجز ${Math.abs(snap.gap)} سائق` : (snap.gap > 0 ? `فائض +${snap.gap} سائق` : "متوازن (0)"));
-      const srcTag = snap.dayOverride !== null
-        ? `<span style="font-size:0.7rem; background:#fdf6e9; color:#8a5a18; border:1px solid #ebd4a8; border-radius:6px; padding:1px 6px; font-weight:800;">تعديل خاص بيوم ${escHtml(snap.refIso)}</span>`
-        : (snap.monthDefault !== null ? `<span style="font-size:0.7rem; background:#f4e4e1; color:#8e2f36; border:1px solid #e2cac5; border-radius:6px; padding:1px 6px; font-weight:800;">رقم افتراضي للشهر</span>` : "");
-
-      return `
-        <div style="background:#fbf3f1; border:1px solid #e2cac5; border-right:4px solid #2c6e91; border-radius:11px; padding:11px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div style="display:flex; flex-direction:column; gap:3px; min-width:220px;">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong style="font-size:0.9rem; color:#8e2f36;">تغطية الاحتياج التشغيلي اليومي</strong>
-              ${srcTag}
-            </div>
-            <div style="font-size:0.74rem; color:#6e4e47;">منفصل عن فجوة التعيين • اليوم المرجعي: <strong>${escHtml(snap.refIso)}</strong> • قوة قائمة: <strong>${snap.activeRoster}</strong></div>
-          </div>
-
-          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:6px; background:#fdf9f8; border:1px solid #dfcac5; border-radius:8px; padding:5px 9px;">
-              <label for="opsDayNeedOverrideInp" style="font-size:0.74rem; font-weight:800; color:#8e2f36; white-space:nowrap;">استثناء اليوم:</label>
-              <input id="opsDayNeedOverrideInp" type="number" min="1" max="500" step="1" class="input" style="width:68px; padding:3px 6px; font-size:0.84rem; font-weight:900; text-align:center;" placeholder="${snap.monthDefault !== null ? snap.monthDefault : '66'}" value="${snap.dayOverride !== null ? snap.dayOverride : ''}" onchange="onOpsDayNeedOverrideChange('${escAttr(snap.refIso)}', this.value)">
-              ${snap.dayOverride !== null ? `<button type="button" class="btn" style="padding:2px 6px; font-size:0.72rem; background:#f4e4e1; color:#8e2f36; border:1px solid #dfcac5;" title="الرجوع لرقم الشهر" onclick="onOpsDayNeedOverrideChange('${escAttr(snap.refIso)}', '')">✕</button>` : ""}
-            </div>
-
-            <div style="text-align:center; padding:4px 10px; background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; min-width:82px;">
-              <div style="font-size:0.68rem; color:#6e4e47; font-weight:800;">المتاحون</div>
-              <div style="font-size:1.15rem; font-weight:900; color:#8e2f36;">${snap.availableToday}</div>
-            </div>
-
-            <div style="text-align:center; padding:4px 10px; background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; min-width:82px;">
-              <div style="font-size:0.68rem; color:#6e4e47; font-weight:800;">الاحتياج</div>
-              <div style="font-size:1.15rem; font-weight:900; color:#2c6e91;">${hasNeed ? snap.effectiveNeed : '—'}</div>
-            </div>
-
-            <div style="text-align:center; padding:6px 14px; background:${gapBg}; border:1px solid ${gapColor}44; border-radius:8px; min-width:118px;">
-              <div style="font-size:0.68rem; color:${gapColor}; font-weight:800;">صافي التغطية</div>
-              <div style="font-size:1.0rem; font-weight:900; color:${gapColor};">${gapLabel}</div>
-            </div>
           </div>
         </div>`;
     }
@@ -31106,5 +31523,677 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       }
     })();
   </script>
+
+
+  <script id="universalDateAndMonthStepperScript">
+    (function () {
+      function shiftIsoMonth(val, delta) {
+        let y, m;
+        const match = String(val || "").match(/^(\d{4})-(\d{2})$/);
+        if (match) {
+          y = Number(match[1]);
+          m = Number(match[2]);
+        } else {
+          const d = new Date();
+          y = d.getFullYear();
+          m = d.getMonth() + 1;
+        }
+        const total = (y * 12 + (m - 1)) + delta;
+        const ny = Math.floor(total / 12);
+        const nm = (total % 12) + 1;
+        return `${String(ny).padStart(4, "0")}-${String(nm).padStart(2, "0")}`;
+      }
+
+      function shiftIsoDate(val, deltaDays) {
+        let dt;
+        const match = String(val || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (match) {
+          dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+        } else {
+          const now = new Date();
+          dt = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+        }
+        dt.setUTCDate(dt.getUTCDate() + deltaDays);
+        const ny = dt.getUTCFullYear();
+        const nm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+        const nd = String(dt.getUTCDate()).padStart(2, "0");
+        return `${ny}-${nm}-${nd}`;
+      }
+
+      function hasNearbyStepper(el) {
+        if (!el || !el.parentElement) return true;
+        if (el.dataset.autoStepper === "1") return true;
+        const p = el.parentElement;
+        if (p.querySelector && p.querySelector(".date-stepper-col")) return true;
+        // Handle .dmy-date-wrap wrapper around date inputs
+        if (p.classList && p.classList.contains("dmy-date-wrap") && p.parentElement) {
+          if (p.parentElement.querySelector && p.parentElement.querySelector(".date-stepper-col")) return true;
+        }
+        return false;
+      }
+
+      function enhanceDateMonthInput(el) {
+        if (!el || el.tagName !== "INPUT") return;
+        const tp = (el.getAttribute("type") || "").toLowerCase();
+        if (tp !== "month" && tp !== "date") return;
+        if (el.id === "globalDatePickerHidden") return;
+        if (el.classList && el.classList.contains("hidden")) return;
+        if (el.disabled) return;
+        if (hasNearbyStepper(el)) {
+          el.dataset.autoStepper = "1";
+          return;
+        }
+
+        el.dataset.autoStepper = "1";
+        const isMonth = tp === "month";
+
+        // Target anchor to wrap (keep .dmy-date-wrap intact if present)
+        const anchor = (el.parentElement && el.parentElement.classList && el.parentElement.classList.contains("dmy-date-wrap"))
+          ? el.parentElement
+          : el;
+        const parent = anchor.parentNode;
+        if (!parent) return;
+
+        // Avoid breaking already compact flex containers by wrapping cleanly
+        const wrap = document.createElement("span");
+        wrap.className = "auto-date-stepper-wrap";
+        wrap.style.cssText = "display:inline-flex; align-items:center; gap:3px; max-width:100%;" + (anchor === el && el.style.width === "100%" ? " width:100%;" : "");
+
+        const col = document.createElement("span");
+        col.className = "date-stepper-col";
+        col.title = isMonth ? "تغيير الشهر" : "تغيير اليوم";
+        col.style.cssText = "display:inline-flex; flex-direction:column; gap:1px; flex-shrink:0;";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "date-step-btn";
+        upBtn.setAttribute("aria-label", isMonth ? "الشهر التالي" : "اليوم التالي");
+        upBtn.textContent = "▲";
+        upBtn.style.cssText = "line-height:1; font-size:0.56rem; padding:1px 4px; border:1px solid #dfcac5; background:#fdf9f8; color:#8e2f36; border-radius:3px; cursor:pointer;";
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "date-step-btn";
+        downBtn.setAttribute("aria-label", isMonth ? "الشهر السابق" : "اليوم السابق");
+        downBtn.textContent = "▼";
+        downBtn.style.cssText = upBtn.style.cssText;
+
+        const doStep = (delta, ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (el.disabled || el.readOnly) return;
+          el.value = isMonth ? shiftIsoMonth(el.value, delta) : shiftIsoDate(el.value, delta);
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+
+        upBtn.addEventListener("click", (e) => doStep(1, e));
+        downBtn.addEventListener("click", (e) => doStep(-1, e));
+
+        col.appendChild(upBtn);
+        col.appendChild(downBtn);
+
+        parent.insertBefore(wrap, anchor);
+        wrap.appendChild(anchor);
+        wrap.appendChild(col);
+
+        if (anchor === el && el.style.width === "100%") {
+          el.style.flex = "1 1 auto";
+          el.style.minWidth = "0";
+        }
+      }
+
+      function scanAll() {
+        document.querySelectorAll('input[type="month"], input[type="date"]').forEach(enhanceDateMonthInput);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", scanAll);
+      } else {
+        scanAll();
+      }
+
+      // Watch for dynamically rendered modals/tabs/forms
+      let t = null;
+      const obs = new MutationObserver(() => {
+        if (t) clearTimeout(t);
+        t = setTimeout(scanAll, 60);
+      });
+      if (document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
+      } else {
+        document.addEventListener("DOMContentLoaded", () => {
+          obs.observe(document.body, { childList: true, subtree: true });
+        });
+      }
+      window.__scanAllDateSteppers = scanAll;
+    })();
+  </script>
+
+
+  <style id="adminHubUniformCardsFinalOverride">
+    /* Force ALL cards in Admin Tools Hub to be perfectly uniform, spacious squares/tiles */
+    html body #adminToolsHubModal .admin-hub-col-list .admin-hub-card,
+    html body #adminToolsHubModal .admin-hub-card {
+      width: 100% !important;
+      height: 104px !important;
+      min-height: 104px !important;
+      max-height: 104px !important;
+      padding: 12px 14px !important;
+      margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+      border-radius: 14px !important;
+    }
+    html body #adminToolsHubModal .admin-hub-col-list .admin-hub-card-title,
+    html body #adminToolsHubModal .admin-hub-card-title {
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      white-space: normal !important;
+      word-break: normal !important;
+      overflow-wrap: break-word !important;
+      line-height: 1.42 !important;
+      font-size: 0.88rem !important;
+      font-weight: 800 !important;
+      margin: 0 !important;
+    }
+    html body #adminToolsHubModal .admin-hub-card-desc,
+    html body #adminToolsHubModal .admin-hub-card-sub {
+      display: none !important;
+    }
+    @media (min-width: 1024px) {
+      html body #adminToolsHubModal .admin-hub-shell {
+        max-width: 1320px !important;
+      }
+      html body #adminToolsHubModal .admin-hub-grid.admin-hub-cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+      }
+      html body #adminToolsHubModal .admin-hub-col-list {
+        gap: 10px !important;
+      }
+    }
+  </style>
+
+
+  <!-- نافذة كشوف بيانات السائقين (تليفونات / رخص / شهادة صحية + مخصص) -->
+  <div id="driverDirectoryExportModal" class="modal-bg hidden" style="z-index:1290;" onclick="if(event.target===this) closeDriverDirectoryExportModal()">
+    <div class="modal-box" style="width:min(95vw, 760px); max-width:760px; max-height:92vh; overflow-y:auto; padding:18px 20px;">
+      <div class="row-flex" style="justify-content:space-between; align-items:center; gap:10px; border-bottom:2px solid #e2cac5; padding-bottom:10px; margin-bottom:14px;">
+        <div>
+          <h3 style="margin:0; font-size:1.08rem; font-weight:900; color:#8e2f36;">📋 كشوف بيانات السائقين</h3>
+          <div style="font-size:0.76rem; color:#6e4e47; font-weight:700; margin-top:2px;">اختر نوع الكشف أو الأعمدة المطلوبة للتصدير أو الطباعة فوراً</div>
+        </div>
+        <button type="button" class="btn" style="padding:5px 12px; font-size:0.84rem; font-weight:900; background:#f4e4e1; color:#8e2f36; border:1px solid #dfcac5; border-radius:8px;" onclick="closeDriverDirectoryExportModal()">✕ إغلاق</button>
+      </div>
+
+      <div style="display:grid; gap:12px;">
+        <div>
+          <div style="font-size:0.82rem; font-weight:900; color:#8e2f36; margin-bottom:6px;">الكشوف الأساسية الجاهزة:</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+            <button type="button" class="btn dir-preset-btn" data-preset="phone" onclick="selectDirExportPreset('phone')" style="padding:11px 10px; font-size:0.84rem; font-weight:800; border:1.5px solid #8e2f36; background:#8e2f36; color:#fff; border-radius:10px; cursor:pointer;">📞 أرقام التليفونات</button>
+            <button type="button" class="btn dir-preset-btn" data-preset="license" onclick="selectDirExportPreset('license')" style="padding:11px 10px; font-size:0.84rem; font-weight:800; border:1.5px solid #dfcac5; background:#fbf3f1; color:#8e2f36; border-radius:10px; cursor:pointer;">🪪 رخص القيادة</button>
+            <button type="button" class="btn dir-preset-btn" data-preset="health" onclick="selectDirExportPreset('health')" style="padding:11px 10px; font-size:0.84rem; font-weight:800; border:1.5px solid #dfcac5; background:#fbf3f1; color:#8e2f36; border-radius:10px; cursor:pointer;">🏥 الشهادات الصحية</button>
+          </div>
+        </div>
+
+        <div style="background:#fbf3f1; border:1px solid #e2cac5; border-radius:10px; padding:11px 13px;">
+          <div style="font-size:0.8rem; font-weight:900; color:#8e2f36; margin-bottom:7px;">أو كشف مخصص (اختياري منفصل):</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:7px; font-size:0.82rem; font-weight:700; color:#111827;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="dir-col-chk" value="phone" checked onchange="syncDirCustomPreview()"> رقم الموبايل</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="dir-col-chk" value="licenseDegree" onchange="syncDirCustomPreview()"> درجة الرخصة</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="dir-col-chk" value="licenseExpiry" onchange="syncDirCustomPreview()"> تاريخ انتهاء الرخصة</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="dir-col-chk" value="healthCertExpiry" onchange="syncDirCustomPreview()"> انتهاء الشهادة الصحية</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="dir-col-chk" value="hireDate" onchange="syncDirCustomPreview()"> تاريخ التعيين</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="dir-col-chk" value="uniform" onchange="syncDirCustomPreview()"> مقاس اليونيفورم</label>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:#fdf9f8; border:1px solid #e2cac5; border-radius:9px; padding:8px 12px;">
+          <label style="font-size:0.8rem; font-weight:800; color:#8e2f36; display:flex; align-items:center; gap:8px;">
+            <span>نطاق السائقين:</span>
+            <select id="dirExportFilterSel" class="select" style="width:auto; padding:4px 8px; font-size:0.8rem; font-weight:800;" onchange="syncDirCustomPreview()">
+              <option value="all">جميع السائقين النشطين</option>
+              <option value="lic_alert">منتهي / قريب الانتهاء (رخصة فقط)</option>
+              <option value="hc_alert">منتهي / قريب الانتهاء (صحية فقط)</option>
+            </select>
+          </label>
+          <span id="dirExportCountTxt" style="font-size:0.8rem; font-weight:900; color:#8e2f36;"></span>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-top:4px;">
+          <button type="button" class="btn" style="padding:10px 18px; font-size:0.86rem; font-weight:900; background:#166534; color:#fff; border:none; border-radius:9px; cursor:pointer;" onclick="exportDriverDirectoryExcel()">📊 تصدير Excel</button>
+          <button type="button" class="btn" style="padding:10px 18px; font-size:0.86rem; font-weight:900; background:#8e2f36; color:#fff; border:none; border-radius:9px; cursor:pointer;" onclick="printDriverDirectoryPdf()">🖨️ طباعة / PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="driverDirectoryExportScript">
+    const __DIR_COL_LABELS = {
+      phone: "رقم الموبايل",
+      licenseDegree: "درجة الرخصة",
+      licenseExpiry: "تاريخ انتهاء الرخصة",
+      healthCertExpiry: "تاريخ انتهاء الشهادة الصحية",
+      hireDate: "تاريخ التعيين",
+      uniform: "مقاس اليونيفورم"
+    };
+
+    function __formatUniformValue(u) {
+      if (!u) return "";
+      if (typeof u === "string") return u;
+      if (typeof u === "object") {
+        const parts = [];
+        if (u.shirt || u.shirtSize || u.tshirt) parts.push("تيشيرت: " + (u.shirt || u.shirtSize || u.tshirt));
+        if (u.pants || u.pantsSize) parts.push("بنطلون: " + (u.pants || u.pantsSize));
+        if (u.jacket || u.jacketSize) parts.push("جاكيت: " + (u.jacket || u.jacketSize));
+        if (u.shoes || u.shoeSize) parts.push("حذاء: " + (u.shoes || u.shoeSize));
+        if (!parts.length) {
+          Object.keys(u).forEach(k => {
+            const v = u[k];
+            if (v !== null && v !== undefined && String(v).trim() !== "" && typeof v !== "object") {
+              parts.push(String(v));
+            }
+          });
+        }
+        return parts.join(" | ");
+      }
+      return String(u);
+    }
+
+    function __getDirSelectedCols() {
+      return Array.from(document.querySelectorAll("#driverDirectoryExportModal .dir-col-chk:checked")).map(c => c.value);
+    }
+
+    function __getDirFilteredDrivers() {
+      const f = (document.getElementById("dirExportFilterSel") || {}).value || "all";
+      const list = Array.isArray(state.drivers) ? state.drivers.slice() : [];
+      if (f === "all") return list;
+      const today = getTodayIso();
+      const soonDate = new Date();
+      soonDate.setDate(soonDate.getDate() + 30);
+      const soonIso = soonDate.toISOString().slice(0, 10);
+      return list.filter(d => {
+        const exp = f === "lic_alert" ? String(d.licenseExpiry || "").trim() : String(d.healthCertExpiry || "").trim();
+        return exp && exp <= soonIso;
+      });
+    }
+
+    function __getDirExpiryStatus(iso) {
+      const v = String(iso || "").trim();
+      if (!v) return "غير مسجل";
+      const today = getTodayIso();
+      if (v < today) return "منتهي";
+      const soonDate = new Date();
+      soonDate.setDate(soonDate.getDate() + 30);
+      if (v <= soonDate.toISOString().slice(0, 10)) return "قريب الانتهاء";
+      return "ساري";
+    }
+
+    function selectDirExportPreset(preset) {
+      const btns = document.querySelectorAll("#driverDirectoryExportModal .dir-preset-btn");
+      btns.forEach(b => {
+        const active = b.getAttribute("data-preset") === preset;
+        b.style.background = active ? "#8e2f36" : "#fbf3f1";
+        b.style.color = active ? "#fff" : "#8e2f36";
+        b.style.borderColor = active ? "#8e2f36" : "#dfcac5";
+      });
+      const wanted = preset === "phone"
+        ? ["phone"]
+        : (preset === "license" ? ["licenseDegree", "licenseExpiry"] : ["healthCertExpiry"]);
+      document.querySelectorAll("#driverDirectoryExportModal .dir-col-chk").forEach(chk => {
+        chk.checked = wanted.includes(chk.value);
+      });
+      const fSel = document.getElementById("dirExportFilterSel");
+      if (fSel) fSel.value = "all";
+      window.__activeDirPreset = preset;
+      syncDirCustomPreview();
+    }
+
+    function syncDirCustomPreview() {
+      const list = __getDirFilteredDrivers();
+      const el = document.getElementById("dirExportCountTxt");
+      if (el) el.textContent = `العدد: ${list.length} سائق`;
+    }
+
+    function openDriverDirectoryExportModal() {
+      const m = document.getElementById("driverDirectoryExportModal");
+      if (!m) return;
+      selectDirExportPreset(window.__activeDirPreset || "phone");
+      m.classList.remove("hidden");
+    }
+
+    function closeDriverDirectoryExportModal() {
+      const m = document.getElementById("driverDirectoryExportModal");
+      if (m) m.classList.add("hidden");
+    }
+
+    function __buildDirTableData() {
+      const cols = __getDirSelectedCols();
+      if (!cols.length) {
+        if (typeof toast === "function") toast("⚠️ اختار عمود واحد على الأقل.");
+        else alert("⚠️ اختار عمود واحد على الأقل.");
+        return null;
+      }
+      const drivers = __getDirFilteredDrivers();
+      const addLicStatus = cols.includes("licenseExpiry");
+      const addHcStatus = cols.includes("healthCertExpiry");
+
+      const headers = ["م", "الكود", "الاسم"];
+      cols.forEach(k => headers.push(__DIR_COL_LABELS[k] || k));
+      if (addLicStatus) headers.push("حالة الرخصة");
+      if (addHcStatus) headers.push("حالة الشهادة الصحية");
+
+      const rows = drivers.map((d, idx) => {
+        const r = [idx + 1, String(d.code || ""), String(d.name || "")];
+        cols.forEach(k => {
+          if (k === "uniform") r.push(__formatUniformValue(d.uniform));
+          else if (k === "licenseExpiry" || k === "healthCertExpiry" || k === "hireDate") r.push(String(d[k] || ""));
+          else r.push(String(d[k] || ""));
+        });
+        if (addLicStatus) r.push(__getDirExpiryStatus(d.licenseExpiry));
+        if (addHcStatus) r.push(__getDirExpiryStatus(d.healthCertExpiry));
+        return r;
+      });
+
+      const titleMap = {
+        phone: "كشف أرقام تليفونات السائقين",
+        license: "كشف رخص قيادة السائقين",
+        health: "كشف الشهادات الصحية للسائقين"
+      };
+      const title = titleMap[window.__activeDirPreset] || "كشف بيانات السائقين";
+      return { title, headers, rows };
+    }
+
+    function exportDriverDirectoryExcel() {
+      const data = __buildDirTableData();
+      if (!data) return;
+      if (typeof XLSX === "undefined") {
+        alert("مكتبة Excel غير محملة.");
+        return;
+      }
+      const aoa = [
+        [data.title + " — " + getTodayIso()],
+        [],
+        data.headers,
+        ...data.rows
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: data.headers.length - 1 } }];
+      const wb = XLSX.utils.book_new();
+      wb.Workbook = { Views: [{ RTL: true }] };
+      XLSX.utils.book_append_sheet(wb, ws, "كشف البيانات");
+      if (typeof applyA4PageSetupToWorkbook === "function") {
+        try { applyA4PageSetupToWorkbook(wb); } catch (e) {}
+      }
+      const fname = `ElAbd_Drivers_${window.__activeDirPreset || "custom"}_${getTodayIso()}.xlsx`;
+      if (typeof downloadWorkbookXlsx === "function") downloadWorkbookXlsx(wb, fname);
+      else XLSX.writeFile(wb, fname);
+    }
+
+    function printDriverDirectoryPdf() {
+      const data = __buildDirTableData();
+      if (!data) return;
+      const thHtml = data.headers.map(h => `<th>${escHtml(h)}</th>`).join("");
+      const trHtml = data.rows.map(r => `<tr>${r.map(v => `<td>${escHtml(String(v || ""))}</td>`).join("")}</tr>`).join("");
+      const w = window.open("", "_blank");
+      if (!w) {
+        alert("المتصفح منع فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة وجرب تاني.");
+        return;
+      }
+      w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escHtml(data.title)}</title>
+        <style>
+          @page { size: A4 ${data.headers.length > 6 ? "landscape" : "portrait"}; margin: 10mm; }
+          body { font-family: Cairo, Tahoma, Arial, sans-serif; direction: rtl; color: #111; margin: 0; }
+          h2 { margin: 0 0 4px; color: #8e2f36; font-size: 16px; text-align: center; }
+          .sub { text-align: center; font-size: 11px; color: #555; margin-bottom: 10px; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          th, td { border: 1px solid #999; padding: 5px 7px; text-align: center; }
+          th { background: #8e2f36; color: #fff; font-weight: 800; }
+          tr:nth-child(even) td { background: #faf5f4; }
+          .no-print { text-align: center; margin-bottom: 10px; }
+          @media print { .no-print { display: none; } }
+        </style></head><body>
+        <div class="no-print"><button onclick="window.print()" style="padding:6px 16px;font-weight:bold;cursor:pointer;">🖨️ طباعة / حفظ PDF</button></div>
+        <h2>شركة العبد للأغذية — ${escHtml(data.title)}</h2>
+        <div class="sub">تاريخ الاستخراج: ${escHtml(getTodayIso())} • عدد السائقين: ${data.rows.length}</div>
+        <table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>
+      </body></html>`);
+      w.document.close();
+    }
+  </script>
+
+
+  <style id="globalA4FullPagePrintStyle">
+    @media print {
+      /* All single-page portrait official printouts (penalty notice, appeal form, behavioral log, monthly summary, etc.) */
+      body.print-single:not(.print-cert) #singleReport {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      body.print-single:not(.print-cert) #singleReport > .penalty-sheet-print,
+      body.print-single:not(.print-cert) #singleReport > .official-card,
+      body.print-single:not(.print-cert) #singleReport > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 270mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        padding: 16mm 14mm !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+      }
+      body.print-single:not(.print-cert) #singleReport table th,
+      body.print-single:not(.print-cert) #singleReport table td {
+        padding: 9px 10px !important;
+        font-size: 0.9rem !important;
+      }
+      body.print-single:not(.print-cert) #singleReport h2,
+      body.print-single:not(.print-cert) #singleReport h3 {
+        line-height: 1.45 !important;
+      }
+    }
+  </style>
+
+
+  <style id="presPrintAndMobileReadinessFixStyle">
+    /* 1. Fix blank white-on-white header when printing System Overview (مقدمة وشرح المنظومة) */
+    @media print {
+      .pres-hero,
+      #singleReport .pres-hero {
+        background: #fdf8f4 !important;
+        background-image: none !important;
+        border: 2px solid #c9a86a !important;
+        border-right: 6px solid #8e2f36 !important;
+        color: #111827 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        padding: 14px 18px !important;
+        border-radius: 10px !important;
+      }
+      .pres-hero *,
+      #singleReport .pres-hero * {
+        color: #6e1623 !important;
+        text-shadow: none !important;
+        opacity: 1 !important;
+      }
+      .pres-hero h2,
+      #singleReport .pres-hero h2 {
+        color: #6e1623 !important;
+        font-size: 1.25rem !important;
+      }
+    }
+
+    /* 2. Fix Mobile Daily Readiness Bar shifted left (stack head on top, full-width centered grid) */
+    @media (max-width: 700px) {
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 10px !important;
+      }
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head {
+        width: 100% !important;
+        border-inline-end: none !important;
+        padding-inline-end: 0 !important;
+        border-bottom: 1px dashed #e2cac5 !important;
+        padding-bottom: 8px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+      }
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head > div:first-child {
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: auto !important;
+        gap: 8px !important;
+      }
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessDetailsWrap,
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-tabs,
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessPillsBox,
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessInlineNamesBox {
+        width: 100% !important;
+        grid-column: auto !important;
+        margin-inline: 0 !important;
+      }
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-tabs {
+        justify-content: center !important;
+      }
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessPillsBox.readiness-grid-6 {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+
+  <script id="cloudStorageMeterScript">
+    function updateCloudStorageMeter() {
+      const card = document.getElementById("cloudStorageMeterCard");
+      if (!card) return;
+      try {
+        const totalLimitBytes = 1024 * 1024 * 1024; // 1.00 GB Firebase Spark free tier
+        const jsonStr = JSON.stringify(state || {});
+        const usedBytes = new Blob([jsonStr]).size;
+        const usedKB = usedBytes / 1024;
+        const usedMB = usedKB / 1024;
+        const remMB = Math.max(0, 1024 - usedMB);
+        const pct = (usedBytes / totalLimitBytes) * 100;
+
+        let lsBytes = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || "";
+          const v = localStorage.getItem(k) || "";
+          lsBytes += (k.length + v.length) * 2;
+        }
+        const lsKB = lsBytes / 1024;
+        const drvCount = Array.isArray(state && state.drivers) ? state.drivers.length : 0;
+
+        const usedEl = document.getElementById("csmUsedTxt");
+        const remEl = document.getElementById("csmRemTxt");
+        const pctEl = document.getElementById("csmPctBadge");
+        const barEl = document.getElementById("csmProgressBar");
+        const subEl = document.getElementById("csmLocalSubTxt");
+
+        if (usedEl) usedEl.textContent = usedMB >= 1 ? `${usedMB.toFixed(2)} MB` : `${usedKB.toFixed(1)} KB`;
+        if (remEl) remEl.textContent = `${remMB.toFixed(2)} MB`;
+        if (pctEl) pctEl.textContent = pct < 0.01 ? "< 0.01%" : `${pct.toFixed(2)}%`;
+        if (barEl) barEl.style.width = `${Math.max(1.2, Math.min(100, pct))}%`;
+        if (subEl) subEl.textContent = `التخزين المحلي على المتصفح: ${lsKB.toFixed(1)} KB (يشمل ${drvCount} سائق نشط)`;
+      } catch (e) {}
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setTimeout(updateCloudStorageMeter, 400);
+    });
+    document.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest('#mainTabBtn_adv, #mainTabBtn_save, #mainTabBtn_settings, [onclick*="adv"], [onclick*="save"], [onclick*="push"], [onclick*="pull"]')) {
+        setTimeout(updateCloudStorageMeter, 80);
+      }
+    });
+    window.updateCloudStorageMeter = updateCloudStorageMeter;
+  </script>
+
+
+  <style id="lighterBurgundyTabsAndTitlesStyle">
+    :root {
+      --burgundy-soft-one-step: #a6424a;
+      --burgundy-soft-hover: #963840;
+    }
+    /* Main & sub active tabs, buttons, active filter pills, and column titles (HEADER UNTOUCHED) */
+    html body .main-nav-btn.active,
+    html body .tab.active,
+    html body .filter-chip.active,
+    html body .r-pill.active,
+    html body .readiness-tab.active,
+    html body #adminToolsHubModal .admin-hub-col-title,
+    html body .btn-primary:not(header .btn-primary):not(.top-header .btn-primary),
+    html body #driverDirectoryExportModal .dir-preset-btn[style*="8e2f36"],
+    html body #cardMonthSummaryPanel strong,
+    html body .section-title:not(header *),
+    html body .card-title:not(header *) {
+      background-color: #a6424a !important;
+      border-color: #a6424a !important;
+      color: #ffffff !important;
+    }
+    /* Keep text-only titles/headings lighter burgundy WITHOUT forcing white background */
+    html body #adminToolsHubModal .admin-hub-card-title,
+    html body #adminToolsHubModal h3,
+    html body #executiveDashboardBody h3,
+    html body #executiveDashboardBody h4,
+    html body #opsAnalyticsBody h3,
+    html body #opsAnalyticsBody h4,
+    html body #driverDirectoryExportModal h3,
+    html body #cloudStorageMeterCard > div:first-child > div:first-child > div,
+    html body #presentationContent h3,
+    html body #cardMonthSummaryPanel strong {
+      background-color: transparent !important;
+      border-color: transparent !important;
+      color: #a6424a !important;
+    }
+    /* Active main-nav/tab/filter buttons keep crisp white text on lighter burgundy */
+    html body .main-nav-btn.active *,
+    html body .tab.active *,
+    html body .filter-chip.active *,
+    html body .r-pill.active *,
+    html body .readiness-tab.active *,
+    html body #adminToolsHubModal .admin-hub-col-title * {
+      color: #ffffff !important;
+    }
+    html body .main-nav-btn.active:hover,
+    html body .tab.active:hover,
+    html body .filter-chip.active:hover,
+    html body .btn-primary:not(header .btn-primary):hover {
+      background-color: #963840 !important;
+      border-color: #963840 !important;
+    }
+    /* Keep text-based section accents one shade lighter burgundy */
+    html body #dailyReadinessBar .readiness-tabs button.active,
+    html body #dailyReadinessBar .rd-tab.active {
+      background-color: #a6424a !important;
+      border-color: #a6424a !important;
+      color: #ffffff !important;
+    }
+    html body #driverDirectoryExportModal .dir-preset-btn:hover {
+      filter: brightness(0.97);
+    }
+  </style>
 
 </body></html>
