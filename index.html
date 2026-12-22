@@ -8,7 +8,7 @@
   <title>شركة العبد للأغذية — مركز تحكم الأسطول</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" onload="this.onload=null;this.rel=\'stylesheet\'">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap"></noscript>
   <style>
     /* =====================================================================
@@ -1218,7 +1218,7 @@ color: #ffffff;
       body.print-single > * { display: none !important; }
       .card-page1, .card-page2 { display: block; width: 190mm; height: 277mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
       .card-page2 { break-before: page; page-break-before: always; margin-top: 0 !important; }
-      #singleReport .official-card { display: block !important; width: 210mm; max-width: 210mm; height: 594mm; padding: 10mm; margin: 0; font-size: 8pt; line-height: 1.12; }
+      #singleReport .official-card { display: block !important; width: 100%; max-width: 194mm; height: auto; padding: 8mm; margin: 0 auto; font-size: 8pt; line-height: 1.12; }
       #singleReport .official-card .iso-head { min-height: 16mm; margin-bottom: 3px; padding: 2px 5px; }
       #singleReport .official-card img { height: 34px !important; }
       #singleReport .official-card .iso-title { font-size: 13pt; }
@@ -13989,9 +13989,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         let rows = [];
         const fname = (file.name || "").toLowerCase();
         if (fname.endsWith(".csv")) {
-          rows = parseCsvText(await file.text());
+          rows = parseCsvText(await readFileTextSmart(file));
         } else {
-          const txt = await file.text();
+          const txt = await readFileTextSmart(file);
           if (txt.includes("<table") || txt.includes("<tr")) {
             const doc = new DOMParser().parseFromString(txt, "text/html");
             rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
@@ -14833,7 +14833,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           wb.SheetNames.map((_, i) => `<Relationship Id=\"rId${i+1}\" Target=\"worksheets/sheet${i+1}.xml\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\"/>`).join("") + "</Relationships>"
       };
       wb.SheetNames.forEach((name, si) => {
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: false });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: true }).map(r => r.map(v => {
+          if (v instanceof Date && !isNaN(v.getTime())) {
+            const y = v.getUTCFullYear(), m = String(v.getUTCMonth() + 1).padStart(2, "0"), d = String(v.getUTCDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+          }
+          return v;
+        }));
         const esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
         const col = n => { let out=""; for(n++; n; n=Math.floor((n-1)/26)) out=String.fromCharCode(65+(n-1)%26)+out; return out; };
         const body = rows.map((row, ri) => `<row r=\"${ri+1}\">${row.map((v, ci) => v === "" || v == null ? "" : `<c r=\"${col(ci)}${ri+1}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">${esc(v)}</t></is></c>`).join("")}</row>`).join("");
@@ -15694,14 +15700,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       try {
         let rows;
         if (file.name.toLowerCase().endsWith(".csv")) {
-          rows = parseCsvText(await file.text());
+          rows = parseCsvText(await readFileTextSmart(file));
         } else if (file.name.toLowerCase().endsWith(".xls")) {
           try {
             const entries = await unzipXlsxEntries(await file.arrayBuffer());
             rows = parseXlsxRows(entries) || [];
           } catch (_) { rows = []; }
           if (!rows.length) {
-            const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+            const doc = new DOMParser().parseFromString(await readFileTextSmart(file), "text/html");
             rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
               Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
             );
@@ -15722,7 +15728,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!file) return;
       try {
         if (file.name.toLowerCase().endsWith(".csv")) {
-          const txt = await file.text();
+          const txt = await readFileTextSmart(file);
           const rows = parseCsvText(txt);
           applyScheduleRows(rows);
         } else {
@@ -15905,14 +15911,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       try {
         let rows;
         if (file.name.toLowerCase().endsWith(".csv")) {
-          rows = parseCsvText(await file.text());
+          rows = parseCsvText(await readFileTextSmart(file));
         } else if (file.name.toLowerCase().endsWith(".xls")) {
           try {
             const entries = await unzipXlsxEntries(await file.arrayBuffer());
             rows = parseXlsxRows(entries) || [];
           } catch (_) { rows = []; }
           if (!rows.length) {
-            const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+            const doc = new DOMParser().parseFromString(await readFileTextSmart(file), "text/html");
             rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
               Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
             );
@@ -15933,7 +15939,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!file) return;
       try {
         if (file.name.toLowerCase().endsWith(".csv")) {
-          const txt = await file.text();
+          const txt = await readFileTextSmart(file);
           const rows = parseCsvText(txt);
           applyLicenseRows(rows);
         } else if (file.name.toLowerCase().endsWith(".xls")) {
@@ -15943,7 +15949,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             rows = parseXlsxRows(entries) || [];
           } catch (_) { rows = []; }
           if (!rows.length) {
-            const txt = await file.text();
+            const txt = await readFileTextSmart(file);
             const doc = new DOMParser().parseFromString(txt, "text/html");
             rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
               Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
@@ -18530,7 +18536,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       try {
         document.getElementById("gpsFileNameLbl").textContent = file.name;
         if (file.name.toLowerCase().endsWith(".csv")) {
-          const rows = parseCsvText(await file.text());
+          const rows = parseCsvText(await readFileTextSmart(file));
           window._gpsEntries = null;
           window._gpsSheets = [{ name: "CSV", rows }];
           const sel = document.getElementById("gpsSheetSelect");
@@ -19060,7 +19066,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!file) return;
       try {
         const rows = file.name.toLowerCase().endsWith(".csv")
-          ? parseCsvText(await file.text())
+          ? parseCsvText(await readFileTextSmart(file))
           : parseXlsxRows(await unzipXlsxEntries(await file.arrayBuffer()));
         if (!rows || rows.length < 2) throw new Error("empty");
         let hdrIdx = 0;
@@ -20579,13 +20585,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!file) return;
       try {
         let rows;
-        if (file.name.toLowerCase().endsWith(".csv")) rows = parseCsvText(await file.text());
+        if (file.name.toLowerCase().endsWith(".csv")) rows = parseCsvText(await readFileTextSmart(file));
         else if (file.name.toLowerCase().endsWith(".xls")) {
           try {
             rows = parseXlsxRows(await unzipXlsxEntries(await file.arrayBuffer())) || [];
           } catch (_) { rows = []; }
           if (!rows.length) {
-            const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+            const doc = new DOMParser().parseFromString(await readFileTextSmart(file), "text/html");
             rows = Array.from(doc.querySelectorAll("table tr")).map(tr => Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim()));
           }
         } else {
@@ -20699,7 +20705,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!file) return;
       try {
         let rows;
-        if (file.name.toLowerCase().endsWith(".csv")) rows = parseCsvText(await file.text());
+        if (file.name.toLowerCase().endsWith(".csv")) rows = parseCsvText(await readFileTextSmart(file));
         else rows = parseXlsxRows(await unzipXlsxEntries(await file.arrayBuffer()));
         applyUniformRows(rows);
       } catch (err) {
@@ -21006,7 +21012,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!_certPageStyle) {
         _certPageStyle = document.createElement("style");
         _certPageStyle.id = "certDynamicPageSize";
-        document.head.appendChild(_certPageStyle);
+        document.body.appendChild(_certPageStyle);
       }
       _certPageStyle.textContent = "@media print { @page certLandscape { size: A4 landscape; margin: 6mm; } }";
       box.classList.add("print-one-page");
@@ -21276,7 +21282,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const prevArea = document.getElementById("kpiImpPreviewArea");
       try {
         const entries = file.name.toLowerCase().endsWith(".csv")
-          ? { __csv: parseCsvText(await file.text()) }
+          ? { __csv: parseCsvText(await readFileTextSmart(file)) }
           : await unzipXlsxEntries(await file.arrayBuffer());
         const sheetMap = entries.__csv ? { Sheet1: "__csv" } : getXlsxSheetEntriesMap(entries);
         const getRows = sKey => sKey === "__csv" ? entries.__csv : parseXlsxRows(entries, sKey);
@@ -22272,7 +22278,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           ws["!margins"] = { left: 0.25, right: 0.25, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 };
           ws["!pageSetup"] = {
             paperSize: 9,
-            orientation: "landscape",
+            orientation: (() => { try { if (!ws["!ref"] || typeof XLSX === "undefined" || !XLSX.utils || !XLSX.utils.decode_range) return "portrait"; const rng = XLSX.utils.decode_range(ws["!ref"]); return (rng.e.c - rng.s.c + 1) > 10 ? "landscape" : "portrait"; } catch (_) { return "portrait"; } })(),
             fitToWidth: 1,
             fitToHeight: 0,
             horizontalCentered: true,
@@ -22307,19 +22313,76 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       return false;
     }
 
+
+    /* === ELABD UNIFIED SMART ENCODING & SAFE VOICE HANDLERS === */
+    function decodeTextBytesSmart(input) {
+      const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        return new TextDecoder("utf-8").decode(bytes.subarray(3));
+      }
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+      }
+      if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+      }
+      try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch (_) {
+        try {
+          return new TextDecoder("windows-1256").decode(bytes);
+        } catch (__) {
+          return new TextDecoder("utf-8").decode(bytes);
+        }
+      }
+    }
+    async function readFileTextSmart(file) {
+      if (!file) return "";
+      if (typeof file.arrayBuffer === "function") {
+        const buf = await file.arrayBuffer();
+        return decodeTextBytesSmart(buf);
+      }
+      return await file.text();
+    }
+    if (typeof window.closeVoiceModal !== "function") {
+      window.closeVoiceModal = function() {
+        const m = document.getElementById("voiceConfirmModal");
+        if (m) m.classList.add("hidden");
+        window._pendingVoiceDraft = null;
+      };
+    }
+    if (typeof window.applyPendingVoiceDraft !== "function") {
+      window.applyPendingVoiceDraft = function() {
+        const m = document.getElementById("voiceConfirmModal");
+        if (m) m.classList.add("hidden");
+        if (typeof toast === "function") toast("تم إغلاق نافذة الصوت — الميزة غير مفعّلة في هذه النسخة.");
+      };
+    }
+
     function downloadHtmlTableAsXlsx(htmlDoc, filename) {
       const xlsxName = String(filename || "export.xlsx").replace(/\.xls$/i, ".xlsx");
       try {
-        if (typeof XLSX !== "undefined" && XLSX.utils && XLSX.utils.table_to_book) {
+        if (typeof XLSX !== "undefined" && XLSX.utils && XLSX.utils.table_to_sheet && XLSX.utils.book_new) {
           const parser = new DOMParser();
           const parsed = parser.parseFromString(String(htmlDoc || ""), "text/html");
-          const tbl = parsed.querySelector("table");
-          if (tbl) {
-            const wb = XLSX.utils.table_to_book(tbl, { sheet: "Sheet1", raw: false });
-            const ws = wb.Sheets[wb.SheetNames[0]];
-            if (ws) ws["!views"] = [{ rightToLeft: true }];
-            wb.Workbook = wb.Workbook || {};
-            wb.Workbook.Views = [{ RTL: true }];
+          const tables = Array.from(parsed.querySelectorAll("table")).filter(t => t.rows && t.rows.length > 0);
+          if (tables.length > 0) {
+            const wb = XLSX.utils.book_new();
+            wb.Workbook = { Views: [{ RTL: true }] };
+            const usedNames = new Set();
+            tables.forEach((tbl, idx) => {
+              const ws = XLSX.utils.table_to_sheet(tbl, { raw: true });
+              ws["!views"] = [{ rightToLeft: true }];
+              let baseName = String(tbl.getAttribute("data-sheet-name") || tbl.getAttribute("aria-label") || (tables.length === 1 ? "Sheet1" : `Sheet${idx + 1}`)).trim();
+              baseName = baseName.replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || `Sheet${idx + 1}`;
+              let sheetName = baseName;
+              let c = 2;
+              while (usedNames.has(sheetName)) {
+                sheetName = `${baseName.slice(0, 25)}_${c++}`;
+              }
+              usedNames.add(sheetName);
+              XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
             if (downloadWorkbookXlsx(wb, xlsxName)) return true;
           }
         }
@@ -22487,7 +22550,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         let grid = [];
         const nameLower = String(file.name || "").toLowerCase();
         if (nameLower.endsWith(".csv")) {
-          grid = parseCsvText(await file.text());
+          grid = parseCsvText(await readFileTextSmart(file));
         } else if (nameLower.endsWith(".xlsx")) {
           const buf = await file.arrayBuffer();
           const entries = await unzipXlsxEntries(buf);
@@ -22495,7 +22558,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (!sheetEntry) throw new Error("تعذر قراءة ورقة العمل من ملف xlsx");
           grid = parseXlsxRows(entries, sheetEntry);
         } else {
-          const txt = await file.text();
+          const txt = await readFileTextSmart(file);
           if (/<tr[\s>]/i.test(txt)) {
             const doc = new DOMParser().parseFromString(txt, "text/html");
             grid = Array.from(doc.querySelectorAll("tr")).map(tr =>
@@ -23217,27 +23280,34 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (typeof XLSX !== "undefined" && XLSX.utils && typeof downloadWorkbookXlsx === "function") {
         try {
           const aoa = [
-            [`شركة العبد للأغذية — كشف كيلومترات السائقين لشهر ${mStr}`],
-            ["كود السائق", "اسم السائق", "بداية الشهر", "نهاية الشهر", "إجمالي الكيلومتر"]
+            [`شيت الكيلومتر الشهري — بند 2 (الشهر: ${mStr} | المستهدف: ${target} كم/ساعة)`],
+            ["م", "الكود", "الاسم", "عدد ساعات العمل", "الكيلومتر", "المعدل"]
           ];
-          drivers.forEach((d, idx) => {
-            const st = getDriverKmEntry(d.code, mStr);
+          drivers.forEach((drv, idx) => {
+            const workedRaw = (typeof calculateCalendarMonthWorkedHours === "function")
+              ? calculateCalendarMonthWorkedHours(drv.code, mStr)
+              : (calculateMonthOvertime(drv.code, mStr)?.monthWorkedHours || 0);
+            const workedHrs = Math.round((Number(workedRaw) || 0) * 10) / 10;
+            const mk = getMonthKpi(drv.code, mStr);
+            const hasKm = (mk.tech.t2?.km !== undefined && mk.tech.t2?.km !== null && mk.tech.t2?.km !== "");
+            const kmNum = hasKm ? Number(mk.tech.t2.km) : null;
             const r = idx + 3;
             aoa.push([
-              String(d.code || ""),
-              String(d.name || ""),
-              st.start === "" || st.start == null ? "" : Number(st.start),
-              st.end === "" || st.end == null ? "" : Number(st.end),
-              { f: `IF(OR(C${r}="",D${r}=""),"",D${r}-C${r})` }
+              idx + 1,
+              String(drv.code || ""),
+              String(drv.name || ""),
+              workedHrs,
+              (kmNum !== null && Number.isFinite(kmNum)) ? kmNum : "",
+              { f: `IF(AND(D${r}>0,E${r}>0),ROUND(E${r}/D${r},2),"")` }
             ]);
           });
           const ws = XLSX.utils.aoa_to_sheet(aoa);
-          ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
-          ws["!cols"] = [{ wch: 12 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 16 }];
+          ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+          ws["!cols"] = [{ wch: 6 }, { wch: 11 }, { wch: 30 }, { wch: 16 }, { wch: 14 }, { wch: 12 }];
           ws["!views"] = [{ rightToLeft: true }];
           const wb = XLSX.utils.book_new();
           wb.Workbook = { Views: [{ RTL: true }] };
-          XLSX.utils.book_append_sheet(wb, ws, `Km_${mStr}`);
+          XLSX.utils.book_append_sheet(wb, ws, `Monthly_Km_${mStr}`.slice(0, 31));
           if (downloadWorkbookXlsx(wb, `Monthly_Km_${mStr}.xlsx`)) {
             toast(`✓ تم تصدير شيت الكيلومتر (.xlsx بمعادلة تلقائية) (${drivers.length} سائق — ${mStr})`);
             return;
@@ -23272,9 +23342,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         let rows = [];
         const fname = (file.name || "").toLowerCase();
         if (fname.endsWith(".csv")) {
-          rows = parseCsvText(await file.text());
+          rows = parseCsvText(await readFileTextSmart(file));
         } else {
-          const txt = await file.text();
+          const txt = await readFileTextSmart(file);
           if (txt.includes("<table") || txt.includes("<tr")) {
             const doc = new DOMParser().parseFromString(txt, "text/html");
             rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
@@ -29745,7 +29815,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         let rows = [];
         const fname = String(file.name || "").toLowerCase();
         if (fname.endsWith(".csv") || fname.endsWith(".tsv") || fname.endsWith(".txt")) {
-          const txt = await file.text();
+          const txt = await readFileTextSmart(file);
           const sep = txt.includes("\t") ? "\t" : (txt.includes(";") && !txt.includes(",") ? ";" : ",");
           rows = txt.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, "").trim()));
         } else if (typeof unzipXlsxEntries === "function" && typeof parseXlsxRows === "function") {
@@ -30306,7 +30376,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     /* Only the excellence certificate carries print-cert and receives landscape paper. */
     body.print-cert > #singleReport,
     body.print-cert > #singleReport.print-one-page {
-      page: certLandscape !important;
+      page: certLandscape;
       max-width: 285mm !important;
     }
     body.print-cert > #singleReport .cert-sheet-print {
