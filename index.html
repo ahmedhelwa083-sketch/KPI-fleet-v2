@@ -22359,8 +22359,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       };
     }
 
-    function downloadHtmlTableAsXlsx(htmlDoc, filename) {
+    function downloadHtmlTableAsXlsx(htmlDoc, filename, opts) {
       const xlsxName = String(filename || "export.xlsx").replace(/\.xls$/i, ".xlsx");
+      const stackSingleSheet = !!(opts && opts.singleSheet) || /كشف_اليونيفورم/.test(xlsxName);
       try {
         if (typeof XLSX !== "undefined" && XLSX.utils && XLSX.utils.table_to_sheet && XLSX.utils.book_new) {
           const parser = new DOMParser();
@@ -22369,20 +22370,44 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (tables.length > 0) {
             const wb = XLSX.utils.book_new();
             wb.Workbook = { Views: [{ RTL: true }] };
-            const usedNames = new Set();
-            tables.forEach((tbl, idx) => {
-              const ws = XLSX.utils.table_to_sheet(tbl, { raw: true });
+            if (stackSingleSheet && tables.length > 1) {
+              const combinedAoa = [];
+              const combinedMerges = [];
+              tables.forEach((tbl, idx) => {
+                if (idx > 0) combinedAoa.push([]);
+                const startRow = combinedAoa.length;
+                const tws = XLSX.utils.table_to_sheet(tbl, { raw: true });
+                const rows = XLSX.utils.sheet_to_json(tws, { header: 1, defval: "", raw: true });
+                rows.forEach(r => combinedAoa.push(r));
+                if (Array.isArray(tws["!merges"])) {
+                  tws["!merges"].forEach(mg => {
+                    combinedMerges.push({
+                      s: { r: mg.s.r + startRow, c: mg.s.c },
+                      e: { r: mg.e.r + startRow, c: mg.e.c }
+                    });
+                  });
+                }
+              });
+              const ws = XLSX.utils.aoa_to_sheet(combinedAoa);
+              if (combinedMerges.length) ws["!merges"] = combinedMerges;
               ws["!views"] = [{ rightToLeft: true }];
-              let baseName = String(tbl.getAttribute("data-sheet-name") || tbl.getAttribute("aria-label") || (tables.length === 1 ? "Sheet1" : `Sheet${idx + 1}`)).trim();
-              baseName = baseName.replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || `Sheet${idx + 1}`;
-              let sheetName = baseName;
-              let c = 2;
-              while (usedNames.has(sheetName)) {
-                sheetName = `${baseName.slice(0, 25)}_${c++}`;
-              }
-              usedNames.add(sheetName);
-              XLSX.utils.book_append_sheet(wb, ws, sheetName);
-            });
+              XLSX.utils.book_append_sheet(wb, ws, "كشف اليونيفورم");
+            } else {
+              const usedNames = new Set();
+              tables.forEach((tbl, idx) => {
+                const ws = XLSX.utils.table_to_sheet(tbl, { raw: true });
+                ws["!views"] = [{ rightToLeft: true }];
+                let baseName = String(tbl.getAttribute("data-sheet-name") || tbl.getAttribute("aria-label") || (tables.length === 1 ? "Sheet1" : `Sheet${idx + 1}`)).trim();
+                baseName = baseName.replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || `Sheet${idx + 1}`;
+                let sheetName = baseName;
+                let c = 2;
+                while (usedNames.has(sheetName)) {
+                  sheetName = `${baseName.slice(0, 25)}_${c++}`;
+                }
+                usedNames.add(sheetName);
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+              });
+            }
             if (downloadWorkbookXlsx(wb, xlsxName)) return true;
           }
         }
@@ -23297,8 +23322,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               String(drv.code || ""),
               String(drv.name || ""),
               workedHrs,
-              (kmNum !== null && Number.isFinite(kmNum)) ? kmNum : "",
-              { f: `IF(AND(D${r}>0,E${r}>0),ROUND(E${r}/D${r},2),"")` }
+              (kmNum !== null && Number.isFinite(kmNum)) ? kmNum : null,
+              { f: `IF(AND(ISNUMBER(D${r}),ISNUMBER(E${r}),D${r}>0,E${r}>0),ROUND(E${r}/D${r},2),"")` }
             ]);
           });
           const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -26213,6 +26238,8 @@ if ('serviceWorker' in navigator) {
         }
 
         if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(ev.key)) return;
+        const _admHubOpen = document.getElementById("adminToolsHubModal");
+        if (_admHubOpen && !_admHubOpen.classList.contains("hidden")) return;
         // v13: Keyboard arrow navigation inside Quick Overtime modal inputs
         const _ae = document.activeElement;
         if (_ae && _ae.matches && (_ae.matches(".batch-ot-in, .batch-ot-out, .batch-drv-ot-in, .batch-drv-ot-out")) && typeof window.batchOtMobileNav === "function") {
@@ -30081,6 +30108,29 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       box-shadow: 0 0 0 4px rgba(212, 176, 106, 0.35), 0 6px 14px rgba(17, 24, 39, 0.12) !important;
       border-color: #832232 !important;
     }
+    #adminToolsHubModal .admin-hub-card-desc,
+    #adminToolsHubModal .admin-hub-card-sub {
+      display: none !important;
+    }
+    #adminToolsHubModal .admin-hub-card {
+      width: 100% !important;
+      height: 58px !important;
+      min-height: 58px !important;
+      max-height: 58px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 10px !important;
+      padding: 8px 14px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+    #adminToolsHubModal .admin-hub-card-title {
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      line-height: 1.3 !important;
+    }
   </style>
   <script id="adminHubKeyboardNavV37">
     (function setupAdminHubKeyboardNav() {
@@ -30135,14 +30185,31 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           cards[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
           return;
         }
-        // RTL grid: ArrowLeft moves forward (+1), ArrowRight moves back (-1)
-        let next = idx;
-        if (e.key === "ArrowLeft") next = Math.min(cards.length - 1, idx + 1);
-        else if (e.key === "ArrowRight") next = Math.max(0, idx - 1);
-        else if (e.key === "ArrowDown") next = Math.min(cards.length - 1, idx + cols);
-        else if (e.key === "ArrowUp") next = Math.max(0, idx - cols);
-        cards[next].focus();
-        cards[next].scrollIntoView({ block: "nearest", behavior: "smooth" });
+        // Single-step spatial navigation so Arrow keys never skip cards across columns/rows
+        const cr = cards[idx].getBoundingClientRect();
+        const cx = cr.left + cr.width / 2;
+        const cy = cr.top + cr.height / 2;
+        let best = null;
+        let bestScore = Infinity;
+        for (const el of cards) {
+          if (el === cards[idx]) continue;
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          const dx = x - cx;
+          const dy = y - cy;
+          let ok = false, primary = 0, cross = 0;
+          if (e.key === "ArrowRight") { ok = dx > 6; primary = dx; cross = Math.abs(dy); }
+          else if (e.key === "ArrowLeft") { ok = dx < -6; primary = -dx; cross = Math.abs(dy); }
+          else if (e.key === "ArrowDown") { ok = dy > 6; primary = dy; cross = Math.abs(dx); }
+          else if (e.key === "ArrowUp") { ok = dy < -6; primary = -dy; cross = Math.abs(dx); }
+          if (!ok) continue;
+          const score = primary + cross * 2.2;
+          if (score < bestScore) { bestScore = score; best = el; }
+        }
+        const targetCard = best || cards[idx];
+        targetCard.focus();
+        targetCard.scrollIntoView({ block: "nearest", behavior: "smooth" });
       });
     })();
   </script>
