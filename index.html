@@ -16642,12 +16642,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           return;
         }
 
-        // Show pending state until Firestore confirms upload
+        // Show immediate local-save confirmation while Firestore uploads in background
         updateHeaderBadges(saved.lastSavedAt, "pending");
+        toast(`✓ تم الحفظ على الجهاز (${saved.drivers.length} سائق) — جاري الرفع للسحابة…`);
         const pushAttempt = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
           ? Promise.race([
               Promise.resolve(window.ElAbdFirestore.push(false)).catch(() => false),
-              new Promise(res => setTimeout(() => { if (!window._lastFsError) window._lastFsError = 'بطء اتصال بالسحابة'; res(false); }, 25000))
+              new Promise(res => setTimeout(() => { if (!window._lastFsError) window._lastFsError = 'بطء اتصال بالسحابة'; res(false); }, 10000))
             ])
           : Promise.resolve(false);
 
@@ -19324,7 +19325,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const code = normalizeRosterCode(row[codeCol]);
           const drv = findDriverByCode(code);
           if (!drv) continue;
-          const rawQ = String(row[quotaCol] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(",", ".");
+          const rawQ = String(row[quotaCol] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[\u066B\u066C,]/g, ".");
           if (rawQ === "") continue;
           const numQ = Number(rawQ);
           if (Number.isFinite(numQ) && numQ >= 0) {
@@ -21325,9 +21326,6 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     function bootFleetApp() {
-      if (!__CLEAN_HTML_SHELL__) {
-        try { __CLEAN_HTML_SHELL__ = "<!DOCTYPE html>\n" + document.documentElement.outerHTML; } catch (_) {}
-      }
       const lockLogoEl = document.getElementById("lockElAbdLogo");
       if (lockLogoEl && typeof CARD_LOGO === "string" && CARD_LOGO) {
         lockLogoEl.src = CARD_LOGO;
