@@ -11147,6 +11147,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         state.behavioralLogs = Array.isArray(parsed.behavioralLogs) ? parsed.behavioralLogs : [];
         state.investigationLogs = Array.isArray(parsed.investigationLogs) ? parsed.investigationLogs : [];
         state.tripsTargets = (parsed.tripsTargets && typeof parsed.tripsTargets === "object") ? parsed.tripsTargets : {};
+        state.band2Modes = (parsed.band2Modes && typeof parsed.band2Modes === "object" && !Array.isArray(parsed.band2Modes)) ? parsed.band2Modes : {};
+        state.kmTargets = (parsed.kmTargets && typeof parsed.kmTargets === "object" && !Array.isArray(parsed.kmTargets)) ? parsed.kmTargets : {};
+        state.opsBranchDelays = (parsed.opsBranchDelays && typeof parsed.opsBranchDelays === "object" && !Array.isArray(parsed.opsBranchDelays)) ? parsed.opsBranchDelays : {};
         state.officialHolidays = (parsed.officialHolidays && typeof parsed.officialHolidays === "object" && !Array.isArray(parsed.officialHolidays)) ? parsed.officialHolidays : { ...DEFAULT_EGYPT_HOLIDAYS };
         state.deletedOfficialHolidays = (parsed.deletedOfficialHolidays && typeof parsed.deletedOfficialHolidays === "object" && !Array.isArray(parsed.deletedOfficialHolidays)) ? parsed.deletedOfficialHolidays : {};
         state.photos = parsed.photos && typeof parsed.photos === "object" ? parsed.photos : {};
@@ -12154,12 +12157,21 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       const monthOt = calculateMonthOvertime(code, monthStr, upToDay);
       const otAlarm = getOvertimeAlarmState(monthOt.monthOtHours);
 
+      const _drvObj = (typeof findDriverByCode === "function") ? findDriverByCode(code) : null;
+      const afterEvalCutoff = (_drvObj && typeof isDriverAfterEvalCutoff === "function") ? isDriverAfterEvalCutoff(_drvObj, monthStr) : false;
+      const _hasMonthData = (typeof monthHasData === "function") ? monthHasData(code, monthStr) : ((roll && roll.loggedDaysCount > 0));
+      const noEvalData = afterEvalCutoff || (!((roll && roll.loggedDaysCount > 0)) && !_hasMonthData);
+      const evalDisplayLabel = afterEvalCutoff ? "تعيين جديد (غير خاضع)" : (noEvalData ? "لا توجد بيانات" : `${totalScore}%`);
+
       return {
         monthStr,
         upToDay,
         roll,
         monthOt,
         otAlarm,
+        afterEvalCutoff,
+        noEvalData,
+        evalDisplayLabel,
         absZeroTech: card.absZeroTech,
         techScore: Math.round(techWeighted * 10) / 10,
         admScore: Math.round(admScore * 10) / 10,
@@ -12191,7 +12203,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         return;
       }
       const mStr = customMonthStr;
-      const refDay = mStr + "-15";
+      const [_pY, _pM] = String(mStr).split("-").map(Number);
+      const _lastDay = (_pY && _pM) ? new Date(Date.UTC(_pY, _pM, 0)).getUTCDate() : 30;
+      const _todayIso = (typeof getTodayIso === "function") ? getTodayIso() : "";
+      const refDay = (_todayIso && mStr === _todayIso.slice(0, 7)) ? _todayIso : `${mStr}-${String(_lastDay).padStart(2, "0")}`;
       const drivers = Array.isArray(state.drivers) ? state.drivers : [];
       let box = document.getElementById("singleReport");
       if (!box) {
@@ -12212,7 +12227,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(formatDateDMY(d.licenseExpiry))}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(licAlert.badgeText)}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${s.monthOt.monthOtHours.toFixed(1)} س</td>
-          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;font-weight:800;">${isDriverAfterEvalCutoff(d, mStr) ? "تعيين جديد (غير خاضع)" : (s.totalScore + "%")}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;font-weight:800;">${s.noEvalData ? escHtml(s.evalDisplayLabel) : (s.totalScore + "%")}</td>
         </tr>`;
       }).join("");
 
@@ -12897,7 +12912,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             </div>
 
             <div class="d-foot">
-              <span>المتوسط: <strong>${s.totalScore}%</strong></span>
+              <span>المتوسط: <strong>${s.noEvalData ? escHtml(s.evalDisplayLabel) : (s.totalScore + "%")}</strong></span>
               <button type="button" class="open-btn" onclick="event.stopPropagation(); openDriver('${escAttr(d.code)}')">
                 فتح البطاقة ←
               </button>
@@ -13064,8 +13079,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       document.getElementById("alertComp").textContent = alComp.label;
       document.getElementById("alertComp").className = `alert-chip ${alComp.cls}`;
 
-      document.getElementById("sumTotal").textContent = `${s.totalScore}%`;
-      const alTot = alertInfo(s.totalScore);
+      document.getElementById("sumTotal").textContent = s.noEvalData ? s.evalDisplayLabel : `${s.totalScore}%`;
+      const alTot = s.noEvalData ? { label: s.evalDisplayLabel, cls: "b-gray" } : alertInfo(s.totalScore);
       document.getElementById("alertTotal").textContent = alTot.label;
       document.getElementById("alertTotal").className = `alert-chip ${alTot.cls}`;
 
@@ -13136,7 +13151,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
               ${techBadge}
               <span class="alert-chip ${alertInfo(s.admScore).cls}">📑 الإداري: ${s.admScore}% (من 10%)</span>
               <span class="alert-chip ${alertInfo(s.compScore).cls}">⭐ الجدارات: ${s.compOutOf20} / 20</span>
-              <span class="alert-chip ${alertInfo(s.totalScore).cls}">🏆 الإجمالي: ${s.totalScore}%</span>
+              <span class="alert-chip ${s.noEvalData ? "b-gray" : alertInfo(s.totalScore).cls}">🏆 الإجمالي: ${s.noEvalData ? escHtml(s.evalDisplayLabel) : (s.totalScore + "%")}</span>
               <span class="alert-chip" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a;">☀️ صباحي: ${spCounts.morning}</span>
               <span class="alert-chip" style="background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe;">🌙 مسائي: ${spCounts.evening}</span>
             </div>
@@ -15175,7 +15190,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (isoStart) {
         const y = Number(isoStart[1]), m = Number(isoStart[2]), d = Number(isoStart[3]);
         if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-          return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const dtChk = new Date(Date.UTC(y, m - 1, d));
+          if (dtChk.getUTCFullYear() === y && dtChk.getUTCMonth() === m - 1 && dtChk.getUTCDate() === d) {
+            return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          }
         }
       }
 
@@ -15187,7 +15205,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         let d = p1, m = p2;
         if (m > 12 && d <= 12) { const tmp = d; d = m; m = tmp; }
         if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-          return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const dtChk = new Date(Date.UTC(y, m - 1, d));
+          if (dtChk.getUTCFullYear() === y && dtChk.getUTCMonth() === m - 1 && dtChk.getUTCDate() === d) {
+            return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          }
         }
       }
 
@@ -15657,7 +15678,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (roster.added) addedDrivers.push(rawCode);
         updatedDrivers += 1;
         dateCols.forEach(({ col, iso }) => {
-          const rawCell = String(row[col] ?? "").trim();
+          const rawCell = String(row[col] ?? "").trim()
+            .replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c))
+            .replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c))
+            .replace(",", ".");
           if (!rawCell) return;
           const val = Number(rawCell);
           if (Number.isFinite(val) && val === 0) {
@@ -15672,8 +15696,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               overLimit.push(`${rawCode} (${iso}) يوم راحة/إجازة — تم تجاهله`);
               return;
             }
-            rec.otManualHours = Math.round(val * 100) / 100;
-            updatedEntries += 1;
+            const roundedVal = Math.round(val * 100) / 100;
+            const autoCheck = (typeof calculateDayOvertime === "function")
+              ? calculateDayOvertime({ ...rec, otManualHours: null })
+              : null;
+            if (autoCheck && Number.isFinite(autoCheck.autoHours) && Math.abs(autoCheck.autoHours - roundedVal) < 0.02) {
+              if (rec.otManualHours !== undefined && rec.otManualHours !== null) {
+                delete rec.otManualHours;
+                updatedEntries += 1;
+              }
+            } else {
+              rec.otManualHours = roundedVal;
+              updatedEntries += 1;
+            }
           } else if (Number.isFinite(val) && val > 16) {
             overLimit.push(`${rawCode} (${iso}) = ${val}`);
           }
@@ -15931,8 +15966,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       let headerRowIdx = -1;
       let codeCol = 0, nameCol = 1, phoneCol = 2;
 
-      for (let r = 0; r < Math.min(5, rows.length); r++) {
+      for (let r = 0; r < Math.min(8, rows.length); r++) {
         const hdr = rows[r] || [];
+        const nonEmptyCount = hdr.filter(c => String(c ?? "").trim() !== "").length;
+        if (nonEmptyCount < 2) continue;
         const hasCodeOrPhone = hdr.some(c => {
           const hs = String(c || "").trim().toLowerCase();
           return hs.includes("كود") || hs === "code" || hs.includes("تليفون") || hs.includes("هاتف") || hs.includes("موبايل") || hs.includes("رقم") || hs === "phone";
@@ -15973,7 +16010,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       saveStore();
       renderDriversGrid();
       if (activeCode) renderCard();
-      toast(`✓ تم تحديث أرقام التليفون لـ ${updatedCount} سائق (تصفية تلقائية للسائقين النشطين فقط)`);
+      if (headerRowIdx < 0 && updatedCount === 0) {
+        toast("⚠️ تعذر قراءة بيانات التليفونات — تأكد من صحة الملف ووجود أعمدة الكود والهاتف");
+      } else {
+        toast(`✓ تم تحديث أرقام التليفون لـ ${updatedCount} سائق (تصفية تلقائية للسائقين النشطين فقط)`);
+      }
     }
 
     async function importPhonesFile(ev) {
@@ -16120,6 +16161,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       state.behavioralLogs = Array.isArray(obj.behavioralLogs) ? obj.behavioralLogs : [];
       state.investigationLogs = Array.isArray(obj.investigationLogs) ? obj.investigationLogs : [];
       state.tripsTargets = (obj.tripsTargets && typeof obj.tripsTargets === "object" && !Array.isArray(obj.tripsTargets)) ? obj.tripsTargets : {};
+      state.band2Modes = (obj.band2Modes && typeof obj.band2Modes === "object" && !Array.isArray(obj.band2Modes)) ? obj.band2Modes : {};
+      state.kmTargets = (obj.kmTargets && typeof obj.kmTargets === "object" && !Array.isArray(obj.kmTargets)) ? obj.kmTargets : {};
+      state.opsBranchDelays = (obj.opsBranchDelays && typeof obj.opsBranchDelays === "object" && !Array.isArray(obj.opsBranchDelays)) ? obj.opsBranchDelays : {};
       state.officialHolidays = (obj.officialHolidays && typeof obj.officialHolidays === "object" && !Array.isArray(obj.officialHolidays)) ? obj.officialHolidays : { ...DEFAULT_EGYPT_HOLIDAYS };
       state.deletedOfficialHolidays = (obj.deletedOfficialHolidays && typeof obj.deletedOfficialHolidays === "object" && !Array.isArray(obj.deletedOfficialHolidays)) ? obj.deletedOfficialHolidays : {};
       state.photos = (obj.photos && typeof obj.photos === "object" && !Array.isArray(obj.photos)) ? obj.photos : {};
@@ -19255,7 +19299,17 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
         const hdr = (rows[hdrIdx] || []).map(c => normArSearch(c));
         let codeCol = hdr.findIndex(h => h.includes("كود") || h === "code");
-        let quotaCol = isRemainingMode ? hdr.findIndex(h => h.includes("متبق") || h.includes("remaining") || h.includes("رصيد") || h.includes("سنوي") || h.includes("quota")) : hdr.findIndex(h => h.includes("رصيد") || h.includes("افتتاحي") || h.includes("سنوي") || h.includes("quota"));
+        let quotaCol = isRemainingMode
+          ? (() => {
+              let idx = hdr.findIndex(h => h.includes("متبق") || h.includes("remaining"));
+              if (idx < 0) idx = hdr.findIndex(h => h.includes("رصيد") || h.includes("سنوي") || h.includes("quota"));
+              return idx;
+            })()
+          : (() => {
+              let idx = hdr.findIndex(h => h.includes("افتتاح") || h.includes("opening"));
+              if (idx < 0) idx = hdr.findIndex(h => h.includes("رصيد") || h.includes("سنوي") || h.includes("quota"));
+              return idx;
+            })();
         if (codeCol < 0) codeCol = 0;
         if (quotaCol < 0) quotaCol = hdr.length >= 3 ? 2 : 1;
         let updated = 0;
@@ -19264,7 +19318,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const code = normalizeRosterCode(row[codeCol]);
           const drv = findDriverByCode(code);
           if (!drv) continue;
-          const rawQ = String(row[quotaCol] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c));
+          const rawQ = String(row[quotaCol] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(",", ".");
           if (rawQ === "") continue;
           const numQ = Number(rawQ);
           if (Number.isFinite(numQ) && numQ >= 0) {
@@ -20844,6 +20898,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       let updated = 0;
       for (let r = startRow; r < rows.length; r++) {
         const row = rows[r] || [];
+        const _rowJoined = row.map(c => String(c ?? "").trim()).join(" ");
+        if (/احصاء|إحصاء|ملخص المقاسات|اجمالي العدد|إجمالي العدد|توزيع المقاسات/.test(_rowJoined)) break;
         const code = normalizeRosterCode(row[codeCol]);
         if (!code || !/^\d+$/.test(code) || isArchivedDriverCode(code)) continue;
         const drv = findDriverByCode(code);
@@ -21127,7 +21183,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const code = (document.getElementById("certDriverSelect") || {}).value || "";
       const drv = findDriverByCode(code);
       if (!drv || !mStr) return;
-      const s = calcDriverSummary(drv.code, `${mStr}-31`);
+      const [_cY,_cM]=String(mStr).split("-").map(Number); const _cLD=(_cY&&_cM)?new Date(Date.UTC(_cY,_cM,0)).getUTCDate():30; const s = calcDriverSummary(drv.code, `${mStr}-${String(_cLD).padStart(2,"0")}`);
       closeDriverCertModal();
       let box = document.getElementById("singleReport");
       if (!box) { box = document.createElement("div"); box.id = "singleReport"; document.body.appendChild(box); }
@@ -22894,6 +22950,24 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (/<sheetView\b/.test(xmlStr) && !/rightToLeft="1"/.test(xmlStr)) {
         xmlStr = xmlStr.replace(/<sheetView\b/, '<sheetView rightToLeft="1"');
       }
+      // 4) Inject native A4 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr> & <pageSetup> (SheetJS CE strips these)
+      const colSpan = (meta && meta.rng) ? (meta.rng.e.c - meta.rng.s.c + 1) : 1;
+      const orient = colSpan > 10 ? "landscape" : "portrait";
+      if (!/fitToPage="1"/.test(xmlStr)) {
+        if (/<sheetPr\b/.test(xmlStr)) {
+          xmlStr = xmlStr.replace(/<sheetPr([^>]*)\/>/, '<sheetPr$1><pageSetUpPr fitToPage="1"/></sheetPr>');
+        } else {
+          xmlStr = xmlStr.replace(/<worksheet\b([^>]*)>/, '<worksheet$1><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+        }
+      }
+      if (!/<pageSetup\b/.test(xmlStr)) {
+        const psTag = `<pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.15" footer="0.15"/><pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="0" horizontalDpi="300" verticalDpi="300"/>`;
+        if (/<pageMargins\b[^>]*\/>/.test(xmlStr)) {
+          xmlStr = xmlStr.replace(/<pageMargins\b[^>]*\/>/, psTag);
+        } else {
+          xmlStr = xmlStr.replace(/<\/worksheet>/, psTag + '</worksheet>');
+        }
+      }
       return xmlStr;
     }
     function __elabdApplyNativeXlsxStyles(rawU8, wb) {
@@ -23012,6 +23086,21 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (tables.length > 0) {
             const wb = XLSX.utils.book_new();
             wb.Workbook = { Views: [{ RTL: true }] };
+            const __coerceNumericCells = (wsObj) => {
+              try {
+                Object.keys(wsObj).forEach(k => {
+                  if (k.startsWith("!")) return;
+                  const cell = wsObj[k];
+                  if (!cell || cell.t !== "s" || typeof cell.v !== "string") return;
+                  const s = cell.v.trim();
+                  if (!s || /^0\d{2,}$/.test(s)) return; // keep phone numbers / leading-zero codes as text
+                  if (/^-?\d+(?:\.\d+)?$/.test(s)) {
+                    const n = Number(s);
+                    if (Number.isFinite(n)) { cell.t = "n"; cell.v = n; delete cell.w; }
+                  }
+                });
+              } catch (_) {}
+            };
             if (stackSingleSheet && tables.length > 1) {
               const combinedAoa = [];
               const combinedMerges = [];
@@ -23031,6 +23120,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
                 }
               });
               const ws = XLSX.utils.aoa_to_sheet(combinedAoa);
+              __coerceNumericCells(ws);
               if (combinedMerges.length) ws["!merges"] = combinedMerges;
               ws["!views"] = [{ rightToLeft: true }];
               XLSX.utils.book_append_sheet(wb, ws, "كشف اليونيفورم");
@@ -23038,6 +23128,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               const usedNames = new Set();
               tables.forEach((tbl, idx) => {
                 const ws = XLSX.utils.table_to_sheet(tbl, { raw: true });
+                __coerceNumericCells(ws);
                 ws["!views"] = [{ rightToLeft: true }];
                 let baseName = String(tbl.getAttribute("data-sheet-name") || tbl.getAttribute("aria-label") || (tables.length === 1 ? "Sheet1" : `Sheet${idx + 1}`)).trim();
                 baseName = baseName.replace(/[\\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || `Sheet${idx + 1}`;
@@ -23266,10 +23357,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const isoDate = parseTravelDateCell(row[colDate]);
           if (!rawCode || !isoDate) continue;
           const drv = findDriverByCode(rawCode);
-          const driverName = (drv && drv.name) || (colName >= 0 ? String(row[colName] || "").trim() : "") || rawCode;
+          if (!drv) continue;
+          const driverName = drv.name || (colName >= 0 ? String(row[colName] || "").trim() : "") || rawCode;
           const dest = (colDest >= 0 ? String(row[colDest] || "").trim() : "") || "اسكندرية";
-          const amtRaw = colAmt >= 0 ? Number(row[colAmt]) : NaN;
-          const amount = (!isNaN(amtRaw) && amtRaw >= 0) ? amtRaw : (Number(state.travelDefaultRate) || 75);
+          const amtStr = colAmt >= 0 ? String(row[colAmt] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(",", ".") : "";
+          const amtRaw = amtStr !== "" ? Number(amtStr) : NaN;
+          const amount = (Number.isFinite(amtRaw) && amtRaw >= 0) ? amtRaw : (Number(state.travelDefaultRate) || 75);
           const sup = colSup >= 0 ? String(row[colSup] || "").trim() : "";
 
           if (!minIso || isoDate < minIso) minIso = isoDate;
@@ -27851,7 +27944,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       if (!item) return;
       const w = window.open("", "_blank", "width=850,height=950");
       if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة أو الحفظ كـ PDF."); return; }
-      w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>Investigation_${escHtml(item.code)}_${escHtml(item.date)}</title><style>@page{size:A4;margin:12mm;}body{margin:0;padding:8px;font-family:Cairo,Tahoma,sans-serif;}</style>
+      w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>Investigation_${escHtml(item.code)}_${escHtml(item.date)}</title><style>@page{size:A4 portrait;margin:8mm;}body{margin:0;padding:8px;font-family:Cairo,Tahoma,sans-serif;}</style>
   
 </head><body>${_buildInvMemoHtml(item)}<script>window.onload=function(){requestAnimationFrame(() => setTimeout(() => window.print(), 180));};<\/script></body></html>`);
       w.document.close();
@@ -32119,7 +32212,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       }
       w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escHtml(data.title)}</title>
         <style>
-          @page { size: A4 ${data.headers.length > 6 ? "landscape" : "portrait"}; margin: 10mm; }
+          @page { size: A4 portrait; margin: 8mm; }
           body { font-family: Cairo, Tahoma, Arial, sans-serif; direction: rtl; color: #111; margin: 0; }
           h2 { margin: 0 0 4px; color: #8e2f36; font-size: 16px; text-align: center; }
           .sub { text-align: center; font-size: 11px; color: #555; margin-bottom: 10px; }
