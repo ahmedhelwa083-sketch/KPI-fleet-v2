@@ -1723,6 +1723,44 @@ border: 4px solid #d4a24c;
     .batch-ot-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
     .batch-ot-table th, .batch-ot-table td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: center; }
     .batch-ot-table th { background: #8e2f36; color: #fff; position: sticky; top: 0; z-index: 2; }
+    .ot-dest-legend-box { background:#fbf3f1; border:1px solid #e2cac5; border-top:3px solid #8e2f36; border-radius:9px; padding:7px 12px; margin:0 auto 8px; max-width:580px; width:100%; box-sizing:border-box; box-shadow:0 2px 8px rgba(111,25,38,0.06); }
+    .ot-dest-legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; }
+    .ot-dest-legend-item { display:flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#4a1620; line-height:1.25; }
+    .ot-dest-legend-num { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; border-radius:5px; color:#fff; font-size:0.7rem; font-weight:900; flex-shrink:0; }
+    .ot-dest-legend-hint { margin-top:4px; font-size:0.66rem; color:#6e4e47; font-weight:700; text-align:center; }
+    #batchOtTableWrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    @media (max-width: 640px) {
+      #batchOtModal .modal-box { width:98vw !important; max-width:98vw !important; max-height:94vh !important; padding:10px 7px !important; border-radius:12px !important; }
+      #batchOtModal h3 { font-size:0.88rem !important; }
+      #batchOtModal .readiness-tabs { gap:4px !important; margin-bottom:6px !important; }
+      #batchOtModal .readiness-tab-btn { padding:5px 7px !important; font-size:0.72rem !important; }
+      .ot-dest-legend-box { padding:5px 7px; margin:0 auto 6px; }
+      .ot-dest-legend-grid { gap:3px 6px; }
+      .ot-dest-legend-item { font-size:0.63rem; gap:3px; }
+      .ot-dest-legend-num { min-width:16px; height:16px; font-size:0.62rem; }
+      .ot-dest-legend-hint { font-size:0.6rem; margin-top:3px; }
+      .batch-ot-table { font-size:0.7rem; }
+      .batch-ot-table th, .batch-ot-table td { padding:4px 3px; }
+      .batch-ot-in, .batch-drv-ot-in { width:82px !important; font-size:0.7rem !important; padding:2px 3px !important; }
+      .batch-ot-out, .batch-drv-ot-out { width:62px !important; font-size:0.72rem !important; padding:3px 3px !important; }
+      .batch-ot-cat, .batch-drv-ot-cat { width:34px !important; font-size:0.74rem !important; padding:2px 2px !important; }
+      #batchOtTableWrap { max-height:48vh !important; }
+    }
+    @media (max-height: 540px) and (orientation: landscape) {
+      #batchOtModal .modal-box { width:98vw !important; max-width:98vw !important; max-height:96vh !important; padding:6px 10px !important; }
+      #batchOtModal h3 { font-size:0.84rem !important; }
+      #batchOtModal .readiness-tabs { margin-bottom:4px !important; gap:4px !important; }
+      #batchOtModal .readiness-tab-btn { padding:3px 8px !important; font-size:0.7rem !important; }
+      #batchOtDayControls, #batchOtDriverControls { margin-bottom:4px !important; gap:5px !important; }
+      .ot-dest-legend-box { max-width:100%; padding:4px 8px; margin:0 auto 5px; }
+      .ot-dest-legend-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:2px 8px; }
+      .ot-dest-legend-item { font-size:0.62rem; gap:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .ot-dest-legend-num { min-width:15px; height:15px; font-size:0.6rem; }
+      .ot-dest-legend-hint { display:none; }
+      .batch-ot-table { font-size:0.72rem; }
+      .batch-ot-table th, .batch-ot-table td { padding:3px 4px; }
+      #batchOtTableWrap { max-height:calc(96vh - 172px) !important; min-height:130px !important; }
+    }
 
     /* === تحسين التابات والأيقونات الخارجية والعرض التقديمي الاحترافي === */
     .export-strip {
@@ -9881,7 +9919,8 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         </div>
         <div id="batchOtCycleSummary" style="font-size:0.78rem; font-weight:800; color:#8e2f36; background:#fdf6f5; border:1px solid #e7d1cd; border-radius:9px; padding:6px 10px;"></div>
       </div>
-      <div id="batchOtTableWrap" style="max-height:54vh; overflow-y:auto;"></div>
+      <div id="batchOtDestLegendBar" style="display:flex; justify-content:center; width:100%;"></div>
+      <div id="batchOtTableWrap" style="max-height:50vh; overflow-y:auto;"></div>
       <div class="row-flex" style="justify-content:center; gap:6px; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px solid #e7d1cd;">
 
         <button type="button" class="btn btn-amber" style="padding:5px 12px; font-size:0.78rem; font-weight:900;" onclick="saveBatchOtEntries()">💾 حفظ</button>
@@ -16648,7 +16687,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const pushAttempt = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
           ? Promise.race([
               Promise.resolve(window.ElAbdFirestore.push(false)).catch(() => false),
-              new Promise(res => setTimeout(() => { if (!window._lastFsError) window._lastFsError = 'بطء اتصال بالسحابة'; res(false); }, 10000))
+              new Promise(res => setTimeout(() => { if (!window._lastFsError) window._lastFsError = 'بطء اتصال بالسحابة'; res(false); }, 7000))
             ])
           : Promise.resolve(false);
 
@@ -18424,13 +18463,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (typeof updateHeaderBadges === "function") updateHeaderBadges(state.lastSavedAt || "", true);
         if (navigator.onLine === false) return;
         let __fsTries = 0;
+        let __rtFallbackFired = false;
         const __tryFsAutoPull = () => {
           if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && window.firebase && firebase.firestore) {
             window.ElAbdFirestore.pull(true).catch(() => {});
-          } else if (__fsTries < 12) {
+          } else if (__fsTries < 15) {
             __fsTries++;
-            setTimeout(__tryFsAutoPull, 500);
-          } else if (state.cloudSyncUrl) {
+            if (__fsTries === 8 && !__rtFallbackFired && state.cloudSyncUrl) {
+              __rtFallbackFired = true;
+              cloudPullNow(false);
+            }
+            setTimeout(__tryFsAutoPull, 200);
+          } else if (!__rtFallbackFired && state.cloudSyncUrl) {
             cloudPullNow(false);
           }
         };
@@ -19748,9 +19792,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const activeShiftTime = (typeof activeFilter === "string" && activeFilter.startsWith("shift_")) ? activeFilter.slice(6) : "";
           if (activeShiftTime) {
             const sList = (state.drivers || []).filter(d => {
-              const r = getDayLog(d.code, dayIso, false);
-              if (!r || r.absent || r.dayStatus) return false;
-              return normalizeShiftTimeKey(r.shiftStart || "") === activeShiftTime;
+              const rec = getDayLog(d.code, dayIso, false);
+              if (isNonPresentDay(rec)) return false;
+              return String(rec.checkIn || "").trim() === activeShiftTime;
             });
             const sMeta = ordered.find(o => o.time === activeShiftTime);
             const sLbl = sMeta ? sMeta.label : formatCompactShiftLabel(activeShiftTime);
@@ -20144,14 +20188,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const k = ev.key;
       if (k === "ArrowLeft" || k === "ArrowRight") {
         const isOut = selector.includes("-out");
-        const pairSel = isOut ? selector.replace("-out", "-in") : selector.replace("-in", "-out");
+        const isIn = selector.includes("-in");
+        let pairSel = "";
+        if (isOut) pairSel = (k === "ArrowLeft") ? selector.replace("-out", "-cat") : selector.replace("-out", "-in");
+        else if (isIn) pairSel = (k === "ArrowLeft") ? selector.replace("-in", "-out") : "";
         const tr = ev.target && ev.target.closest ? ev.target.closest("tr") : null;
-        if (tr) {
+        if (tr && pairSel) {
           const target = tr.querySelector(pairSel);
           if (target && !target.disabled) {
             const atStart = typeof ev.target.selectionStart === "number" ? ev.target.selectionStart === 0 : true;
             const atEnd = typeof ev.target.selectionEnd === "number" ? ev.target.selectionEnd === String(ev.target.value || "").length : true;
-            if ((k === "ArrowRight" && atEnd) || (k === "ArrowLeft" && atStart) || ev.target.type === "time") {
+            const _shortOut = isOut && String(ev.target.value || "").trim().length <= 2;
+            if ((k === "ArrowRight" && atEnd) || (k === "ArrowLeft" && (atStart || _shortOut)) || ev.target.type === "time") {
               ev.preventDefault();
               if (ev.target.blur) ev.target.blur();
               target.focus();
@@ -20163,6 +20211,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       }
       if (k !== "Enter" && k !== "ArrowDown" && k !== "ArrowUp") return;
       ev.preventDefault();
+      if (ev.stopPropagation) ev.stopPropagation();
       const all = Array.from(document.querySelectorAll(selector)).filter(el => !el.disabled);
       const idx = all.indexOf(ev.target);
       if (idx < 0) return;
@@ -20250,6 +20299,119 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       updateBatchDrvOtCycleTotal(code);
     }
 
+    const OT_DEST_CATS = [
+      { id: "1", label: "أبو رواش (مصنع)", short: "أ.رواش مصنع", group: "internal", groupLabel: "داخلي", color: "#3d7a80" },
+      { id: "2", label: "أبو رواش (فروع)", short: "أ.رواش فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" },
+      { id: "3", label: "أبو رواش (شركات / ماركت)", short: "أ.رواش ماركت", group: "market", groupLabel: "ماركت", color: "#2c6e91" },
+      { id: "4", label: "مازدا (توزيع فروع)", short: "مازدا فروع", group: "branches", groupLabel: "فروع", color: "#a6424a" },
+      { id: "5", label: "إضافي مصنع (فروع)", short: "مصنع فروع", group: "branches", groupLabel: "فروع", color: "#b85d64" },
+      { id: "6", label: "سفر (الإسكندرية / كفر الشيخ)", short: "سفر", group: "travel", groupLabel: "سفر", color: "#a0662a" },
+      { id: "7", label: "طلب توصيل", short: "طلب توصيل", group: "delivery", groupLabel: "طلب توصيل", color: "#5b4b8a" },
+      { id: "8", label: "سكراب (مأمورية فروع)", short: "سكراب فروع", group: "branches", groupLabel: "فروع", color: "#6e4e47" }
+    ];
+    const OT_DEST_MAP = Object.fromEntries(OT_DEST_CATS.map(c => [c.id, c]));
+    window.OT_DEST_CATS = OT_DEST_CATS;
+
+    function normalizeOtCatInput(raw) {
+      const s = String(raw || "").trim()
+        .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
+      if (!s) return "";
+      if (OT_DEST_MAP[s]) return s;
+      const m = s.match(/^([1-8])\b/);
+      if (m && OT_DEST_MAP[m[1]]) return m[1];
+      const hit = OT_DEST_CATS.find(c => c.label === s || c.short === s);
+      return hit ? hit.id : "";
+    }
+    function getOtCatShort(id) {
+      const k = normalizeOtCatInput(id);
+      return k && OT_DEST_MAP[k] ? OT_DEST_MAP[k].short : "";
+    }
+    function getOtCatLabel(id) {
+      const k = normalizeOtCatInput(id);
+      return k && OT_DEST_MAP[k] ? OT_DEST_MAP[k].label : "غير مصنف";
+    }
+    function renderBatchOtDestLegendHtml() {
+      const cell = (c) => `<div class="ot-dest-legend-item" title="${escAttr(c.label)}">
+        <span class="ot-dest-legend-num" style="background:${c.color};">${c.id}</span>
+        <span style="overflow:hidden; text-overflow:ellipsis;">${escHtml(c.label)}</span>
+      </div>`;
+      return `<div class="ot-dest-legend-box">
+        <div class="ot-dest-legend-grid">${OT_DEST_CATS.map(cell).join("")}</div>
+        <div class="ot-dest-legend-hint">اكتب الرقم (1–8) ثم <strong>Enter</strong> للانتقال لخانة الانصراف في الصف التالي • فارغ = غير مصنف</div>
+      </div>`;
+    }
+    function onBatchOtCatInput(el, hintId) {
+      if (!el) return;
+      const raw = String(el.value || "")
+        .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+        .replace(/[^1-8]/g, "");
+      if (raw.length > 1) el.value = raw.slice(-1);
+      else el.value = raw;
+      const id = normalizeOtCatInput(el.value);
+      const hint = document.getElementById(hintId);
+      if (hint) {
+        const meta = id ? OT_DEST_MAP[id] : null;
+        hint.textContent = meta ? meta.short : "";
+        hint.style.color = meta ? meta.color : "#8a6b65";
+      }
+      el.title = id ? OT_DEST_MAP[id].label : "اختر من 1 إلى 8 (فارغ = غير مصنف)";
+    }
+    function onBatchOtCatSelectPick(sel, inputSel, hintId) {
+      if (!sel) return;
+      const tr = sel.closest("tr");
+      const inp = tr ? tr.querySelector(inputSel) : null;
+      if (inp) {
+        inp.value = sel.value || "";
+        onBatchOtCatInput(inp, hintId);
+      }
+    }
+    function onBatchOtCatKeydown(ev, mode) {
+      const k = ev.key;
+      const outSel = mode === "driver" ? ".batch-drv-ot-out" : ".batch-ot-out";
+      const catSel = mode === "driver" ? ".batch-drv-ot-cat" : ".batch-ot-cat";
+      const tr = ev.target && ev.target.closest ? ev.target.closest("tr") : null;
+      if (k === "Enter") {
+        ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        const curOut = tr ? tr.querySelector(outSel) : null;
+        const allOuts = Array.from(document.querySelectorAll(outSel)).filter(e => !e.disabled);
+        const curIdx = curOut ? allOuts.indexOf(curOut) : -1;
+        const nextOut = (curIdx >= 0 && curIdx + 1 < allOuts.length) ? allOuts[curIdx + 1] : null;
+        if (nextOut) {
+          if (ev.target.blur) ev.target.blur();
+          nextOut.focus();
+          if (nextOut.select) nextOut.select();
+        }
+        return;
+      }
+      if (k === "ArrowRight") {
+        const curOut = tr ? tr.querySelector(outSel) : null;
+        if (curOut && !curOut.disabled) {
+          ev.preventDefault();
+          if (ev.target.blur) ev.target.blur();
+          curOut.focus();
+          if (curOut.select) curOut.select();
+        }
+        return;
+      }
+      if (k === "ArrowDown" || k === "ArrowUp") {
+        ev.preventDefault();
+        const all = Array.from(document.querySelectorAll(catSel)).filter(e => !e.disabled);
+        const idx = all.indexOf(ev.target);
+        const nextIdx = k === "ArrowUp" ? idx - 1 : idx + 1;
+        if (idx >= 0 && nextIdx >= 0 && nextIdx < all.length) {
+          if (ev.target.blur) ev.target.blur();
+          all[nextIdx].focus();
+          if (all[nextIdx].select) all[nextIdx].select();
+        }
+      }
+    }
+    window.onBatchOtCatInput = onBatchOtCatInput;
+    window.onBatchOtCatSelectPick = onBatchOtCatSelectPick;
+    window.onBatchOtCatKeydown = onBatchOtCatKeydown;
+
     function renderBatchOtTable() {
       const wrap = document.getElementById("batchOtTableWrap");
       if (!wrap) return;
@@ -20257,6 +20419,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const code = (document.getElementById("batchOtDriverSelect") || {}).value || "";
         const cycMonth = (document.getElementById("batchOtCycleMonth") || {}).value || getHrOvertimePeriod(activeDay || getTodayIso()).cycleMonth;
         if (!code) {
+          const _lbE = document.getElementById("batchOtDestLegendBar"); if (_lbE) _lbE.innerHTML = "";
           wrap.innerHTML = `<div style="text-align:center; padding:18px; color:#64748b; font-weight:800;">اختر سائقاً لعرض دورة الإضافي الخاصة به.</div>`;
           return;
         }
@@ -20269,8 +20432,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           dates.push({ iso: cur.toISOString().slice(0, 10), dayName: arDays[cur.getUTCDay()] });
           cur.setUTCDate(cur.getUTCDate() + 1);
         }
+        const _lb = document.getElementById("batchOtDestLegendBar"); if (_lb) _lb.innerHTML = renderBatchOtDestLegendHtml();
         wrap.innerHTML = `<table class="batch-ot-table">
-          <thead><tr><th>التاريخ</th><th>اليوم</th><th>الحضور (الجدول)</th><th>الانصراف الفعلي</th><th>الإضافي المحسوب</th></tr></thead>
+          <thead><tr><th>التاريخ</th><th>اليوم</th><th>الحضور (الجدول)</th><th>الانصراف الفعلي</th><th>الجهة (1–8)</th><th>الإضافي</th></tr></thead>
           <tbody>
             ${dates.map(({ iso, dayName }) => {
               const rec = getDayLog(code, iso, false);
@@ -20278,15 +20442,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               const ot = calc.overtimeHours;
               const dispOut = rec.checkOut || calc.effectiveCheckOut || "";
               const isAutoOut = !rec.checkOut && !!calc.effectiveCheckOut;
+              const catId = normalizeOtCatInput(rec.otCategory || "");
+              const catMeta = catId ? OT_DEST_MAP[catId] : null;
               const st = getBatchDayStatusBadge(rec);
               const stHtml = st ? `<div><span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;background:${st.bg};color:${st.fg};font-size:0.68rem;font-weight:800;">${st.txt}</span></div>` : "";
               const otText = ot ? (ot.toFixed(2) + " س") : (st ? st.txt : "--");
+              const catOpts = `<option value="">—</option>` + OT_DEST_CATS.map(c => `<option value="${c.id}"${c.id === catId ? " selected" : ""}>${c.id} - ${escHtml(c.short)}</option>`).join("");
               return `<tr>
                 <td><strong>${escHtml(formatDateDMY(iso))}</strong></td>
                 <td>${escHtml(dayName)}${stHtml}</td>
-                <td><input type="time" class="input batch-drv-ot-in" data-day="${escAttr(iso)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-drv-ot-in')" style="padding:3px 5px; width:105px;${st ? ' opacity:0.5;' : ''}"></td>
-                <td><div style="display:flex; align-items:center; gap:5px; justify-content:center;"><input type="text" inputmode="text" class="input batch-drv-ot-out" data-day="${escAttr(iso)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="مثال: 9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'out', false)" onchange="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-drv-ot-out')" style="padding:4px 6px; width:86px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchDrvOutHint_${escAttr(iso)}" style="font-size:0.7rem; font-weight:800; color:#832232; min-width:44px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
-                <td id="batchDrvOtCell_${escAttr(iso)}" style="font-weight:800; color:#8e2f36;">${otText}</td>
+                <td><input type="time" class="input batch-drv-ot-in" data-day="${escAttr(iso)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-drv-ot-in')" style="padding:3px 5px; width:100px;${st ? ' opacity:0.5;' : ''}"></td>
+                <td><div style="display:flex; align-items:center; gap:4px; justify-content:center;"><input type="text" inputmode="text" class="input batch-drv-ot-out" data-day="${escAttr(iso)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'out', false)" onchange="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-drv-ot-out')" style="padding:4px 5px; width:80px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchDrvOutHint_${escAttr(iso)}" style="font-size:0.68rem; font-weight:800; color:#832232; min-width:38px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
+                <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-drv-ot-cat" data-day="${escAttr(iso)}" value="${escAttr(catId)}" placeholder="1-8" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 8 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchDrvCatHint_${escAttr(iso)}')" onkeydown="onBatchOtCatKeydown(event, 'driver')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-drv-ot-cat', 'batchDrvCatHint_${escAttr(iso)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchDrvCatHint_${escAttr(iso)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
+                <td id="batchDrvOtCell_${escAttr(iso)}" style="font-weight:800; color:#8e2f36; white-space:nowrap;">${otText}</td>
               </tr>`;
             }).join("")}
           </tbody>
@@ -20297,8 +20465,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const dayIso = (document.getElementById("batchOtDateInput") || {}).value || activeDay || getTodayIso();
       const q = normArSearch((document.getElementById("batchOtFilterInput") || {}).value || "");
       const list = state.drivers.filter(d => !q || normArSearch(d.code).includes(q) || normArSearch(d.name).includes(q));
+      const _lbDay = document.getElementById("batchOtDestLegendBar"); if (_lbDay) _lbDay.innerHTML = renderBatchOtDestLegendHtml();
       wrap.innerHTML = `<table class="batch-ot-table">
-        <thead><tr><th>الكود</th><th>الاسم</th><th>الحضور</th><th>الانصراف الفعلي</th><th>الإضافي المحسوب</th></tr></thead>
+        <thead><tr><th>الكود</th><th>الاسم</th><th>الحضور</th><th>الانصراف الفعلي</th><th>الجهة (1–8)</th><th>الإضافي</th></tr></thead>
         <tbody>
           ${list.map(d => {
             const rec = getDayLog(d.code, dayIso, false);
@@ -20306,15 +20475,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             const ot = calc.overtimeHours;
             const dispOut = rec.checkOut || calc.effectiveCheckOut || "";
             const isAutoOut = !rec.checkOut && !!calc.effectiveCheckOut;
+            const catId = normalizeOtCatInput(rec.otCategory || "");
+            const catMeta = catId ? OT_DEST_MAP[catId] : null;
             const st = getBatchDayStatusBadge(rec);
             const stHtml = st ? `<div><span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;background:${st.bg};color:${st.fg};font-size:0.68rem;font-weight:800;">${st.txt}</span></div>` : "";
             const otText = ot ? (ot.toFixed(2) + " س") : (st ? st.txt : "--");
+            const catOpts = `<option value="">—</option>` + OT_DEST_CATS.map(c => `<option value="${c.id}"${c.id === catId ? " selected" : ""}>${c.id} - ${escHtml(c.short)}</option>`).join("");
             return `<tr>
               <td><strong>${escHtml(d.code)}</strong></td>
               <td style="text-align:right;">${escHtml(d.name)}${stHtml}</td>
-              <td><input type="time" class="input batch-ot-in" data-code="${escAttr(d.code)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-ot-in')" style="padding:3px 5px; width:105px;${st ? ' opacity:0.5;' : ''}"></td>
-              <td><div style="display:flex; align-items:center; gap:5px; justify-content:center;"><input type="text" inputmode="text" class="input batch-ot-out" data-code="${escAttr(d.code)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="مثال: 9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', false)" onchange="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-ot-out')" style="padding:4px 6px; width:86px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchOutHint_${escAttr(d.code)}" style="font-size:0.7rem; font-weight:800; color:#832232; min-width:44px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
-              <td id="batchOtCell_${escAttr(d.code)}" style="font-weight:800; color:#8e2f36;">${otText}</td>
+              <td><input type="time" class="input batch-ot-in" data-code="${escAttr(d.code)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-ot-in')" style="padding:3px 5px; width:100px;${st ? ' opacity:0.5;' : ''}"></td>
+              <td><div style="display:flex; align-items:center; gap:4px; justify-content:center;"><input type="text" inputmode="text" class="input batch-ot-out" data-code="${escAttr(d.code)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', false)" onchange="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-ot-out')" style="padding:4px 5px; width:80px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchOutHint_${escAttr(d.code)}" style="font-size:0.68rem; font-weight:800; color:#832232; min-width:38px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
+              <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-ot-cat" data-code="${escAttr(d.code)}" value="${escAttr(catId)}" placeholder="1-8" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 8 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchCatHint_${escAttr(d.code)}')" onkeydown="onBatchOtCatKeydown(event, 'day')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-ot-cat', 'batchCatHint_${escAttr(d.code)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchCatHint_${escAttr(d.code)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
+              <td id="batchOtCell_${escAttr(d.code)}" style="font-weight:800; color:#8e2f36; white-space:nowrap;">${otText}</td>
             </tr>`;
           }).join("")}
         </tbody>
@@ -20367,21 +20540,28 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const resolved = el.dataset.resolved || parseSmartCheckoutTime(el.value, inCompanion ? inCompanion.value : "");
           outMap[el.dataset.day] = { val: resolved, auto: el.dataset.auto === "1" };
         });
+        const catMap = {};
+        document.querySelectorAll(".batch-drv-ot-cat").forEach(el => {
+          catMap[el.dataset.day] = normalizeOtCatInput(el.value);
+        });
         let updated = 0, skippedNonPresent = 0;
         ins.forEach(el => {
           const dayIso = el.dataset.day;
           const ci = (el.value || "").trim();
           const outInfo = outMap[dayIso] || { val: "", auto: true };
           const co = outInfo.auto ? "" : (outInfo.val || "").trim();
-          if (ci || co) {
-            const existingRec = getDayLog(code, dayIso, false);
+          const catVal = catMap[dayIso] || "";
+          const existingRec = getDayLog(code, dayIso, false);
+          const hasCatChange = catVal !== normalizeOtCatInput(existingRec.otCategory || "");
+          if (ci || co || hasCatChange) {
             if (isNonPresentDay(existingRec)) { skippedNonPresent += 1; return; }
             const rec = getDayLog(code, dayIso, true);
-            const changed = (ci && ci !== (rec.checkIn || "")) || (co && co !== (rec.checkOut || ""));
+            const changed = (ci && ci !== (rec.checkIn || "")) || (co && co !== (rec.checkOut || "")) || hasCatChange;
             if (ci) rec.checkIn = ci;
             if (co) rec.checkOut = co;
-            if (!rec.shiftStartDate) rec.shiftStartDate = dayIso;
-            rec.absent = false;
+            if (hasCatChange) rec.otCategory = catVal;
+            if ((ci || co) && !rec.shiftStartDate) rec.shiftStartDate = dayIso;
+            if (ci || co) rec.absent = false;
             if (changed) updated += 1;
           }
         });
@@ -20404,21 +20584,28 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const resolved = el.dataset.resolved || parseSmartCheckoutTime(el.value, inCompanion ? inCompanion.value : "");
         outMap[el.dataset.code] = { val: resolved, auto: el.dataset.auto === "1" };
       });
+      const catMap = {};
+      document.querySelectorAll(".batch-ot-cat").forEach(el => {
+        catMap[el.dataset.code] = normalizeOtCatInput(el.value);
+      });
       let updated = 0, skippedNonPresent = 0;
       ins.forEach(el => {
         const code = el.dataset.code;
         const ci = (el.value || "").trim();
         const outInfo = outMap[code] || { val: "", auto: true };
         const co = outInfo.auto ? "" : (outInfo.val || "").trim();
-        if (ci || co) {
-          const existingRec = getDayLog(code, dayIso, false);
+        const catVal = catMap[code] || "";
+        const existingRec = getDayLog(code, dayIso, false);
+        const hasCatChange = catVal !== normalizeOtCatInput(existingRec.otCategory || "");
+        if (ci || co || hasCatChange) {
           if (isNonPresentDay(existingRec)) { skippedNonPresent += 1; return; }
           const rec = getDayLog(code, dayIso, true);
-          const changed = (ci && ci !== (rec.checkIn || "")) || (co && co !== (rec.checkOut || ""));
+          const changed = (ci && ci !== (rec.checkIn || "")) || (co && co !== (rec.checkOut || "")) || hasCatChange;
           if (ci) rec.checkIn = ci;
           if (co) rec.checkOut = co;
-          if (!rec.shiftStartDate) rec.shiftStartDate = dayIso;
-          rec.absent = false;
+          if (hasCatChange) rec.otCategory = catVal;
+          if ((ci || co) && !rec.shiftStartDate) rec.shiftStartDate = dayIso;
+          if (ci || co) rec.absent = false;
           if (changed) updated += 1;
         }
       });
@@ -24409,6 +24596,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       };
       const shiftMap = new Map();
       const nightStatsByDriver = new Map();
+      const otDestMap = {};
+      (typeof OT_DEST_CATS !== "undefined" ? OT_DEST_CATS : []).forEach(c => {
+        otDestMap[c.id] = { id: c.id, label: c.label, short: c.short, group: c.group, groupLabel: c.groupLabel, color: c.color, hours: 0, days: 0 };
+      });
+      otDestMap["0"] = { id: "0", label: "غير مصنف", short: "غير مصنف", group: "unclassified", groupLabel: "غير مصنف", color: "#94a3b8", hours: 0, days: 0 };
       let totalNight7m = 0, totalNight10m = 0;
       const fatigueThreshold = (cycleKey === "full" || cycleKey === "cal") ? 80 : 25;
 
@@ -24424,6 +24616,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const calc = calculateDayOvertime(d.code, dt, rec);
           drvOt += calc.overtimeHours;
           drvHrs += calc.totalHours;
+          if (calc.overtimeHours > 0) {
+            const _catKey = (typeof normalizeOtCatInput === "function" ? normalizeOtCatInput(rec.otCategory) : "") || "0";
+            if (!otDestMap[_catKey]) otDestMap[_catKey] = { id: _catKey, label: "غير مصنف", short: "غير مصنف", group: "unclassified", groupLabel: "غير مصنف", color: "#94a3b8", hours: 0, days: 0 };
+            otDestMap[_catKey].hours += calc.overtimeHours;
+            otDestMap[_catKey].days += 1;
+          }
 
           if (rec.absent) {
             lostAbsent += 1;
@@ -24490,9 +24688,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         drvHrs = Math.round(drvHrs * 10) / 10;
         totalOt += drvOt;
         if (drvOt > plannedOtPerDriver) exceededOtCount += 1;
-        if (drvOt <= 25) b0_25 += 1;
-        else if (drvOt <= 50) b26_50 += 1;
-        else b50p += 1;
+        if (drvWorkDays > 0) {
+          if (drvOt <= 25) b0_25 += 1;
+          else if (drvOt <= 50) b26_50 += 1;
+          else b50p += 1;
+        }
 
         if (drvOt >= fatigueThreshold && (drvSpeeding > 0 || drvVehicle > 0 || drvAbsent > 0)) {
           fatigueAlerts.push({
@@ -24525,7 +24725,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       });
 
       const lostTotal = lostAbsent + lostSick + lostMarriage + lostBereavement + lostSuspended;
-      const activeCycleDrivers = otRows.filter(r => (r.workDays || 0) > 0).length || drivers.length;
+      const activeOtRows = otRows.filter(r => (r.workDays || 0) > 0);
+      const otPool = activeOtRows.length ? activeOtRows : otRows;
+      const activeCycleDrivers = activeOtRows.length || drivers.length;
       const plannedTotalOt = Math.round(activeCycleDrivers * plannedOtPerDriver * 10) / 10;
       const otPctOfPlan = plannedTotalOt > 0 ? Math.round((totalOt / plannedTotalOt) * 1000) / 10 : 0;
       const avgKmPerHr = totalWorkedHrs > 0 && kmDriversCnt > 0 ? Math.round((totalKm / totalWorkedHrs) * 100) / 100 : 0;
@@ -24534,10 +24736,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const leaveGap = Math.round((totalAnnualRemaining / 312) * 10) / 10;
       const hiringGap = Math.round((otGap + lostGap + leaveGap) * 10) / 10;
 
-      const sortedTop = otRows.slice().sort((a, b) => b.ot - a.ot || String(a.code).localeCompare(String(b.code)));
+      const sortedTop = otPool.slice().sort((a, b) => b.ot - a.ot || String(a.code).localeCompare(String(b.code)));
       const minBotWorkDays = (cycleKey === "full" || cycleKey === "cal") ? 18 : 9;
-      const eligibleBotPool = otRows.filter(r => (r.workDays || 0) >= minBotWorkDays);
-      const sortedBot = (eligibleBotPool.length ? eligibleBotPool : otRows).slice().sort((a, b) => a.ot - b.ot || String(a.code).localeCompare(String(b.code)));
+      const eligibleBotPool = otPool.filter(r => (r.workDays || 0) >= minBotWorkDays);
+      const sortedBot = (eligibleBotPool.length ? eligibleBotPool : otPool).slice().sort((a, b) => a.ot - b.ot || String(a.code).localeCompare(String(b.code)));
 
       // 1. Workload Imbalance
       const top20N = Math.max(1, Math.round(sortedTop.length * 0.2));
@@ -24641,7 +24843,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         otPctOfPlan,
         exceededOtCount,
         buckets: { b0_25, b26_50, b50p },
-        otValues: otRows.map(r => r.ot),
+        otValues: otPool.map(r => r.ot),
         lostAbsent, lostSick, lostMarriage, lostBereavement, lostSuspended, lostTotal,
         totalAnnualRemaining: Math.round(totalAnnualRemaining * 10) / 10,
         eligibleAnnualDrivers,
@@ -24661,7 +24863,32 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         shiftRows,
         nightFairness,
         fatigueAlerts,
-        fatigueThreshold
+        fatigueThreshold,
+        otDestBreakdown: (() => {
+          const allItems = Object.values(otDestMap).map(it => ({
+            ...it,
+            hours: Math.round(it.hours * 10) / 10,
+            pct: totalOt > 0 ? Math.round((it.hours / totalOt) * 1000) / 10 : 0
+          }));
+          const mainItems = allItems.filter(it => it.id !== "0" || it.hours > 0)
+            .sort((a, b) => b.hours - a.hours || Number(a.id) - Number(b.id));
+          const grpOrder = [
+            { group: "branches", label: "فروع", color: "#8e2f36" },
+            { group: "market", label: "ماركت", color: "#2c6e91" },
+            { group: "travel", label: "سفر", color: "#a0662a" },
+            { group: "internal", label: "داخلي", color: "#3d7a80" },
+            { group: "delivery", label: "طلب توصيل", color: "#5b4b8a" },
+            { group: "unclassified", label: "غير مصنف", color: "#94a3b8" }
+          ];
+          const rawItems = Object.values(otDestMap);
+          const groups = grpOrder.map(g => {
+            const hrs = rawItems.filter(it => it.group === g.group).reduce((s, it) => s + it.hours, 0);
+            const days = rawItems.filter(it => it.group === g.group).reduce((s, it) => s + it.days, 0);
+            const rHrs = Math.round(hrs * 10) / 10;
+            return { ...g, hours: rHrs, days, pct: totalOt > 0 ? Math.round((hrs / totalOt) * 1000) / 10 : 0 };
+          }).filter(g => g.group !== "unclassified" || g.hours > 0);
+          return { items: mainItems, groups, totalHours: Math.round(totalOt * 10) / 10, classifiedHours: Math.round(allItems.filter(it => it.id !== "0").reduce((s, it) => s + it.hours, 0) * 10) / 10 };
+        })()
       };
     }
 
@@ -24837,6 +25064,146 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           </div>
         </div>`;
     }
+
+    function renderOpsOtDestBreakdownSvg(cur, monthStr, cycleKey) {
+      const bd = cur && cur.otDestBreakdown ? cur.otDestBreakdown : { items: [], groups: [], totalHours: 0, classifiedHours: 0 };
+      const items = bd.items || [];
+      const groups = bd.groups || [];
+      const totalH = bd.totalHours || 0;
+      const classifiedPct = totalH > 0 ? Math.round((bd.classifiedHours / totalH) * 1000) / 10 : 0;
+
+      const maxH = Math.max(10, ...items.map(i => i.hours || 0));
+      const rowH = 34;
+      const padT = 22, padB = 26, padL = 162, padR = 148;
+      const W = 680;
+      const plotW = W - padL - padR;
+      const H = padT + Math.max(1, items.length) * rowH + padB;
+      const baseLineX = padL;
+
+      const gridTicks = [0, 0.25, 0.5, 0.75, 1];
+      const gridSvg = gridTicks.map(t => {
+        const x = baseLineX + t * plotW;
+        const val = Math.round(maxH * t * 10) / 10;
+        return `<line x1="${x.toFixed(1)}" y1="${padT - 4}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="${t === 0 ? '#a8847c' : '#eadad6'}" stroke-dasharray="${t === 0 ? '' : '3 3'}" stroke-width="${t === 0 ? '1.3' : '0.9'}"></line>
+          <text x="${x.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="8.6" font-weight="800" fill="#6e4e47" font-family="system-ui,Segoe UI,sans-serif">${val}</text>`;
+      }).join("");
+
+      const activeItems = items.filter(i => i.hours > 0);
+      const avgH = activeItems.length ? activeItems.reduce((s, i) => s + i.hours, 0) / activeItems.length : 0;
+      const avgLineSvg = avgH > 0 ? (() => {
+        const ax = baseLineX + (avgH / maxH) * plotW;
+        return `<line x1="${ax.toFixed(1)}" y1="${padT - 6}" x2="${ax.toFixed(1)}" y2="${H - padB}" stroke="#2c6e91" stroke-width="1.3" stroke-dasharray="4 3"></line>
+          <text x="${ax.toFixed(1)}" y="${padT - 10}" text-anchor="middle" font-size="7.8" font-weight="800" fill="#1d5675" font-family="Cairo,system-ui,sans-serif">متوسط: ${Math.round(avgH * 10) / 10} س</text>`;
+      })() : "";
+
+      const barsSvg = items.map((it, idx) => {
+        const cy = padT + idx * rowH + rowH / 2;
+        const barH = 18;
+        const bw = it.hours > 0 ? Math.max(4, (it.hours / maxH) * plotW) : 0;
+        const lbl = it.id === "0" ? it.label : `${it.id}. ${it.label}`;
+        const valStr = `${it.hours} س (${it.pct}%)`;
+        const subStr = it.days > 0 ? `• ${it.days} يوم` : "";
+        return `
+          <rect x="6" y="${(cy - rowH / 2 + 2).toFixed(1)}" width="${W - 12}" height="${rowH - 4}" rx="6" fill="${idx % 2 === 0 ? '#fdfafa' : '#ffffff'}" opacity="0.9"></rect>
+          <text x="${padL - 10}" y="${(cy + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="800" fill="#3a1218" font-family="Cairo,system-ui,sans-serif">${escHtml(lbl)}</text>
+          ${bw > 0
+            ? `<rect x="${baseLineX}" y="${(cy - barH / 2).toFixed(1)}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="${it.color}"></rect>`
+            : `<rect x="${baseLineX}" y="${(cy - 1.5).toFixed(1)}" width="3" height="3" rx="1.5" fill="#d8c3be"></rect>`}
+          <text x="${(baseLineX + bw + 7).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="start" font-size="9" font-weight="900" fill="${it.hours > 0 ? '#3a1218' : '#94a3b8'}" font-family="Cairo,system-ui,sans-serif">${valStr} <tspan font-size="7.8" font-weight="700" fill="#6e4e47">${subStr}</tspan></text>`;
+      }).join("");
+
+      const groupTilesHtml = groups.map(g => `
+        <div style="background:#fbf7f6; border:1px solid #e6d5d1; border-top:3px solid ${g.color}; border-radius:9px; padding:6px 8px; display:flex; flex-direction:column; gap:2px; min-width:86px; flex:1;">
+          <div style="font-size:0.7rem; font-weight:800; color:#5a262a; white-space:nowrap;">${escHtml(g.label)}</div>
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px;">
+            <strong style="font-size:0.95rem; font-weight:900; color:${g.color};">${g.hours}</strong>
+            <span style="font-size:0.7rem; font-weight:800; color:#6e4e47;">${g.pct}%</span>
+          </div>
+          <div style="height:3.5px; background:#ebdcdc; border-radius:999px; overflow:hidden; margin-top:2px;">
+            <div style="height:100%; width:${Math.min(100, g.pct)}%; background:${g.color}; border-radius:999px;"></div>
+          </div>
+        </div>`).join("");
+
+      return `
+        <div style="background:#ffffff; border:1px solid #e2cac5; border-top:3.5px solid #8e2f36; border-radius:14px; padding:14px 15px; box-shadow:0 4px 16px rgba(111,25,38,0.06);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-weight:900; color:#8e2f36; font-size:0.98rem; line-height:1.3;">تفنيط ساعات الإضافي حسب الجهة التشغيلية</div>
+              <div style="font-size:0.71rem; font-weight:700; color:#8a6b65; font-family:system-ui,Segoe UI,sans-serif; margin-top:1px;">Executive Overtime Allocation &bull; 8 Operational Codes &amp; Manager Groups</div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span style="background:#fbf3f1; border:1px solid #e2cac5; padding:4px 9px; border-radius:8px; font-size:0.73rem; font-weight:800; color:#4a1620;">الإجمالي: <strong>${totalH} س</strong> • مصنف: <strong style="color:${classifiedPct >= 90 ? '#166534' : '#a0662a'};">${classifiedPct}%</strong></span>
+              <button type="button" class="btn btn-soft" style="padding:4px 10px; font-size:0.72rem; font-weight:800;" onclick="exportOtDestBreakdownExcel('${escAttr(monthStr || '')}', '${escAttr(cycleKey || 'full')}')">📊 تصدير Excel</button>
+            </div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">${groupTilesHtml}</div>
+          <div style="overflow-x:auto;">
+            <svg viewBox="0 0 ${W} ${H}" style="width:100%; min-width:520px; height:auto; display:block; background:#fdfafa; border:1px solid #f0e4e1; border-radius:10px;">
+              ${gridSvg}
+              ${avgLineSvg}
+              ${barsSvg}
+            </svg>
+          </div>
+        </div>`;
+    }
+
+    function exportOtDestBreakdownExcel(monthStr, cycleKey) {
+      try {
+        if (typeof XLSX === "undefined") { toast("مكتبة Excel غير متاحة"); return; }
+        const m = monthStr || (document.getElementById("opsMonthInput") || {}).value || getHrOvertimePeriod(activeDay || getTodayIso()).cycleMonth;
+        const ck = cycleKey || (document.getElementById("opsCycleSelect") || {}).value || "full";
+        const plannedOt = Number((document.getElementById("opsPlannedOtInput") || {}).value || 60);
+        const kmTarget = Number((document.getElementById("opsKmTargetInput") || {}).value || 8);
+        const cur = computeOpsPeriodSnapshot(m, ck, plannedOt, kmTarget);
+        const bd = cur.otDestBreakdown;
+        const r = cur.range;
+
+        // Sheet 1: Summary (Groups + 8 Items)
+        const s1 = [
+          ["تفنيط ساعات الإضافي حسب الجهة التشغيلية", "", "", ""],
+          ["الفترة", `${r.startIso} إلى ${r.endIso}`, "إجمالي الساعات", bd.totalHours],
+          [],
+          ["ملخص المجموعات الرئيسية", "الساعات", "النسبة %", "عدد الأيام المسجلة"],
+          ...bd.groups.map(g => [g.label, g.hours, g.pct, g.days]),
+          ["الإجمالي", { t: "n", f: `SUM(B5:B${4 + bd.groups.length})` }, { t: "n", f: `SUM(C5:C${4 + bd.groups.length})` }, { t: "n", f: `SUM(D5:D${4 + bd.groups.length})` }],
+          [],
+          ["التفصيل الكامل (الـ 8 بنود)", "المجموعة", "الساعات", "النسبة %", "عدد الأيام"],
+          ...bd.items.map(it => [it.id === "0" ? it.label : `${it.id} - ${it.label}`, it.groupLabel, it.hours, it.pct, it.days])
+        ];
+        const ws1 = XLSX.utils.aoa_to_sheet(s1);
+        ws1["!cols"] = [{ wch: 30 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 13 }];
+        ws1["!views"] = [{ rightToLeft: true }];
+
+        // Sheet 2: Daily breakdown
+        const s2 = [["التاريخ", "الكود", "الاسم", "الحضور", "الانصراف", "ساعات الإضافي", "كود الجهة", "اسم الجهة", "المجموعة"]];
+        state.drivers.forEach(d => {
+          const dayMap = state.logs[d.code] || {};
+          Object.keys(dayMap).sort().forEach(dt => {
+            if (dt < r.startIso || dt > r.endIso) return;
+            const rec = dayMap[dt];
+            if (!rec) return;
+            const calc = calculateDayOvertime(d.code, dt, rec);
+            if (!(calc.overtimeHours > 0)) return;
+            const cid = normalizeOtCatInput(rec.otCategory || "");
+            const meta = cid ? OT_DEST_MAP[cid] : null;
+            s2.push([dt, Number(d.code) || d.code, d.name, rec.checkIn || "", rec.checkOut || "", Math.round(calc.overtimeHours * 100) / 100, cid ? Number(cid) : "", meta ? meta.label : "غير مصنف", meta ? meta.groupLabel : "غير مصنف"]);
+          });
+        });
+        const ws2 = XLSX.utils.aoa_to_sheet(s2);
+        ws2["!cols"] = [{ wch: 12 }, { wch: 10 }, { wch: 28 }, { wch: 10 }, { wch: 10 }, { wch: 13 }, { wch: 10 }, { wch: 26 }, { wch: 14 }];
+        ws2["!views"] = [{ rightToLeft: true }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws1, "ملخص الجهات");
+        XLSX.utils.book_append_sheet(wb, ws2, "التفصيل اليومي");
+        wb.Workbook = { Views: [{ RTL: true }] };
+        XLSX.writeFile(wb, `تفنيط_اضافي_الجهات_${m}_${ck}.xlsx`);
+        toast(`✓ تم تصدير تفنيط الإضافي (${m})`);
+      } catch (e) {
+        toast("تعذّر تصدير ملف Excel");
+      }
+    }
+    window.exportOtDestBreakdownExcel = exportOtDestBreakdownExcel;
 
     function renderOpsParetoSvg(cur) {
       const rows = (cur.pareto && cur.pareto.rows) ? cur.pareto.rows.slice(0, 7) : [];
@@ -25343,7 +25710,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <div style="font-size:0.72rem; font-weight:700; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif;">FTE Hiring Gap</div>
             </div>
             <div style="font-size:1.85rem; font-weight:900; color:#8e2f36; line-height:1.15;">${cur.hiringGap} <span style="font-size:0.88rem; color:#6e4e47;">سائق</span></div>
-            <div style="font-size:0.76rem; color:#8e2f36; line-height:1.4;">إضافي: <strong>${cur.otGap}</strong> • غياب: <strong>${cur.lostGap}</strong> • سنوي: <strong>${cur.leaveGap}</strong><div dir="ltr" style="font-size:0.67rem; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif; margin-top:4px; white-space:nowrap;">(ΔOT÷208) + (Lost÷26) + (${cur.totalAnnualRemaining}÷312)</div></div>
+            <div style="font-size:0.76rem; color:#8e2f36; line-height:1.4;">إضافي: <strong>${cur.otGap}</strong> • غياب: <strong>${cur.lostGap}</strong> • سنوي: <strong>${cur.leaveGap}</strong><div dir="ltr" style="font-size:0.59rem; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif; margin-top:4px; line-height:1.35; text-align:center; overflow-wrap:break-word;">(ΔOT÷208)+(Lost÷26)+(${cur.totalAnnualRemaining}÷312)</div></div>
           </div>
 
           <div style="background:#fbf3f1; border-radius:11px; padding:13px; border:1px solid #e2cac5; border-top:4px solid #2c6e91; display:flex; flex-direction:column; justify-content:space-between; gap:5px;">
@@ -25361,6 +25728,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
           ${renderOpsParetoSvg(cur)}
         </div>
+
+        ${renderOpsOtDestBreakdownSvg(cur, mStr, cycleKey)}
 
         ${renderOpsNightFairnessSvg(cur)}
 
@@ -27153,9 +27522,10 @@ if ('serviceWorker' in navigator) {
 
       // v14: Enter key activates focused clickable element (button, driver card, day cell, hub card)
       document.addEventListener("keydown", function(ev) {
-        if (ev.key !== "Enter" || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
+        if (ev.defaultPrevented || ev.key !== "Enter" || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
         const el = document.activeElement;
         if (!el || el === document.body) return;
+        if (el.matches && el.matches(".batch-ot-in, .batch-ot-out, .batch-ot-cat, .batch-drv-ot-in, .batch-drv-ot-out, .batch-drv-ot-cat")) return;
         if (el && el.tagName === "INPUT" && el.closest && el.closest("td, th")) {
           const cell = el.closest("td, th");
           const row = cell.closest("tr");
@@ -31655,31 +32025,38 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       const rowsHtml = list.length
         ? list.map((it, idx) => `
             <tr>
-              <td style="border:1px solid #e2cac5; padding:7px 6px; text-align:center; font-weight:800;">${idx + 1}</td>
-              <td style="border:1px solid #e2cac5; padding:7px 6px; text-align:center; font-weight:800; color:#6e1623;">${escHtml(it.code)}</td>
-              <td style="border:1px solid #e2cac5; padding:7px 8px; text-align:right; font-weight:800;">${escHtml(it.name)}</td>
-              <td style="border:1px solid #e2cac5; padding:7px 6px; text-align:center; font-weight:700; color:#b94a48;">${escHtml(__formatChronicTypeLabel(it))}</td>
-              <td style="border:1px solid #e2cac5; padding:7px 8px; text-align:right; font-size:0.78rem; color:#374151;">${escHtml(__formatChronicDetailLine(it, adv.months3 || []))}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 3px; text-align:center; font-weight:800; font-size:0.78rem;">${idx + 1}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 3px; text-align:center; font-weight:800; font-size:0.78rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 5px; text-align:right; font-weight:800; font-size:0.78rem; line-height:1.35; overflow-wrap:break-word;">${escHtml(it.name)}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 3px; text-align:center; font-weight:700; font-size:0.74rem; color:#b94a48; line-height:1.3;">${escHtml(__formatChronicTypeLabel(it))}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 5px; text-align:right; font-size:0.72rem; line-height:1.45; color:#374151; overflow-wrap:break-word;">${escHtml(__formatChronicDetailLine(it, adv.months3 || [])).replace(/\s*•\s*/g, "<br>")}</td>
             </tr>`).join("")
         : `<tr><td colspan="5" style="padding:14px; text-align:center; color:#166534; font-weight:800;">لا يوجد سائقون بتكرار مزمن خلال الـ 3 شهور المتتالية.</td></tr>`;
       m.innerHTML = `
-        <div class="modal-box" style="max-width:780px; width:95vw; max-height:86vh; overflow-y:auto; direction:rtl; padding:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1.5px solid #e2cac5; padding-bottom:10px; margin-bottom:12px;">
+        <div class="modal-box" style="max-width:780px; width:96vw; max-height:86vh; overflow-y:auto; direction:rtl; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1.5px solid #e2cac5; padding-bottom:8px; margin-bottom:10px;">
             <div>
-              <h3 style="margin:0; font-size:1rem; font-weight:900; color:#a6424a;">تفاصيل التكرار المزمن (3 شهور متتالية)</h3>
-              <div style="font-size:0.76rem; color:#6e4e47; font-weight:700; margin-top:2px;">الشهور: ${escHtml(mLabels)} • العدد: ${list.length} سائق</div>
+              <h3 style="margin:0; font-size:0.94rem; font-weight:900; color:#a6424a;">تفاصيل التكرار المزمن (3 شهور متتالية)</h3>
+              <div style="font-size:0.74rem; color:#6e4e47; font-weight:700; margin-top:2px;">الشهور: ${escHtml(mLabels)} • العدد: ${list.length} سائق</div>
             </div>
             <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeChronicOffendersModal()">✕</button>
           </div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%; border-collapse:collapse; font-size:0.84rem;">
+          <div style="overflow-x:hidden;">
+            <table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:0.78rem;">
+              <colgroup>
+                <col style="width:7%;">
+                <col style="width:14%;">
+                <col style="width:27%;">
+                <col style="width:18%;">
+                <col style="width:34%;">
+              </colgroup>
               <thead>
                 <tr style="background:#a6424a; color:#ffffff;">
-                  <th style="border:1px solid #d9c39a; padding:7px 6px;">م</th>
-                  <th style="border:1px solid #d9c39a; padding:7px 6px;">الكود</th>
-                  <th style="border:1px solid #d9c39a; padding:7px 8px; text-align:right;">الاسم</th>
-                  <th style="border:1px solid #d9c39a; padding:7px 6px;">النوع</th>
-                  <th style="border:1px solid #d9c39a; padding:7px 8px; text-align:right;">تفاصيل الـ 3 شهور</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.75rem;">م</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.75rem;">الكود</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.75rem;">الاسم</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.75rem;">النوع</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.75rem;">تفاصيل الـ 3 شهور</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
