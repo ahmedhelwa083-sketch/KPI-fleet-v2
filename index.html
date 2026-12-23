@@ -25072,44 +25072,47 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const totalH = bd.totalHours || 0;
       const classifiedPct = totalH > 0 ? Math.round((bd.classifiedHours / totalH) * 1000) / 10 : 0;
 
-      const maxH = Math.max(10, ...items.map(i => i.hours || 0));
-      const rowH = 34;
-      const padT = 22, padB = 26, padL = 162, padR = 148;
-      const W = 680;
-      const plotW = W - padL - padR;
-      const H = padT + Math.max(1, items.length) * rowH + padB;
-      const baseLineX = padL;
-
-      const gridTicks = [0, 0.25, 0.5, 0.75, 1];
-      const gridSvg = gridTicks.map(t => {
-        const x = baseLineX + t * plotW;
-        const val = Math.round(maxH * t * 10) / 10;
-        return `<line x1="${x.toFixed(1)}" y1="${padT - 4}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="${t === 0 ? '#a8847c' : '#eadad6'}" stroke-dasharray="${t === 0 ? '' : '3 3'}" stroke-width="${t === 0 ? '1.3' : '0.9'}"></line>
-          <text x="${x.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="8.6" font-weight="800" fill="#6e4e47" font-family="system-ui,Segoe UI,sans-serif">${val}</text>`;
-      }).join("");
-
+      const maxH = Math.max(0.1, ...items.map(i => i.hours || 0));
       const activeItems = items.filter(i => i.hours > 0);
-      const avgH = activeItems.length ? activeItems.reduce((s, i) => s + i.hours, 0) / activeItems.length : 0;
-      const avgLineSvg = avgH > 0 ? (() => {
-        const ax = baseLineX + (avgH / maxH) * plotW;
-        return `<line x1="${ax.toFixed(1)}" y1="${padT - 6}" x2="${ax.toFixed(1)}" y2="${H - padB}" stroke="#2c6e91" stroke-width="1.3" stroke-dasharray="4 3"></line>
-          <text x="${ax.toFixed(1)}" y="${padT - 10}" text-anchor="middle" font-size="7.8" font-weight="800" fill="#1d5675" font-family="Cairo,system-ui,sans-serif">متوسط: ${Math.round(avgH * 10) / 10} س</text>`;
-      })() : "";
+      const avgH = activeItems.length ? Math.round((activeItems.reduce((s, i) => s + i.hours, 0) / activeItems.length) * 10) / 10 : 0;
+      const avgPctTrack = avgH > 0 ? Math.min(98, Math.max(2, (avgH / maxH) * 100)) : 0;
 
-      const barsSvg = items.map((it, idx) => {
-        const cy = padT + idx * rowH + rowH / 2;
-        const barH = 18;
-        const bw = it.hours > 0 ? Math.max(4, (it.hours / maxH) * plotW) : 0;
-        const lbl = it.id === "0" ? it.label : `${it.id}. ${it.label}`;
-        const valStr = `${it.hours} س (${it.pct}%)`;
-        const subStr = it.days > 0 ? `• ${it.days} يوم` : "";
+      // Grouped sections in the EXACT same order as the summary tiles above
+      const sectionsHtml = groups.map(g => {
+        const gItems = items.filter(it => it.group === g.group)
+          .sort((a, b) => b.hours - a.hours || Number(a.id) - Number(b.id));
+        if (!gItems.length) return "";
+        const gCol = g.color || "#8e2f36";
+        const rowsHtml = gItems.map(it => {
+          const barW = it.hours > 0 ? Math.min(100, Math.max(2, (it.hours / maxH) * 100)) : 0;
+          return `
+            <div style="display:flex; flex-direction:column; gap:4px; padding:6px 9px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
+                  <span style="width:7px; height:7px; border-radius:50%; background:${it.hours > 0 ? gCol : '#cbd5e1'}; flex-shrink:0;"></span>
+                  <span style="font-size:0.79rem; font-weight:800; color:#3a1218; line-height:1.25; overflow-wrap:break-word;">${escHtml(it.label)}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px; white-space:nowrap; font-size:0.75rem;">
+                  <strong style="font-weight:900; color:${it.hours > 0 ? gCol : '#94a3b8'};">${it.hours} س</strong>
+                  <span style="background:${it.hours > 0 ? '#f4ebe9' : '#f1f5f9'}; color:${it.hours > 0 ? '#4a1620' : '#94a3b8'}; padding:1px 6px; border-radius:999px; font-weight:800; font-size:0.68rem;">${it.pct}%</span>
+                  ${it.days > 0 ? `<span style="font-size:0.67rem; font-weight:700; color:#7c635e;">${it.days} يوم</span>` : ""}
+                </div>
+              </div>
+              <div style="position:relative; height:7px; background:#efe5e3; border-radius:999px; overflow:visible;">
+                <div style="height:100%; width:${barW.toFixed(1)}%; background:${gCol}; opacity:0.86; border-radius:999px; transition:width 0.3s ease;"></div>
+                ${avgH > 0 ? `<div title="متوسط البنود النشطة: ${avgH} س" style="position:absolute; top:-2px; bottom:-2px; right:${avgPctTrack.toFixed(1)}%; width:1.5px; background:#2c6e91; opacity:0.55; border-radius:1px;"></div>` : ""}
+              </div>
+            </div>`;
+        }).join(`<div style="height:1px; background:#f2e7e5; margin:0 9px;"></div>`);
+
         return `
-          <rect x="6" y="${(cy - rowH / 2 + 2).toFixed(1)}" width="${W - 12}" height="${rowH - 4}" rx="6" fill="${idx % 2 === 0 ? '#fdfafa' : '#ffffff'}" opacity="0.9"></rect>
-          <text x="${padL - 10}" y="${(cy + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="800" fill="#3a1218" font-family="Cairo,system-ui,sans-serif">${escHtml(lbl)}</text>
-          ${bw > 0
-            ? `<rect x="${baseLineX}" y="${(cy - barH / 2).toFixed(1)}" width="${bw.toFixed(1)}" height="${barH}" rx="4" fill="${it.color}"></rect>`
-            : `<rect x="${baseLineX}" y="${(cy - 1.5).toFixed(1)}" width="3" height="3" rx="1.5" fill="#d8c3be"></rect>`}
-          <text x="${(baseLineX + bw + 7).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="start" font-size="9" font-weight="900" fill="${it.hours > 0 ? '#3a1218' : '#94a3b8'}" font-family="Cairo,system-ui,sans-serif">${valStr} <tspan font-size="7.8" font-weight="700" fill="#6e4e47">${subStr}</tspan></text>`;
+          <div style="background:#fdfafa; border:1px solid #e8d8d4; border-right:3.5px solid ${gCol}; border-radius:10px; overflow:hidden;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 9px; background:#f8f0ee; border-bottom:1px solid #ece0dd;">
+              <strong style="font-size:0.78rem; font-weight:900; color:${gCol};">${escHtml(g.label)}</strong>
+              <span style="font-size:0.72rem; font-weight:800; color:#4a1620;">${g.hours} س &bull; ${g.pct}%</span>
+            </div>
+            ${rowsHtml}
+          </div>`;
       }).join("");
 
       const groupTilesHtml = groups.map(g => `
@@ -25125,25 +25128,23 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </div>`).join("");
 
       return `
-        <div style="background:#ffffff; border:1px solid #e2cac5; border-top:3.5px solid #8e2f36; border-radius:14px; padding:14px 15px; box-shadow:0 4px 16px rgba(111,25,38,0.06);">
+        <div style="background:#ffffff; border:1px solid #e2cac5; border-top:3.5px solid #8e2f36; border-radius:14px; padding:14px 13px; box-shadow:0 4px 16px rgba(111,25,38,0.06); direction:rtl;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
-              <div style="font-weight:900; color:#8e2f36; font-size:0.98rem; line-height:1.3;">تفنيط ساعات الإضافي حسب الجهة التشغيلية</div>
-              <div style="font-size:0.71rem; font-weight:700; color:#8a6b65; font-family:system-ui,Segoe UI,sans-serif; margin-top:1px;">Executive Overtime Allocation &bull; 8 Operational Codes &amp; Manager Groups</div>
+              <div style="font-weight:900; color:#8e2f36; font-size:0.96rem; line-height:1.3;">تحليل توزيع ساعات الإضافي حسب الجهة التشغيلية</div>
+              <div style="font-size:0.7rem; font-weight:700; color:#8a6b65; font-family:system-ui,Segoe UI,sans-serif; margin-top:1px;">Executive Overtime Allocation &bull; Grouped by Operational Sector</div>
             </div>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <span style="background:#fbf3f1; border:1px solid #e2cac5; padding:4px 9px; border-radius:8px; font-size:0.73rem; font-weight:800; color:#4a1620;">الإجمالي: <strong>${totalH} س</strong> • مصنف: <strong style="color:${classifiedPct >= 90 ? '#166534' : '#a0662a'};">${classifiedPct}%</strong></span>
+              <span style="background:#fbf3f1; border:1px solid #e2cac5; padding:4px 9px; border-radius:8px; font-size:0.72rem; font-weight:800; color:#4a1620;">الإجمالي: <strong>${totalH} س</strong> • مصنف: <strong style="color:${classifiedPct >= 90 ? '#166534' : '#a0662a'};">${classifiedPct}%</strong></span>
               <button type="button" class="btn btn-soft" style="padding:4px 10px; font-size:0.72rem; font-weight:800;" onclick="exportOtDestBreakdownExcel('${escAttr(monthStr || '')}', '${escAttr(cycleKey || 'full')}')">📊 تصدير Excel</button>
             </div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">${groupTilesHtml}</div>
-          <div style="overflow-x:auto;">
-            <svg viewBox="0 0 ${W} ${H}" style="width:100%; min-width:520px; height:auto; display:block; background:#fdfafa; border:1px solid #f0e4e1; border-radius:10px;">
-              ${gridSvg}
-              ${avgLineSvg}
-              ${barsSvg}
-            </svg>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; font-weight:700; color:#6e4e47; margin-bottom:6px; padding:0 2px;">
+            <span>تفصيل البنود مجمّعة بنفس ترتيب المربعات</span>
+            ${avgH > 0 ? `<span style="color:#2c6e91;">▏ متوسط النشط: ${avgH} س</span>` : ""}
           </div>
+          <div style="display:grid; gap:7px;">${sectionsHtml}</div>
         </div>`;
     }
 
@@ -25160,7 +25161,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
         // Sheet 1: Summary (Groups + 8 Items)
         const s1 = [
-          ["تفنيط ساعات الإضافي حسب الجهة التشغيلية", "", "", ""],
+          ["تحليل توزيع ساعات الإضافي حسب الجهة التشغيلية", "", "", ""],
           ["الفترة", `${r.startIso} إلى ${r.endIso}`, "إجمالي الساعات", bd.totalHours],
           [],
           ["ملخص المجموعات الرئيسية", "الساعات", "النسبة %", "عدد الأيام المسجلة"],
@@ -25197,8 +25198,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         XLSX.utils.book_append_sheet(wb, ws1, "ملخص الجهات");
         XLSX.utils.book_append_sheet(wb, ws2, "التفصيل اليومي");
         wb.Workbook = { Views: [{ RTL: true }] };
-        XLSX.writeFile(wb, `تفنيط_اضافي_الجهات_${m}_${ck}.xlsx`);
-        toast(`✓ تم تصدير تفنيط الإضافي (${m})`);
+        XLSX.writeFile(wb, `توزيع_اضافي_الجهات_${m}_${ck}.xlsx`);
+        toast(`✓ تم تصدير توزيع ساعات الإضافي (${m})`);
       } catch (e) {
         toast("تعذّر تصدير ملف Excel");
       }
