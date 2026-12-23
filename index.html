@@ -19369,7 +19369,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const code = normalizeRosterCode(row[codeCol]);
           const drv = findDriverByCode(code);
           if (!drv) continue;
-          const rawQ = String(row[quotaCol] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[\u066B\u066C,]/g, ".");
+          const rawQ = String(row[quotaCol] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g, c => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/\u066B/g, ".").replace(/([\u066C,])(?=\d{3}(?!\d))/g, "").replace(/[\u066C,]/g, ".");
           if (rawQ === "") continue;
           const numQ = Number(rawQ);
           if (Number.isFinite(numQ) && numQ >= 0) {
@@ -25198,7 +25198,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         XLSX.utils.book_append_sheet(wb, ws1, "ملخص الجهات");
         XLSX.utils.book_append_sheet(wb, ws2, "التفصيل اليومي");
         wb.Workbook = { Views: [{ RTL: true }] };
-        XLSX.writeFile(wb, `توزيع_اضافي_الجهات_${m}_${ck}.xlsx`);
+        if (typeof downloadWorkbookXlsx === "function") downloadWorkbookXlsx(wb, `توزيع_اضافي_الجهات_${m}_${ck}.xlsx`);
+        else XLSX.writeFile(wb, `توزيع_اضافي_الجهات_${m}_${ck}.xlsx`);
         toast(`✓ تم تصدير توزيع ساعات الإضافي (${m})`);
       } catch (e) {
         toast("تعذّر تصدير ملف Excel");
@@ -28365,12 +28366,28 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     function printCurrentInvDocxMemo() {
       const item = window._activeInvDocxView;
       if (!item) return;
-      const w = window.open("", "_blank", "width=850,height=950");
-      if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة أو الحفظ كـ PDF."); return; }
-      w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>Investigation_${escHtml(item.code)}_${escHtml(item.date)}</title><style>@page{size:A4 portrait;margin:8mm;}body{margin:0;padding:8px;font-family:Cairo,Tahoma,sans-serif;}</style>
-  
-</head><body>${_buildInvMemoHtml(item)}<script>window.onload=function(){requestAnimationFrame(() => setTimeout(() => window.print(), 180));};<\/script></body></html>`);
-      w.document.close();
+      const oldFr = document.getElementById("__invMemoPrintIframe");
+      if (oldFr && oldFr.parentNode) oldFr.parentNode.removeChild(oldFr);
+      const fr = document.createElement("iframe");
+      fr.id = "__invMemoPrintIframe";
+      fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+      document.body.appendChild(fr);
+      const doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
+      if (!doc) { alert("تعذّر تجهيز الطباعة."); return; }
+      doc.open();
+      doc.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>Investigation_${escHtml(item.code)}_${escHtml(item.date)}</title><style>@page{size:A4 portrait;margin:8mm;}body{margin:0;padding:8px;font-family:Cairo,Tahoma,sans-serif;}</style></head><body>${_buildInvMemoHtml(item)}</body></html>`);
+      doc.close();
+      const cleanup = () => { if (fr.parentNode) fr.parentNode.removeChild(fr); };
+      setTimeout(() => {
+        try {
+          if (fr.contentWindow) {
+            fr.contentWindow.addEventListener("afterprint", cleanup, { once: true });
+            fr.contentWindow.focus();
+            fr.contentWindow.print();
+          }
+        } catch (_) {}
+        setTimeout(cleanup, 15000);
+      }, 220);
     }
   </script>
 
