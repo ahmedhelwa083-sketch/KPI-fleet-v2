@@ -4208,7 +4208,7 @@ padding: 12px 20px !important;
         padding: 7px 8px !important;
         border-radius: 9px !important;
         line-height: 1.35 !important;
-        word-break: break-word !important;
+        word-break: normal !important;
       }
       #executiveDashboardBody {
         color: #000000;
@@ -4961,10 +4961,11 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     #adminToolsHubModal .modal-body {
       overflow-x: hidden !important;
     }
-    /* Keep chronic offenders table readable inside mobile screen */
+    /* Keep chronic offenders table readable with ZERO mid-word breaking (scrolls horizontally if needed) */
     #chronicOffendersModal table,
     .chronic-table {
       width: 100% !important;
+      min-width: 480px !important;
       table-layout: auto !important;
       font-size: 0.74rem !important;
     }
@@ -4972,9 +4973,10 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     #chronicOffendersModal td,
     .chronic-table th,
     .chronic-table td {
-      padding: 5px 4px !important;
-      white-space: normal !important;
-      word-break: break-word !important;
+      padding: 6px 8px !important;
+      white-space: nowrap !important;
+      word-break: normal !important;
+      overflow-wrap: normal !important;
     }
   }
 
@@ -5015,6 +5017,122 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     .isp-table th {
       font-size: 0.70rem !important;
       padding: 6px 5px !important;
+    }
+  }
+
+  /* Global mobile rule: compact font + single-line names, codes, and violation/status labels across ALL tables & cards */
+  @media (max-width: 680px) {
+    .modal-bg table th,
+    .modal-bg table td,
+    .isp-panel th,
+    .isp-panel td,
+    .isp-table th,
+    .isp-table td,
+    .chronic-table th,
+    .chronic-table td,
+    .chronic-name-cell,
+    .d-name {
+      white-space: nowrap !important;
+      word-break: normal !important;
+      overflow-wrap: normal !important;
+      font-size: 0.68rem !important;
+      line-height: 1.25 !important;
+      padding: 5px 6px !important;
+    }
+    .chronic-table th,
+    .isp-panel th,
+    .isp-table th,
+    .modal-bg table th {
+      font-size: 0.69rem !important;
+    }
+    .rn-driver-chip {
+      font-size: 0.64rem !important;
+      padding: 5px 4px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+  }
+
+  /* Executive & Ops Dashboard: unified burgundy numbers + no awkward 2-line wrapping on mobile */
+  #executiveDashboardModal [style*="font-size:1.1"],
+  #executiveDashboardModal [style*="font-size:1.2"],
+  #executiveDashboardModal [style*="font-size:1.3"],
+  #executiveDashboardModal [style*="font-size:1.4"],
+  #executiveDashboardModal [style*="font-size:1.5"],
+  #opsAnalyticsModal [style*="font-size:1.1"],
+  #opsAnalyticsModal [style*="font-size:1.2"],
+  #opsAnalyticsModal [style*="font-size:1.3"],
+  #opsAnalyticsModal [style*="font-size:1.4"],
+  #opsAnalyticsModal [style*="font-size:1.5"] {
+    white-space: nowrap !important;
+  }
+  @media (max-width: 680px) {
+    #executiveDashboardModal div,
+    #opsAnalyticsModal div {
+      overflow-wrap: break-word;
+    }
+    /* Keep Top 5 / Bottom 5 metrics on a single clean line */
+    #executiveDashboardModal [onclick^="jumpFromDashboardToDriver"] {
+      gap: 6px !important;
+      padding: 6px 8px !important;
+    }
+    #executiveDashboardModal [onclick^="jumpFromDashboardToDriver"] > div > div > div:first-child {
+      font-size: 0.72rem !important;
+      white-space: nowrap !important;
+    }
+    #executiveDashboardModal [onclick^="jumpFromDashboardToDriver"] > div > div > div:last-child {
+      font-size: 0.65rem !important;
+      white-space: nowrap !important;
+    }
+    #executiveDashboardModal [onclick^="jumpFromDashboardToDriver"] > span {
+      font-size: 0.72rem !important;
+      padding: 3px 6px !important;
+      white-space: nowrap !important;
+    }
+  }
+
+  /* Executive & Ops Dashboard: black regular numbers & text (keep indicator/ratio badges colored) */
+  #executiveDashboardModal .kpi-val,
+  #executiveDashboardModal .exec-val,
+  #opsAnalyticsModal .kpi-val,
+  #opsAnalyticsModal .exec-val,
+  #executiveDashboardModal [style*="font-size:1.1"][style*="color:#8e2f36"],
+  #executiveDashboardModal [style*="font-size:1.2"][style*="color:#8e2f36"],
+  #executiveDashboardModal [style*="font-size:1.3"][style*="color:#8e2f36"],
+  #executiveDashboardModal [style*="font-size:1.4"][style*="color:#8e2f36"],
+  #executiveDashboardModal [style*="font-size:1.5"][style*="color:#8e2f36"],
+  #opsAnalyticsModal [style*="font-size:1.1"][style*="color:#8e2f36"],
+  #opsAnalyticsModal [style*="font-size:1.2"][style*="color:#8e2f36"],
+  #opsAnalyticsModal [style*="font-size:1.3"][style*="color:#8e2f36"],
+  #opsAnalyticsModal [style*="font-size:1.4"][style*="color:#8e2f36"],
+  #opsAnalyticsModal [style*="font-size:1.5"][style*="color:#8e2f36"] {
+    color: #111827 !important;
+  }
+
+  /* Center Ops Analytics modal cleanly on mobile (fix right shift) + keep summary pills single-line */
+  @media (max-width: 680px) {
+    #opsAnalyticsModal {
+      padding: 6px !important;
+      box-sizing: border-box !important;
+    }
+    #opsAnalyticsModal > .modal,
+    #opsAnalyticsModal > .modal-box,
+    #opsAnalyticsModal > div {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 auto !important;
+      padding: 10px !important;
+      box-sizing: border-box !important;
+      overflow-x: hidden !important;
+    }
+    .ot-dest-sum-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    .ot-dest-sum-grid span,
+    .ot-dest-sum-grid strong {
+      white-space: nowrap !important;
+      font-size: 0.72rem !important;
     }
   }
 </style>
@@ -17225,8 +17343,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const hy = computeHalfYearBellScores(yr, execBellScope);
         scoredArr = hy.scores;
         scopeMeta = execBellScope === "h1"
-          ? `النصف الأول ${yr} — النهائي من 100% (فني + جدارات + إداري • ${hy.activeMonthsUsed} شهر ببيانات)`
-          : `النصف الثاني ${yr} — النهائي من 100% (فني + جدارات + إداري • ${hy.activeMonthsUsed} شهر ببيانات)`;
+          ? `النصف الأول ${yr}`
+          : `النصف الثاني ${yr}`;
       }
       const totalN = scoredArr.length;
       const targetPcts = [5, 10, 30, 40, 10, 5];
@@ -17405,7 +17523,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
               <span style="width:24px; height:24px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; font-weight:900; flex-shrink:0; background:${isTop ? "#eef6f0" : "#fef4f4"}; color:${isTop ? "#166534" : "#b94a48"};">${idx + 1}</span>
               <div style="min-width:0;">
-                <div style="font-size:0.84rem; font-weight:800; color:#8e2f36; white-space:normal; line-height:1.35; overflow-wrap:anywhere;">${escHtml(formatDriverShortName(x.name, x.code))} <span style="font-size:0.76rem; color:#6e4e47;">(${escHtml(x.code)})</span></div>
+                <div style="font-size:0.78rem; font-weight:800; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;">${escHtml(formatDriverShortName(x.name, x.code, true))} <span style="font-size:0.72rem; color:#475569;">(${escHtml(x.code)})</span></div>
                 <div style="font-size:0.76rem; color:#6e4e47;">غياب: ${x.absDays} • مخالفات: ${x.vioCount} • إضافي: ${x.otHours.toFixed(1)}س</div>
               </div>
             </div>
@@ -21703,7 +21821,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const ranked = pool.sort((a, b) => b.score - a.score || a.abs - b.abs);
       const sel = document.getElementById("certDriverSelect");
       if (sel) {
-        sel.innerHTML = ranked.map((x, i) => `<option value="${escAttr(x.code)}">${i === 0 ? "🏆 " : ""}${escHtml(formatDriverShortName(x.name, x.code))} (${escHtml(x.code)}) — ${x.score}%</option>`).join("");
+        sel.innerHTML = ranked.map((x, i) => `<option value="${escAttr(x.code)}">${i === 0 ? "🏆 " : ""}${escHtml(formatDriverShortName(x.name, x.code, true))} (${escHtml(x.code)}) — ${x.score}%</option>`).join("");
       }
     }
 
@@ -22688,8 +22806,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       }
       box.innerHTML = list.map(x => `
         <div style="display:flex; flex-direction:column; gap:6px; padding:8px 10px; border:1px solid #d9c39a; border-radius:9px; margin-bottom:6px; background:#fff; font-size:0.76rem; max-width:100%; overflow:hidden;">
-          <div style="line-height:1.45; word-break:break-word;">
-            <strong>${escHtml(formatDriverShortName(x.name, x.code))} (${escHtml(x.code)})</strong> • ${escHtml(x.date)}<br>
+          <div style="line-height:1.45; word-break:normal;">
+            <strong style="white-space:nowrap;">${escHtml(formatDriverShortName(x.name, x.code, true))} (${escHtml(x.code)})</strong> • ${escHtml(x.date)}<br>
             <span style="color:${x.resultType === 'notice' ? '#b45309' : '#991b1b'}; font-weight:800;">
               ${x.resultType === 'notice' ? '⚠️ لفت نظر (-1 درجة جدارات)' : `⚖️ جزاء ${x.penaltyDays} يوم (بند 3: درجة أداء السائق)`}
             </span>
@@ -25196,10 +25314,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             .sort((a, b) => b.hours - a.hours || Number(a.id) - Number(b.id));
           const grpOrder = [
             { group: "branches", label: "فروع", color: "#8e2f36" },
-            { group: "market", label: "ماركت", color: "#2c6e91" },
-            { group: "travel", label: "سفر", color: "#a0662a" },
-            { group: "internal", label: "داخلي", color: "#3d7a80" },
-            { group: "delivery", label: "طلب توصيل", color: "#5b4b8a" },
+            { group: "market", label: "ماركت", color: "#8e2f36" },
+            { group: "travel", label: "سفر", color: "#8e2f36" },
+            { group: "internal", label: "داخلي", color: "#8e2f36" },
+            { group: "delivery", label: "طلب توصيل", color: "#8e2f36" },
             { group: "unclassified", label: "غير مصنف", color: "#94a3b8" }
           ];
           const rawItems = Object.values(otDestMap);
@@ -25407,16 +25525,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const lowGrp = sortedGrps[sortedGrps.length - 1] || { label: "—", hours: 0, pct: 0, color: "#64748b" };
 
       const boxesHtml = ordered8.map(it => {
-        const active = (it.hours || 0) > 0;
-        const col = active ? (it.color || "#8e2f36") : "#94a3b8";
         return `
-          <div style="background:#fdfafa; border:1px solid #e6d6d2; border-top:3px solid ${col}; border-radius:9px; padding:8px 8px; display:flex; flex-direction:column; justify-content:space-between; gap:5px; min-width:0;">
-            <div style="font-size:0.75rem; font-weight:800; color:#3a1218; line-height:1.25; overflow-wrap:break-word;">${escHtml(it.label)}</div>
-            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px; flex-wrap:wrap;">
-              <strong style="font-size:0.98rem; font-weight:900; color:${col};">${it.hours} س</strong>
-              <span style="background:${active ? '#f4ebe9' : '#f1f5f9'}; color:${active ? '#4a1620' : '#94a3b8'}; padding:1px 6px; border-radius:999px; font-size:0.68rem; font-weight:800;">${it.pct}%</span>
+          <div style="background:#fdfafa; border:1px solid #e6d6d2; border-top:3px solid #8e2f36; border-radius:9px; padding:8px 8px; display:flex; flex-direction:column; justify-content:space-between; gap:5px; min-width:0; box-sizing:border-box;">
+            <div style="font-size:0.74rem; font-weight:800; color:#111827; line-height:1.25; overflow-wrap:break-word;">${escHtml(it.label)}</div>
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px; flex-wrap:nowrap;">
+              <strong style="font-size:0.96rem; font-weight:900; color:#111827; white-space:nowrap;">${it.hours} س</strong>
+              <span style="background:#f4ebe9; color:#4a1620; padding:1px 6px; border-radius:999px; font-size:0.68rem; font-weight:800; white-space:nowrap;">${it.pct}%</span>
             </div>
-            <div style="font-size:0.65rem; font-weight:700; color:#7c635e;">${it.days || 0} يوم</div>
+            <div style="font-size:0.65rem; font-weight:700; color:#475569; white-space:nowrap;">${it.days || 0} يوم</div>
           </div>`;
       }).join("");
 
@@ -25430,7 +25546,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             </div>
           </div>
           <div class="ot-dest-8grid">${boxesHtml}</div>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-top:9px; padding-top:9px; border-top:1px solid #efe3e0;">
+          <div class="ot-dest-sum-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:6px; margin-top:9px; padding-top:9px; border-top:1px solid #efe3e0;">
             <div style="background:#fef4f4; border:1px solid #f0d0d0; border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <span style="font-size:0.72rem; font-weight:800; color:#8e2f36;">▲ أعلى مجموعة: ${escHtml(topGrp.label)}</span>
               <strong style="font-size:0.78rem; font-weight:900; color:#b91c1c;">${topGrp.pct}% (${topGrp.hours} س)</strong>
@@ -25891,7 +26007,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return `
           <div onclick="${x.code ? `closeOpsAnalyticsModal(); openDriver('${escAttr(x.code)}')` : ''}" style="display:grid; grid-template-columns:minmax(108px, 142px) minmax(0, 1fr); align-items:center; gap:8px; padding:7px 2px; border-bottom:1px solid #efe3e0; cursor:${x.code ? 'pointer' : 'default'};">
             <div style="min-width:0;">
-              <div style="font-size:0.76rem; font-weight:900; color:#8e2f36; white-space:normal; line-height:1.3; overflow-wrap:anywhere;">${escHtml(shortName)}</div>
+              <div style="font-size:0.74rem; font-weight:900; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;">${escHtml(shortName)}</div>
               <div style="font-size:0.69rem; font-weight:800; color:${badgeCol};">${x.ot} س إضافي</div>
             </div>
             <div style="position:relative; min-width:0; background:#fdf9f8; border-radius:6px; padding:2px 0;">
@@ -29361,9 +29477,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       align-items: center;
       justify-content: center;
       text-align: center;
-      white-space: normal;
-      overflow-wrap: break-word;
-      word-break: break-word;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-break: normal;
       font-family: inherit;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       transition: border-color 0.15s ease, background 0.15s ease;
@@ -29701,7 +29818,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       white-space: nowrap;
     }
     .isp-val-abs { color: #991b1b; }
-    .isp-val-pen { color: #92400e; white-space: normal; font-size: 0.74rem; }
+    .isp-val-pen { color: #92400e; white-space: nowrap; font-size: 0.74rem; }
     .isp-val-sick { color: #0f766e; }
     .isp-val-lic { color: #92400e; }
     .isp-val-hc { color: #9f1239; }
@@ -32691,11 +32808,11 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           </div>
           <div style="background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; padding:7px 9px; text-align:center;">
             <div style="font-size:0.7rem; color:#6e4e47; font-weight:800;">ساعات الإضافي</div>
-            <div style="font-size:1.15rem; font-weight:900; color:${s.otHours > maxOt ? '#b94a48' : '#2c6e91'};">${s.otHours} <span style="font-size:0.72rem; color:#6e4e47;">س</span></div>
+            <div style="font-size:1.15rem; font-weight:900; color:${s.otHours > maxOt ? '#b94a48' : '#111827'};">${s.otHours} <span style="font-size:0.72rem; color:#6e4e47;">س</span></div>
           </div>
           <div style="background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; padding:7px 9px; text-align:center;">
             <div style="font-size:0.7rem; color:#6e4e47; font-weight:800;">أيام الإضافي</div>
-            <div style="font-size:1.15rem; font-weight:900; color:#2c6e91;">${s.otDays || 0} <span style="font-size:0.72rem; color:#6e4e47;">يوم</span></div>
+            <div style="font-size:1.15rem; font-weight:900; color:#111827;">${s.otDays || 0} <span style="font-size:0.72rem; color:#6e4e47;">يوم</span></div>
           </div>
           <div style="background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; padding:7px 9px; text-align:center;">
             <div style="font-size:0.7rem; color:#6e4e47; font-weight:800;">جزاءات / تحقيق</div>
