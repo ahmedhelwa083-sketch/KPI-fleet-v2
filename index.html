@@ -19564,11 +19564,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           compOffEarned += 1;
         }
       });
-      // قاعدة FIFO: السنوي الكامل أو الرسمي يخصمان من بدل الرسمي أولاً ثم من السنوي الافتتاحي
-      const totalFullLeaveTaken = annualFullDays + officialTaken;
-      const deductedFromCompOff = Math.min(compOffEarned, totalFullLeaveTaken);
+      // قاعدة FIFO: السنوي الكامل فقط يخصم من بدل الرسمي أولاً ثم من السنوي الافتتاحي (الإجازة الرسمية في ميعادها لا تُخصم من السنوي أو البدل)
+      const deductedFromCompOff = Math.min(compOffEarned, annualFullDays);
       const compOffRemaining = compOffEarned - deductedFromCompOff;
-      const annualFromAnnualQuota = Math.max(0, totalFullLeaveTaken - deductedFromCompOff);
+      const annualFromAnnualQuota = Math.max(0, annualFullDays - deductedFromCompOff);
       // قاعدة نصف اليوم (0.5): يخصم مباشرة من السنوي فقط وليس من بدل الرسمي
       const totalAnnualUsed = Math.round((annualFromAnnualQuota + halfAnnualDays) * 10) / 10;
       const hasQuota = drv.annualQuota !== null && drv.annualQuota !== undefined && drv.annualQuota !== "" && Number.isFinite(Number(drv.annualQuota));
@@ -31570,7 +31569,8 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       box-shadow: -2px 0 4px rgba(0, 0, 0, 0.06) !important;
     }
     #bulkAnnualQuotaWrap thead th:nth-child(2) {
-      background: #fdf8f6 !important;
+      background: #6e1623 !important;
+      color: #ffffff !important;
       z-index: 5 !important;
     }
   </style>
@@ -32258,7 +32258,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           </div>
           <div style="overflow-x:hidden;">
             <table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:0.74rem;">
-              <colgroup><col style="width:5%;"><col style="width:10%;"><col style="width:31%;"><col style="width:13%;"><col style="width:41%;"></colgroup>
+              <colgroup><col style="width:5%;"><col style="width:15%;"><col style="width:26%;"><col style="width:13%;"><col style="width:41%;"></colgroup>
               <thead>
                 <tr style="background:#a6424a; color:#ffffff;">
                   <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">م</th>
