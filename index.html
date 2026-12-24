@@ -2878,8 +2878,8 @@ box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16) !important;
       #executiveDashboardModal, #opsAnalyticsModal { padding: 0 !important; }
       #executiveDashboardModal .modal-box, #opsAnalyticsModal .modal-box { width: 100% !important; max-width: 100% !important; min-height: 100vh !important; max-height: none !important; border-radius: 0 !important; }
       #executiveDashboardBody, #opsAnalyticsBody { padding: 10px !important; gap: 10px !important; }
-      #executiveDashboardBody .exec-kpi-grid, #opsAnalyticsBody .exec-kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 8px; }
-      #executiveDashboardBody .exec-kpi-grid > div, #opsAnalyticsBody .exec-kpi-grid > div { min-height: 112px; padding: 11px !important; }
+      #executiveDashboardBody .exec-kpi-grid, #opsAnalyticsBody .exec-kpi-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+      #executiveDashboardBody .exec-kpi-grid > div, #opsAnalyticsBody .exec-kpi-grid > div { min-height: 0; padding: 10px 12px !important; }
       #opsAnalyticsBody .exec-two-col { grid-template-columns: minmax(0,1fr) !important; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -5110,21 +5110,103 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     color: #111827 !important;
   }
 
-  /* Center Ops Analytics modal cleanly on mobile (fix right shift) + keep summary pills single-line */
+  /* Fix Ops Analytics mobile: remove left/right shift, make 4 KPI cards horizontal rectangles, keep text single-line */
   @media (max-width: 680px) {
     #opsAnalyticsModal {
-      padding: 6px !important;
-      box-sizing: border-box !important;
-    }
-    #opsAnalyticsModal > .modal,
-    #opsAnalyticsModal > .modal-box,
-    #opsAnalyticsModal > div {
+      inset: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
       width: 100% !important;
       max-width: 100% !important;
-      margin: 0 auto !important;
-      padding: 10px !important;
+      margin: 0 !important;
+      padding: 0 !important;
       box-sizing: border-box !important;
       overflow-x: hidden !important;
+      overflow-y: auto !important;
+      scrollbar-width: none !important;
+    }
+    #opsAnalyticsModal::-webkit-scrollbar {
+      width: 0 !important;
+      height: 0 !important;
+      display: none !important;
+    }
+    #opsAnalyticsModal > .modal-box {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 0 0 max(96px, calc(64px + env(safe-area-inset-bottom, 0px))) 0 !important;
+      box-sizing: border-box !important;
+      overflow-x: hidden !important;
+      border-radius: 0 !important;
+    }
+    #opsAnalyticsModal > .modal-box > div:nth-child(2) {
+      padding: 8px 10px 0 !important;
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    #opsAnalyticsModal > .modal-box > div:nth-child(2) > div > div {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    #opsMonthInput {
+      font-size: 0.72rem !important;
+      padding: 4px 4px !important;
+      min-width: 0 !important;
+    }
+    #opsCycleSelect {
+      font-size: 0.72rem !important;
+      padding: 4px 4px !important;
+      min-width: 0 !important;
+    }
+    #opsAnalyticsBody {
+      padding: 8px 10px !important;
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      gap: 8px !important;
+    }
+    /* Make the 4 KPI cards wide horizontal rectangles on mobile instead of tall narrow squares */
+    #opsAnalyticsBody .exec-kpi-grid,
+    #executiveDashboardBody .exec-kpi-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 8px !important;
+    }
+    #opsAnalyticsBody .exec-kpi-grid > div,
+    #executiveDashboardBody .exec-kpi-grid > div {
+      min-height: 0 !important;
+      padding: 10px 12px !important;
+      border-radius: 12px !important;
+      gap: 4px !important;
+    }
+    #opsAnalyticsBody .exec-kpi-grid > div > div:first-child {
+      display: flex !important;
+      align-items: baseline !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      flex-wrap: nowrap !important;
+    }
+    #opsAnalyticsBody .exec-kpi-grid > div > div:first-child > div:first-child {
+      font-size: 0.84rem !important;
+      white-space: nowrap !important;
+    }
+    #opsAnalyticsBody .exec-kpi-grid > div > div:first-child > div:last-child {
+      font-size: 0.66rem !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    #opsAnalyticsBody .exec-kpi-grid > div > div:nth-child(2) {
+      font-size: 1.38rem !important;
+      line-height: 1.2 !important;
+      white-space: nowrap !important;
+    }
+    #opsAnalyticsBody .exec-kpi-grid > div > div:last-child {
+      font-size: 0.72rem !important;
+      line-height: 1.35 !important;
+      flex-wrap: wrap !important;
     }
     .ot-dest-sum-grid {
       grid-template-columns: minmax(0, 1fr) !important;
