@@ -15678,7 +15678,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       const hdr1 = ["م", "الكود", "اسم السائق", ...dates.map(d => d.iso), "إجمالي ساعات الاضافي", "إجمالي أيام السهر (≥3س)"];
       const hdr2 = ["", "", "", ...dates.map(d => d.dayName), "", ""];
-      const rowsHtml = state.drivers.map((drv, idx) => {
+      const _activeDrvsHr = state.drivers.filter(d => typeof isDriverActiveInMonth !== "function" || isDriverActiveInMonth(d, period.cycleMonth));
+      const rowsHtml = _activeDrvsHr.map((drv, idx) => {
         let sumOt = 0;
         let nightCnt = 0;
         const cells = dates.map(d => {
@@ -17487,7 +17488,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <thead>
             <tr style="background:#f4e9dc; color:#4b1520;">
               <th style="border:1px solid #d7c3a5; padding:6px;">المستوى (من 70%)</th>
-              ${_bell6.map(t => `<th style="border:1px solid #d7c3a5; padding:6px;">${t.title} (${t.range})</th>`).join("")}
+              ${_bell6.map(t => `<th style="border:1px solid #d7c3a5; padding:6px 4px; text-align:center; vertical-align:middle;"><div style="font-weight:900; font-size:0.8rem; line-height:1.25;">${t.title}</div><div style="font-size:0.68rem; font-weight:700; color:#6b3b44; margin-top:2px; white-space:nowrap; direction:ltr;">${t.range}</div></th>`).join("")}
             </tr>
           </thead>
           <tbody>
@@ -17586,13 +17587,25 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         window.scrollTo(0, 0);
         document.documentElement.scrollTop = 0;
         document.body.scrollTop = 0;
+        void box.offsetHeight;
       } catch(_) {}
       window.addEventListener("afterprint", () => {
         document.body.classList.remove("print-single");
         box.classList.remove("print-one-page");
         document.title = oldTitle;
       }, { once: true });
-      setTimeout(() => window.print(), 140);
+      const _doPrintExec = () => {
+        try { void box.offsetHeight; } catch(_) {}
+        requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+      };
+      const _execImgs = Array.from(box.querySelectorAll("img"));
+      const _imgWait = _execImgs.length
+        ? Promise.all(_execImgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; })))
+        : Promise.resolve();
+      let _printedExec = false;
+      const _triggerExec = () => { if (_printedExec) return; _printedExec = true; setTimeout(_doPrintExec, 120); };
+      _imgWait.then(_triggerExec);
+      setTimeout(_triggerExec, 350);
     }
 
     function openPresentationModal() {
@@ -18315,7 +18328,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       edit("xl/_rels/workbook.xml.rels", x => x.replace(/<Relationship [^>]*calcChain[^>]*\/>/, ""));
       const _fixSheetRefs = (xmlStr) => String(xmlStr)
         .replace(/KPIs Tracker \(technical &amp; admin[^"'!<]*/gi, "KPIs Tracker")
-        .replace(/Competencies Evaluation\s+/g, "Competencies Evaluation");
+        .replace(/Competencies Evaluation\s+/g, "Competencies Evaluation")
+        .replace(/fitToHeight="0"/g, 'fitToHeight="1"');
       edit("xl/workbook.xml", x => _fixSheetRefs(
         x.replace("<calcPr ", '<calcPr fullCalcOnLoad="1" ')
          .replace(/name="KPIs Tracker \(technical &amp; admin[^"]*"/i, 'name="KPIs Tracker"')
@@ -18356,6 +18370,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return _fixSheetRefs(x);
       });
       edit("xl/worksheets/sheet2.xml", x => {
+        x = _fixSheetRefs(x);
         const set = (ref, val) => { x = setCell(x, ref, val); };
         set("B2", drv.name);
         set("E2", String(drv.code));
@@ -19549,10 +19564,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           compOffEarned += 1;
         }
       });
-      // قاعدة FIFO: السنوي الكامل يخصم من بدل الرسمي أولاً ثم من السنوي
-      const deductedFromCompOff = Math.min(compOffEarned, annualFullDays);
+      // قاعدة FIFO: السنوي الكامل أو الرسمي يخصمان من بدل الرسمي أولاً ثم من السنوي الافتتاحي
+      const totalFullLeaveTaken = annualFullDays + officialTaken;
+      const deductedFromCompOff = Math.min(compOffEarned, totalFullLeaveTaken);
       const compOffRemaining = compOffEarned - deductedFromCompOff;
-      const annualFromAnnualQuota = annualFullDays - deductedFromCompOff;
+      const annualFromAnnualQuota = Math.max(0, totalFullLeaveTaken - deductedFromCompOff);
       // قاعدة نصف اليوم (0.5): يخصم مباشرة من السنوي فقط وليس من بدل الرسمي
       const totalAnnualUsed = Math.round((annualFromAnnualQuota + halfAnnualDays) * 10) / 10;
       const hasQuota = drv.annualQuota !== null && drv.annualQuota !== undefined && drv.annualQuota !== "" && Number.isFinite(Number(drv.annualQuota));
@@ -19829,6 +19845,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (_inb0) { _inb0.style.display = "none"; _inb0.innerHTML = ""; }
           return;
         }
+        const _shiftMins = (s) => {
+          const m = String(s || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+          return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : 9999;
+        };
+        ordered.sort((a, b) => _shiftMins(a.time) - _shiftMins(b.time) || String(a.time || "").localeCompare(String(b.time || "")));
         box.className = "readiness-pills readiness-grid-6";
         box.innerHTML = ordered.map(x => `
           <button type="button" class="r-box r-pill-shift ${activeFilter === 'shift_' + x.time ? 'active' : ''}" onclick="setFilter(activeFilter === 'shift_${escAttr(x.time)}' ? 'all' : 'shift_${escAttr(x.time)}')">
@@ -20825,7 +20846,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             date: b.date,
             label: typeLabel(b.type),
             detail,
-            actionHtml: `<button type="button" class="btn btn-soft no-print" style="padding:2px 8px; font-size:0.7rem; color:#991b1b; border-color:#fca5a5; background:#fef2f2;" onclick="deleteBehavioralLogEntry(${idx}, '${escAttr(drv.code)}')">🗑️ إلغاء / حذف</button>`
+            actionHtml: `<div class="no-print" style="display:flex; gap:4px; justify-content:center;">${b.type === "penalty" ? `<button type="button" class="btn btn-soft" title="إعادة طباعة إشعار الجزاء الرسمي" style="padding:2px 7px; font-size:0.7rem; color:#832232; border-color:#d9c39a; background:#fff;" onclick="reprintPenaltyNoticeByIdx(${idx})">🖨️ طباعة</button>` : ""}<button type="button" class="btn btn-soft" style="padding:2px 8px; font-size:0.7rem; color:#991b1b; border-color:#fca5a5; background:#fef2f2;" onclick="deleteBehavioralLogEntry(${idx}, '${escAttr(drv.code)}')">🗑️ إلغاء / حذف</button></div>`
           };
         }),
         ...absDays.map(a => ({ date: a[0], label: a[1], detail: a[2], actionHtml: `<span class="no-print" style="font-size:0.68rem; color:var(--muted);">من الحضور اليومي</span>` }))
@@ -20847,19 +20868,71 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
     function closeDriverBehavioralModal() { document.getElementById("driverBehavioralModal").classList.add("hidden"); }
 
+    function reprintPenaltyNoticeByIdx(idx) {
+      const b = (Array.isArray(state.behavioralLogs) ? state.behavioralLogs : [])[idx];
+      if (!b || b.type !== "penalty") { toast("⚠️ لم يتم العثور على إشعار الجزاء"); return; }
+      const drv = findDriverByCode(b.code);
+      if (!drv) { toast("⚠️ السائق غير موجود"); return; }
+      let box = document.getElementById("singleReport");
+      if (!box) { box = document.createElement("div"); box.id = "singleReport"; document.body.appendChild(box); }
+      const fmtSlashDate = iso => String(iso || "").replace(/-/g, "/");
+      const amount = String(b.penaltyAmount || b.amount || "").trim();
+      const amountFull = amount === "خصم نصف يوم" ? "خصم نصف يوم من الراتب" : (amount === "خصم يوم" ? "خصم يوم من الراتب" : (amount || "حسب اللائحة"));
+      const sigNote = b.sigStatus === "refused"
+        ? "رفض التوقيع"
+        : (b.sigStatus === "group_no_attend" ? "تم الإبلاغ على الجروب ولم يتم الحضور للمكتب للإمضاء" : "");
+      box.innerHTML = `<div class="penalty-sheet-print" style="background:#fff; padding:22px; direction:rtl;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #8e2f36; padding-bottom:10px; margin-bottom:18px;">
+          <div><strong style="font-size:1.1rem; color:#8e2f36;">شركة العبد للأغذية — إدارة التوزيع</strong><br/><span style="font-weight:700;">إشعار جزاء إداري</span></div>
+          <img src="${CARD_LOGO}" alt="" style="height:46px;">
+        </div>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:18px; font-size:0.9rem;">
+          <tr><td style="border:1px solid #d9c39a; padding:8px; background:#fdf6f5; font-weight:800; width:28%;">اسم السائق</td><td style="border:1px solid #d9c39a; padding:8px; font-weight:700;">${escHtml(drv.name)}</td><td style="border:1px solid #d9c39a; padding:8px; background:#fdf6f5; font-weight:800; width:18%;">الكود</td><td style="border:1px solid #d9c39a; padding:8px; font-weight:700;">${escHtml(drv.code)}</td></tr>
+          <tr><td style="border:1px solid #d9c39a; padding:8px; background:#fdf6f5; font-weight:800;">تاريخ المخالفة</td><td style="border:1px solid #d9c39a; padding:8px;">${escHtml(fmtSlashDate(b.date))}</td><td style="border:1px solid #d9c39a; padding:8px; background:#fdf6f5; font-weight:800;">الجزاء</td><td style="border:1px solid #d9c39a; padding:8px; color:#991b1b; font-weight:800;">${escHtml(amountFull)}</td></tr>
+          <tr><td style="border:1px solid #d9c39a; padding:8px; background:#fdf6f5; font-weight:800;">السبب / التفاصيل</td><td colspan="3" style="border:1px solid #d9c39a; padding:10px;">${escHtml(b.reason || "--")}</td></tr>
+        </table>
+        ${sigNote ? `<div style="margin-bottom:18px; font-weight:800; color:#8e2f36;">ملاحظة التوقيع: ${escHtml(sigNote)}</div>` : ""}
+        <div style="display:flex; justify-content:space-between; margin-top:42px; font-weight:700; font-size:0.86rem;">
+          <span>إعداد / قسم الحركة</span><span>توقيع السائق</span><span>اعتماد مدير التوزيع</span>
+        </div>
+      </div>`;
+      box.classList.add("print-one-page");
+      document.body.classList.add("print-single");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single");
+        box.classList.remove("print-one-page");
+      }, { once: true });
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
+    }
+    window.reprintPenaltyNoticeByIdx = reprintPenaltyNoticeByIdx;
+
     function printDriverBehavioralPdf() {
       const drv = findDriverByCode(window._currentBehModalCode || activeCode);
       if (!drv) return;
       let box = document.getElementById("singleReport");
       if (!box) { box = document.createElement("div"); box.id = "singleReport"; document.body.appendChild(box); }
-      const bodyHtml = document.getElementById("driverBehModalBody").innerHTML;
-      box.innerHTML = `<div class="official-card" style="padding:16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #8e2f36; padding-bottom:6px; margin-bottom:10px;">
-          <div><strong>شركة العبد للأغذية — إدارة التوزيع</strong><br/><span>ملف السجل السلوكي والانضباطي للسائق: ${escHtml(drv.name)} (كود ${escHtml(drv.code)})</span></div>
-          <img src="${CARD_LOGO}" alt="" style="height:40px;">
+      const rawBody = document.getElementById("driverBehModalBody").innerHTML;
+      const tmp = document.createElement("div");
+      tmp.innerHTML = rawBody;
+      tmp.querySelectorAll(".no-print").forEach(el => el.remove());
+      tmp.querySelectorAll("table").forEach(t => {
+        t.setAttribute("style", "width:100%; border-collapse:collapse; font-size:0.82rem; margin-top:10px;");
+        t.querySelectorAll("th").forEach(th => th.setAttribute("style", "border:1px solid #8e2f36; background:#8e2f36; color:#fff; padding:8px; text-align:right; font-weight:800;"));
+        t.querySelectorAll("td").forEach(td => td.setAttribute("style", "border:1px solid #d9c39a; padding:7px 8px; text-align:right; color:#1f2937;"));
+      });
+      box.innerHTML = `<div class="official-card" style="background:#ffffff !important; padding:20px 22px; direction:rtl; border:1.5px solid #d9c39a; border-radius:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2.5px solid #8e2f36; padding-bottom:10px; margin-bottom:14px;">
+          <div>
+            <div style="font-size:1.1rem; font-weight:900; color:#8e2f36;">شركة العبد للأغذية — إدارة التوزيع (قسم الحركة)</div>
+            <div style="font-size:0.9rem; font-weight:700; color:#374151; margin-top:4px;">ملف السجل السلوكي والانضباطي للسائق: <strong>${escHtml(drv.name)}</strong> (كود ${escHtml(drv.code)})</div>
+          </div>
+          <img src="${CARD_LOGO}" alt="" style="height:46px; flex-shrink:0;">
         </div>
-        ${bodyHtml}
-        <p style="margin-top:16px; font-size:0.78rem;">تاريخ الطباعة: ${escHtml(getTodayIso())} &nbsp;|&nbsp; إدارة التوزيع — قسم الحركة</p>
+        ${tmp.innerHTML}
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #d9c39a; padding-top:10px; margin-top:24px; font-size:0.78rem; color:#4b5563; font-weight:700;">
+          <span>تاريخ الطباعة: ${escHtml(getTodayIso())}</span>
+          <span>إدارة التوزيع — قسم الحركة</span>
+        </div>
       </div>`;
       box.classList.add("print-one-page");
       document.body.classList.add("print-single");
@@ -20923,10 +20996,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         b && b.type === "penalty" && String(b.code) === String(drv.code) && String(b.date) === String(date) &&
         String(b.reason || "").trim() === reason && String(b.penaltyAmount || b.amount || "").trim() === amount
       );
-      if (dupPen) {
+      if (dupPen && !doPrint) {
         toast(`⚠️ هذا الجزاء مسجّل بالفعل للسائق ${drv.name} بتاريخ ${date} (تم منع التكرار).`, "warn");
         return;
       }
+      if (!dupPen) {
       const penId = "pen_" + Date.now();
       const monthStr = date.slice(0, 7);
       const penDays = amount.includes("نصف") ? 0.5 : (amount.includes("يوم") ? 1 : (Math.max(0.5, parseFloat(amount) || 0.5)));
@@ -20977,6 +21051,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (typeof renderInvestigationList === "function") renderInvestigationList();
       if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
       toast(`✓ تم تسجيل إشعار الجزاء (${amount}) للسائق ${drv.name} وترحيله لبند 3.`);
+      } else {
+        closePenaltyNoticeModal();
+        toast(`🖨️ الجزاء محفوظ مسبقًا — جاري طباعة الإشعار للسائق ${drv.name}.`);
+      }
       if (doPrint) {
         let box = document.getElementById("singleReport");
         if (!box) { box = document.createElement("div"); box.id = "singleReport"; document.body.appendChild(box); }
@@ -21328,7 +21406,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const prevM = getPrevMonthStr(mStr);
       const startIso = customStartIso || `${prevM}-16`;
       const endIso = customEndIso || `${mStr}-15`;
-      const rowsHtml = state.drivers.map((d, idx) => {
+      const _activeDrvsEff = state.drivers.filter(d => typeof isDriverActiveInMonth !== "function" || isDriverActiveInMonth(d, mStr));
+      const rowsHtml = _activeDrvsEff.map((d, idx) => {
         const dMap = state.logs[d.code] || {};
         let abs = 0, sick = 0, unpaid = 0, susp = 0;
         Object.keys(dMap).forEach(dt => {
@@ -23712,7 +23791,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const prevM = getPrevMonthStr(mStr);
       const startIso = `${prevM}-16`;
       const endIso = `${mStr}-15`;
-      const drivers = Array.isArray(state.drivers) ? state.drivers : [];
+      const drivers = Array.isArray(state.drivers) ? state.drivers.filter(d => typeof isDriverActiveInMonth !== "function" || isDriverActiveInMonth(d, mStr)) : [];
       if (!drivers.length) { toast("لا توجد بيانات سائقين للتصدير"); return; }
       let grandOt = 0;
       const rowsHtml = drivers.map((d, idx) => {
@@ -24418,13 +24497,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           alert("⚠️ ملف الكيلومتر فارغ أو لا يحتوي على صفوف بيانات.");
           return;
         }
-        // Auto-detect YYYY-MM from filename or title row if caller didn't specify a month
-        if (!window._kmImportMonthExplicit) {
+        // Auto-detect YYYY-MM from filename or title row if caller didn't specify a month, or warn on mismatch
+        {
           const titleJoined = rows.slice(0, 3).map(r => Array.isArray(r) ? r.join(" ") : String(r || "")).join(" ");
           const mm = (String(file.name || "").match(/20\d{2}[-_]?(0[1-9]|1[0-2])/) || titleJoined.match(/20\d{2}[-_]?(0[1-9]|1[0-2])/));
           if (mm) {
             const rawM = mm[0].replace("_", "-");
-            mStr = rawM.includes("-") ? rawM : (rawM.slice(0, 4) + "-" + rawM.slice(4, 6));
+            const detectedM = rawM.includes("-") ? rawM : (rawM.slice(0, 4) + "-" + rawM.slice(4, 6));
+            if (!window._kmImportMonthExplicit) {
+              mStr = detectedM;
+            } else if (detectedM !== mStr) {
+              const _okKmMonth = confirm(`⚠️ تنبيه: ملف الكيلومتر المرفوع يبدو لشهر (${detectedM}) بينما الشهر المحدد للاستيراد هو (${mStr}).\nهل تريد المتابعة رغم اختلاف الشهر؟`);
+              if (!_okKmMonth) return;
+            }
           }
         }
         // Require a real header row containing BOTH code/name AND km column (never match merged title row!)
@@ -32157,13 +32242,13 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             <tr>
               <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:800; font-size:0.7rem;">${idx + 1}</td>
               <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:800; font-size:0.7rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
-              <td style="border:1px solid #e2cac5; padding:5px 3px; text-align:right; font-weight:800; font-size:0.7rem; line-height:1.35; overflow-wrap:break-word;">${escHtml(it.name)}</td>
+              <td style="border:1px solid #e2cac5; padding:5px 6px; text-align:right; font-weight:800; font-size:0.74rem; line-height:1.35; white-space:nowrap;">${escHtml(it.name)}</td>
               <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:700; font-size:0.74rem; line-height:1.3;">${__formatChronicTypeBadgeHtml(it)}</td>
               <td style="border:1px solid #e2cac5; padding:5px 3px; text-align:right; font-size:0.72rem; line-height:1.5; color:#374151; overflow-wrap:break-word;">${__formatChronicDetailHtml(it, adv.months3 || [])}</td>
             </tr>`).join("")
         : `<tr><td colspan="5" style="padding:14px; text-align:center; color:#166534; font-weight:800;">لا يوجد سائقون بتكرار مزمن خلال الـ 3 شهور المتتالية.</td></tr>`;
       m.innerHTML = `
-        <div class="modal-box" style="max-width:820px; width:96vw; max-height:86vh; overflow-y:auto; direction:rtl; padding:14px 12px; box-sizing:border-box;">
+        <div class="modal-box" style="max-width:960px; width:96vw; max-height:86vh; overflow-y:auto; direction:rtl; padding:14px 12px; box-sizing:border-box;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; border-bottom:1.5px solid #e2cac5; padding-bottom:8px; margin-bottom:10px;">
             <div style="min-width:0; flex:1; padding-left:4px;">
               <h3 style="margin:0; font-size:0.92rem; font-weight:900; color:#a6424a; line-height:1.45; white-space:normal; word-break:normal; overflow-wrap:break-word;">تفاصيل التكرار المزمن (3 شهور متتالية)</h3>
@@ -32173,7 +32258,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           </div>
           <div style="overflow-x:hidden;">
             <table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:0.74rem;">
-              <colgroup><col style="width:6%;"><col style="width:15%;"><col style="width:21%;"><col style="width:14%;"><col style="width:44%;"></colgroup>
+              <colgroup><col style="width:5%;"><col style="width:10%;"><col style="width:31%;"><col style="width:13%;"><col style="width:41%;"></colgroup>
               <thead>
                 <tr style="background:#a6424a; color:#ffffff;">
                   <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">م</th>
