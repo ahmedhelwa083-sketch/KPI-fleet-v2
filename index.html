@@ -14096,15 +14096,23 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (fname.endsWith(".csv")) {
           rows = parseCsvText(await readFileTextSmart(file));
         } else {
-          const txt = await readFileTextSmart(file);
-          if (txt.includes("<table") || txt.includes("<tr")) {
-            const doc = new DOMParser().parseFromString(txt, "text/html");
-            rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
-              Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
-            );
-          } else {
-            const entries = await unzipXlsxEntries(await file.arrayBuffer());
+          const buf = await file.arrayBuffer();
+          const u8 = new Uint8Array(buf);
+          const isZip = u8.length >= 2 && u8[0] === 0x50 && u8[1] === 0x4B;
+          if (isZip || fname.endsWith(".xlsx") || fname.endsWith(".xlsm")) {
+            const entries = await unzipXlsxEntries(buf);
             rows = parseXlsxRows(entries);
+          } else {
+            const txt = await readFileTextSmart(file);
+            if (txt.includes("<table") || txt.includes("<tr")) {
+              const doc = new DOMParser().parseFromString(txt, "text/html");
+              rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
+                Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
+              );
+            } else {
+              const entries = await unzipXlsxEntries(buf);
+              rows = parseXlsxRows(entries);
+            }
           }
         }
         if (!rows || rows.length < 2) {
@@ -14163,7 +14171,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (typeof refreshTripsCenterPreview === "function") refreshTripsCenterPreview();
         if (typeof renderCard === "function" && activeCode) renderCard();
         if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
-        alert(`✅ تم استيراد رحلات شهر ${mStr} لعدد ${updated} سائق بنجاح.` + (noWorkDays > 0 ? `\n⚠️ تنبيه: ${noWorkDays} سائق بدون أيام عمل في الجدول لهذا الشهر.` : ""));
+        if (updated === 0) {
+          alert(`⚠️ لم يتم العثور على أي صفوف رحلات صالحة مطابقة لسائقي النظام في شهر ${mStr}.`);
+        } else {
+          alert(`✅ تم استيراد رحلات شهر ${mStr} لعدد ${updated} سائق بنجاح.` + (noWorkDays > 0 ? `\n⚠️ تنبيه: ${noWorkDays} سائق بدون أيام عمل في الجدول لهذا الشهر.` : ""));
+        }
       } catch (err) {
         alert("⚠️ تعذر قراءة ملف الإكسيل: " + (err?.message || err));
       }
@@ -16167,12 +16179,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         });
         state.travelManualTrips = merged;
       }
-      if (obj.travelRowOverrides && typeof obj.travelRowOverrides === "object" && !Array.isArray(obj.travelRowOverrides)) {
-        state.travelRowOverrides = { ...(state.travelRowOverrides || {}), ...obj.travelRowOverrides };
-      }
-      if (obj.travelRowHidden && typeof obj.travelRowHidden === "object" && !Array.isArray(obj.travelRowHidden)) {
-        state.travelRowHidden = { ...(state.travelRowHidden || {}), ...obj.travelRowHidden };
-      }
+      state.travelRowOverrides = (obj.travelRowOverrides && typeof obj.travelRowOverrides === "object" && !Array.isArray(obj.travelRowOverrides)) ? { ...obj.travelRowOverrides } : {};
+      state.travelRowHidden = (obj.travelRowHidden && typeof obj.travelRowHidden === "object" && !Array.isArray(obj.travelRowHidden)) ? { ...obj.travelRowHidden } : {};
       if (obj.travelDefaultRate !== undefined && Number(obj.travelDefaultRate) >= 0) {
         state.travelDefaultRate = Number(obj.travelDefaultRate);
       }
@@ -16190,7 +16198,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         ? obj.shiftPresets.map((sp, idx) => ({ time: String(sp.time || "").trim(), label: String(sp.label || `وردية ${idx + 1}`).trim() })).filter(sp => sp.time)
         : EXACT_ORDERED_SHIFT_PRESETS.map(p => ({ ...p }));
       state.maxMonthlyOvertime = (obj.maxMonthlyOvertime && Number(obj.maxMonthlyOvertime) > 0) ? Number(obj.maxMonthlyOvertime) : 60;
-      state.serviceRefDate = getTodayIso();
+      state.serviceRefDate = (/^\d{4}-\d{2}-\d{2}$/.test(String(obj.serviceRefDate || "").trim())) ? String(obj.serviceRefDate).trim() : getTodayIso();
       state.lastSavedAt = String(obj.lastSavedAt || "");
       state.savedAtEpoch = Number(obj.savedAtEpoch) || Date.now();
       state.cloudSyncUrl = isValidCloudSyncUrl(obj.cloudSyncUrl) ? String(obj.cloudSyncUrl).trim() : (state.cloudSyncUrl || DEFAULT_FIREBASE_RTDB_URL);
@@ -24325,15 +24333,23 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (fname.endsWith(".csv")) {
           rows = parseCsvText(await readFileTextSmart(file));
         } else {
-          const txt = await readFileTextSmart(file);
-          if (txt.includes("<table") || txt.includes("<tr")) {
-            const doc = new DOMParser().parseFromString(txt, "text/html");
-            rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
-              Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
-            );
-          } else {
-            const entries = await unzipXlsxEntries(await file.arrayBuffer());
+          const buf = await file.arrayBuffer();
+          const u8 = new Uint8Array(buf);
+          const isZip = u8.length >= 2 && u8[0] === 0x50 && u8[1] === 0x4B;
+          if (isZip || fname.endsWith(".xlsx") || fname.endsWith(".xlsm")) {
+            const entries = await unzipXlsxEntries(buf);
             rows = parseXlsxRows(entries);
+          } else {
+            const txt = await readFileTextSmart(file);
+            if (txt.includes("<table") || txt.includes("<tr")) {
+              const doc = new DOMParser().parseFromString(txt, "text/html");
+              rows = Array.from(doc.querySelectorAll("table tr")).map(tr =>
+                Array.from(tr.querySelectorAll("th, td")).map(td => (td.textContent || "").trim())
+              );
+            } else {
+              const entries = await unzipXlsxEntries(buf);
+              rows = parseXlsxRows(entries);
+            }
           }
         }
         if (!rows || rows.length < 2) {
@@ -28059,21 +28075,23 @@ border: 1.5px solid var(--elabd-gold-border) !important;
 
     function _parseArabicIsoDate(text) {
       const clean = String(text || "").replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]);
+      const _toValidIso = (yr, mo, dy) => {
+        if (mo < 1 || mo > 12 || dy < 1 || dy > 31) return "";
+        const dt = new Date(Date.UTC(yr, mo - 1, dy));
+        if (dt.getUTCFullYear() !== yr || dt.getUTCMonth() !== (mo - 1) || dt.getUTCDate() !== dy) return "";
+        return `${yr}-${String(mo).padStart(2, "0")}-${String(dy).padStart(2, "0")}`;
+      };
       // Prefer YYYY/MM/DD or YYYY-MM-DD
       let m = clean.match(/\b(20\d{2})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})\b/);
       if (m) {
-        const mo = parseInt(m[2], 10), dy = parseInt(m[3], 10);
-        if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
-          return `${m[1]}-${String(mo).padStart(2, "0")}-${String(dy).padStart(2, "0")}`;
-        }
+        const iso = _toValidIso(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+        if (iso) return iso;
       }
       // Support Egyptian/Arabic DD/MM/YYYY or DD-MM-YYYY (e.g. 01/12/2026)
       m = clean.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](20\d{2})\b/);
       if (m) {
-        const dy = parseInt(m[1], 10), mo = parseInt(m[2], 10);
-        if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
-          return `${m[3]}-${String(mo).padStart(2, "0")}-${String(dy).padStart(2, "0")}`;
-        }
+        const iso = _toValidIso(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+        if (iso) return iso;
       }
       return "";
     }
