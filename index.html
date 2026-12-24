@@ -14142,7 +14142,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (!Array.isArray(row)) continue;
           const rawTrips = String(row[tripsCol] ?? "").trim();
           if (rawTrips === "") continue;
-          const tripsVal = Number(rawTrips);
+          const normTrips = rawTrips
+            .replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+            .replace(/[٫]/g, ".")
+            .replace(/,/g, ".")
+            .replace(/[^0-9.\-]/g, "");
+          if (normTrips === "" || normTrips === ".") continue;
+          const tripsVal = Number(normTrips);
           if (!Number.isFinite(tripsVal) || tripsVal < 0) continue;
 
           let drv = null;
@@ -16204,6 +16210,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       state.lastSavedAt = String(obj.lastSavedAt || "");
       state.savedAtEpoch = Number(obj.savedAtEpoch) || Date.now();
       state.cloudSyncUrl = isValidCloudSyncUrl(obj.cloudSyncUrl) ? String(obj.cloudSyncUrl).trim() : (state.cloudSyncUrl || DEFAULT_FIREBASE_RTDB_URL);
+      Object.keys(obj).forEach(k => {
+        if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+        if (!(k in state) && obj[k] !== undefined) state[k] = obj[k];
+      });
       const cloudInp = document.getElementById("cloudSyncUrlInput");
       if (cloudInp) cloudInp.value = state.cloudSyncUrl;
       saveStore();
@@ -18266,7 +18276,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       };
       edit("[Content_Types].xml", x => x.replace(/<Override[^>]*calcChain[^>]*\/>/, ""));
       edit("xl/_rels/workbook.xml.rels", x => x.replace(/<Relationship [^>]*calcChain[^>]*\/>/, ""));
-      edit("xl/workbook.xml", x => x.replace("<calcPr ", '<calcPr fullCalcOnLoad="1" '));
+      edit("xl/workbook.xml", x => x
+        .replace("<calcPr ", '<calcPr fullCalcOnLoad="1" ')
+        .replace(/name="KPIs Tracker \(technical &amp; admin[^"]*"/i, 'name="KPIs Tracker"')
+        .replace(/name="([^"]+)"/g, (_, nm) => `name="${String(nm).trim().slice(0, 31)}"`)
+      );
       edit("xl/worksheets/sheet1.xml", x => {
         const set = (ref, val) => { x = setCell(x, ref, val); };
         set("A1", "KPIs Tracker");
@@ -18293,6 +18307,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         [30, 33].forEach((row, i) => {
           set(`I${row}`, v.admin[i].actual); set(`J${row}`, v.admin[i].result); set(`K${row}`, v.admin[i].score);
         });
+        set("A29", "اجمالي نتيجة التقييم الفني");
         set("K29", v.techTotal); set("K36", v.admTotal);
         set("C39", v.techTotal); set("C40", v.compTotal); set("C41", v.admTotal); set("C42", v.incomplete ? 0 : v.total);
         return x;
@@ -21379,7 +21394,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function refreshCertCandidates() {
       const mStr = (document.getElementById("certMonthInput") || {}).value || getPrevMonthStr(getTodayIso().slice(0, 7));
       const allScored = state.drivers.filter(d => isDriverActiveInMonth(d, mStr)).map(d => {
-        const s = calcDriverSummary(d.code, `${mStr}-31`);
+        const [_cY, _cM] = String(mStr).split("-").map(Number);
+        const _cLD = (_cY && _cM) ? new Date(Date.UTC(_cY, _cM, 0)).getUTCDate() : 30;
+        const s = calcDriverSummary(d.code, `${mStr}-${String(_cLD).padStart(2, "0")}`);
         return { code: d.code, name: d.name, score: s.totalScore, abs: s.roll.absDays, eligible: isEligibleForTopDriver(d, mStr, s.roll.loggedDaysCount) };
       });
       const pool = allScored.some(x => x.eligible) ? allScored.filter(x => x.eligible) : allScored;
