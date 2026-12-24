@@ -32240,11 +32240,11 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       const rowsHtml = list.length
         ? list.map((it, idx) => `
             <tr>
-              <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:800; font-size:0.7rem;">${idx + 1}</td>
-              <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:800; font-size:0.7rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
-              <td class="chronic-name-cell" style="border:1px solid #e2cac5; padding:5px 6px; text-align:right; font-weight:800; font-size:0.74rem; line-height:1.4; white-space:normal; overflow-wrap:break-word; word-break:normal; overflow:hidden;">${escHtml(it.name)}</td>
-              <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:700; font-size:0.7rem; line-height:1.3; overflow:hidden;">${__formatChronicTypeBadgeHtml(it)}</td>
-              <td style="border:1px solid #e2cac5; padding:5px 4px; text-align:right; font-size:0.72rem; line-height:1.5; color:#374151; overflow-wrap:break-word; overflow:hidden;">${__formatChronicDetailHtml(it, adv.months3 || [])}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 8px; text-align:center; font-weight:800; font-size:0.74rem; white-space:nowrap;">${idx + 1}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 10px; text-align:center; font-weight:800; font-size:0.74rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
+              <td class="chronic-name-cell" style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-weight:800; font-size:0.78rem; line-height:1.35; white-space:nowrap;">${escHtml(it.name)}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 10px; text-align:center; font-weight:700; font-size:0.74rem; white-space:nowrap;">${__formatChronicTypeBadgeHtml(it)}</td>
+              <td style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-size:0.74rem; line-height:1.55; color:#374151; white-space:nowrap;">${__formatChronicDetailHtml(it, adv.months3 || [])}</td>
             </tr>`).join("")
         : `<tr><td colspan="5" style="padding:14px; text-align:center; color:#166534; font-weight:800;">لا يوجد سائقون بتكرار مزمن خلال الـ 3 شهور المتتالية.</td></tr>`;
       m.innerHTML = `
@@ -32256,16 +32256,15 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             </div>
             <button type="button" class="btn btn-soft" style="padding:4px 10px; flex-shrink:0;" onclick="closeChronicOffendersModal()">✕</button>
           </div>
-          <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
-            <table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:0.74rem;">
-              <colgroup><col style="width:6%;"><col style="width:12%;"><col style="width:30%;"><col style="width:15%;"><col style="width:37%;"></colgroup>
+          <div style="overflow-x:auto; -webkit-overflow-scrolling:touch; width:100%;">
+            <table style="width:max-content; min-width:100%; border-collapse:collapse; table-layout:auto; font-size:0.76rem;">
               <thead>
                 <tr style="background:#a6424a; color:#ffffff;">
-                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">م</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">الكود</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.68rem;">الاسم</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">النوع</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.68rem;">التفاصيل</th>
+                  <th style="border:1px solid #d9c39a; padding:7px 8px; font-size:0.72rem; white-space:nowrap;">م</th>
+                  <th style="border:1px solid #d9c39a; padding:7px 10px; font-size:0.72rem; white-space:nowrap;">الكود</th>
+                  <th style="border:1px solid #d9c39a; padding:7px 12px; text-align:right; font-size:0.72rem; white-space:nowrap;">الاسم</th>
+                  <th style="border:1px solid #d9c39a; padding:7px 10px; font-size:0.72rem; white-space:nowrap;">النوع</th>
+                  <th style="border:1px solid #d9c39a; padding:7px 12px; text-align:right; font-size:0.72rem; white-space:nowrap;">التفاصيل</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
