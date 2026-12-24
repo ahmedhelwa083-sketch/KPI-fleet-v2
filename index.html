@@ -8,6 +8,7 @@
   <title>شركة العبد للأغذية — مركز تحكم الأسطول</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin="">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;display=swap"></noscript>
   <style>
@@ -1723,6 +1724,9 @@ border: 4px solid #d4a24c;
     .batch-ot-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
     .batch-ot-table th, .batch-ot-table td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: center; }
     .batch-ot-table th { background: #8e2f36; color: #fff; position: sticky; top: 0; z-index: 2; }
+    .ot-dest-8grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:7px; }
+    @media (max-width: 560px) { .ot-dest-8grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; } }
+    @media (max-height: 540px) and (orientation: landscape) { .ot-dest-8grid { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; } }
     .ot-dest-legend-box { background:#fbf3f1; border:1px solid #e2cac5; border-top:3px solid #8e2f36; border-radius:9px; padding:7px 12px; margin:0 auto 8px; max-width:580px; width:100%; box-sizing:border-box; box-shadow:0 2px 8px rgba(111,25,38,0.06); }
     .ot-dest-legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; }
     .ot-dest-legend-item { display:flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#4a1620; line-height:1.25; }
@@ -11279,7 +11283,7 @@ function doPost(e) {
       _localSaveTimer = null;
       _hasPendingLocalSave = false;
       const nowStr = state.lastSavedAt || new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-      idbPutState(state);
+      setTimeout(() => { try { idbPutState(state); } catch (_) {} }, 60);
       let lsOk = false;
       const payloadStr = JSON.stringify(compactStateForCloud(state));
       try {
@@ -20282,7 +20286,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       { id: "3", label: "أبو رواش (شركات / ماركت)", short: "أ.رواش ماركت", group: "market", groupLabel: "ماركت", color: "#2c6e91" },
       { id: "4", label: "مازدا (توزيع فروع)", short: "مازدا فروع", group: "branches", groupLabel: "فروع", color: "#a6424a" },
       { id: "5", label: "إضافي مصنع (فروع)", short: "مصنع فروع", group: "branches", groupLabel: "فروع", color: "#b85d64" },
-      { id: "6", label: "سفر (الإسكندرية / كفر الشيخ)", short: "سفر", group: "travel", groupLabel: "سفر", color: "#a0662a" },
+      { id: "6", label: "سفر", short: "سفر", group: "travel", groupLabel: "سفر", color: "#a0662a" },
       { id: "7", label: "طلب توصيل", short: "طلب توصيل", group: "delivery", groupLabel: "طلب توصيل", color: "#5b4b8a" },
       { id: "8", label: "سكراب (مأمورية فروع)", short: "سكراب فروع", group: "branches", groupLabel: "فروع", color: "#6e4e47" }
     ];
@@ -25044,84 +25048,61 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
     function renderOpsOtDestBreakdownSvg(cur, monthStr, cycleKey) {
       const bd = cur && cur.otDestBreakdown ? cur.otDestBreakdown : { items: [], groups: [], totalHours: 0, classifiedHours: 0 };
-      const items = bd.items || [];
+      const allItems = bd.items || [];
       const groups = bd.groups || [];
       const totalH = bd.totalHours || 0;
       const classifiedPct = totalH > 0 ? Math.round((bd.classifiedHours / totalH) * 1000) / 10 : 0;
 
-      const maxH = Math.max(0.1, ...items.map(i => i.hours || 0));
-      const activeItems = items.filter(i => i.hours > 0);
-      const avgH = activeItems.length ? Math.round((activeItems.reduce((s, i) => s + i.hours, 0) / activeItems.length) * 10) / 10 : 0;
-      const avgPctTrack = avgH > 0 ? Math.min(98, Math.max(2, (avgH / maxH) * 100)) : 0;
+      // Exact fixed 8-box order (4 boxes row 1 + 4 boxes row 2)
+      const ordered8 = (typeof OT_DEST_CATS !== "undefined" ? OT_DEST_CATS : []).map(meta => {
+        const hit = allItems.find(it => String(it.id) === String(meta.id));
+        return hit ? { ...hit, label: meta.label, color: meta.color } : { id: meta.id, label: meta.label, groupLabel: meta.groupLabel, color: meta.color, hours: 0, pct: 0, days: 0 };
+      });
+      const unclassified = allItems.find(it => String(it.id) === "0");
 
-      // Grouped sections in the EXACT same order as the summary tiles above
-      const sectionsHtml = groups.map(g => {
-        const gItems = items.filter(it => it.group === g.group)
-          .sort((a, b) => b.hours - a.hours || Number(a.id) - Number(b.id));
-        if (!gItems.length) return "";
-        const gCol = g.color || "#8e2f36";
-        const rowsHtml = gItems.map(it => {
-          const barW = it.hours > 0 ? Math.min(100, Math.max(2, (it.hours / maxH) * 100)) : 0;
-          return `
-            <div style="display:flex; flex-direction:column; gap:4px; padding:6px 9px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
-                  <span style="width:7px; height:7px; border-radius:50%; background:${it.hours > 0 ? gCol : '#cbd5e1'}; flex-shrink:0;"></span>
-                  <span style="font-size:0.79rem; font-weight:800; color:#3a1218; line-height:1.25; overflow-wrap:break-word;">${escHtml(it.label)}</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:5px; white-space:nowrap; font-size:0.75rem;">
-                  <strong style="font-weight:900; color:${it.hours > 0 ? gCol : '#94a3b8'};">${it.hours} س</strong>
-                  <span style="background:${it.hours > 0 ? '#f4ebe9' : '#f1f5f9'}; color:${it.hours > 0 ? '#4a1620' : '#94a3b8'}; padding:1px 6px; border-radius:999px; font-weight:800; font-size:0.68rem;">${it.pct}%</span>
-                  ${it.days > 0 ? `<span style="font-size:0.67rem; font-weight:700; color:#7c635e;">${it.days} يوم</span>` : ""}
-                </div>
-              </div>
-              <div style="position:relative; height:7px; background:#efe5e3; border-radius:999px; overflow:visible;">
-                <div style="height:100%; width:${barW.toFixed(1)}%; background:${gCol}; opacity:0.86; border-radius:999px; transition:width 0.3s ease;"></div>
-                ${avgH > 0 ? `<div title="متوسط البنود النشطة: ${avgH} س" style="position:absolute; top:-2px; bottom:-2px; right:${avgPctTrack.toFixed(1)}%; width:1.5px; background:#2c6e91; opacity:0.55; border-radius:1px;"></div>` : ""}
-              </div>
-            </div>`;
-        }).join(`<div style="height:1px; background:#f2e7e5; margin:0 9px;"></div>`);
+      const classifiedGroups = groups.filter(g => g.group !== "unclassified");
+      const sortedGrps = classifiedGroups.slice().sort((a, b) => b.hours - a.hours);
+      const topGrp = sortedGrps[0] || { label: "—", hours: 0, pct: 0, color: "#8e2f36" };
+      const lowGrp = sortedGrps[sortedGrps.length - 1] || { label: "—", hours: 0, pct: 0, color: "#64748b" };
 
+      const boxesHtml = ordered8.map(it => {
+        const active = (it.hours || 0) > 0;
+        const col = active ? (it.color || "#8e2f36") : "#94a3b8";
         return `
-          <div style="background:#fdfafa; border:1px solid #e8d8d4; border-right:3.5px solid ${gCol}; border-radius:10px; overflow:hidden;">
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 9px; background:#f8f0ee; border-bottom:1px solid #ece0dd;">
-              <strong style="font-size:0.78rem; font-weight:900; color:${gCol};">${escHtml(g.label)}</strong>
-              <span style="font-size:0.72rem; font-weight:800; color:#4a1620;">${g.hours} س &bull; ${g.pct}%</span>
+          <div style="background:#fdfafa; border:1px solid #e6d6d2; border-top:3px solid ${col}; border-radius:9px; padding:8px 8px; display:flex; flex-direction:column; justify-content:space-between; gap:5px; min-width:0;">
+            <div style="font-size:0.75rem; font-weight:800; color:#3a1218; line-height:1.25; overflow-wrap:break-word;">${escHtml(it.label)}</div>
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px; flex-wrap:wrap;">
+              <strong style="font-size:0.98rem; font-weight:900; color:${col};">${it.hours} س</strong>
+              <span style="background:${active ? '#f4ebe9' : '#f1f5f9'}; color:${active ? '#4a1620' : '#94a3b8'}; padding:1px 6px; border-radius:999px; font-size:0.68rem; font-weight:800;">${it.pct}%</span>
             </div>
-            ${rowsHtml}
+            <div style="font-size:0.65rem; font-weight:700; color:#7c635e;">${it.days || 0} يوم</div>
           </div>`;
       }).join("");
 
-      const groupTilesHtml = groups.map(g => `
-        <div style="background:#fbf7f6; border:1px solid #e6d5d1; border-top:3px solid ${g.color}; border-radius:9px; padding:6px 8px; display:flex; flex-direction:column; gap:2px; min-width:86px; flex:1;">
-          <div style="font-size:0.7rem; font-weight:800; color:#5a262a; white-space:nowrap;">${escHtml(g.label)}</div>
-          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px;">
-            <strong style="font-size:0.95rem; font-weight:900; color:${g.color};">${g.hours}</strong>
-            <span style="font-size:0.7rem; font-weight:800; color:#6e4e47;">${g.pct}%</span>
-          </div>
-          <div style="height:3.5px; background:#ebdcdc; border-radius:999px; overflow:hidden; margin-top:2px;">
-            <div style="height:100%; width:${Math.min(100, g.pct)}%; background:${g.color}; border-radius:999px;"></div>
-          </div>
-        </div>`).join("");
-
       return `
-        <div style="background:#ffffff; border:1px solid #e2cac5; border-top:3.5px solid #8e2f36; border-radius:14px; padding:14px 13px; box-shadow:0 4px 16px rgba(111,25,38,0.06); direction:rtl;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <div>
-              <div style="font-weight:900; color:#8e2f36; font-size:0.96rem; line-height:1.3;">تحليل توزيع ساعات الإضافي حسب الجهة التشغيلية</div>
-              <div style="font-size:0.7rem; font-weight:700; color:#8a6b65; font-family:system-ui,Segoe UI,sans-serif; margin-top:1px;">Executive Overtime Allocation &bull; Grouped by Operational Sector</div>
-            </div>
+        <div style="background:#ffffff; border:1px solid #e2cac5; border-top:3.5px solid #8e2f36; border-radius:14px; padding:13px; box-shadow:0 4px 16px rgba(111,25,38,0.06); direction:rtl;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div style="font-weight:900; color:#8e2f36; font-size:0.95rem;">توزيع ساعات الإضافي حسب الجهة</div>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <span style="background:#fbf3f1; border:1px solid #e2cac5; padding:4px 9px; border-radius:8px; font-size:0.72rem; font-weight:800; color:#4a1620;">الإجمالي: <strong>${totalH} س</strong> • مصنف: <strong style="color:${classifiedPct >= 90 ? '#166534' : '#a0662a'};">${classifiedPct}%</strong></span>
+              <span style="background:#fbf3f1; border:1px solid #e2cac5; padding:3px 9px; border-radius:8px; font-size:0.72rem; font-weight:800; color:#4a1620;">الإجمالي: <strong>${totalH} س</strong> • مصنف: <strong style="color:${classifiedPct >= 90 ? '#166534' : '#a0662a'};">${classifiedPct}%</strong></span>
               <button type="button" class="btn btn-soft" style="padding:4px 10px; font-size:0.72rem; font-weight:800;" onclick="exportOtDestBreakdownExcel('${escAttr(monthStr || '')}', '${escAttr(cycleKey || 'full')}')">📊 تصدير Excel</button>
             </div>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">${groupTilesHtml}</div>
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; font-weight:700; color:#6e4e47; margin-bottom:6px; padding:0 2px;">
-            <span>تفصيل البنود مجمّعة بنفس ترتيب المربعات</span>
-            ${avgH > 0 ? `<span style="color:#2c6e91;">▏ متوسط النشط: ${avgH} س</span>` : ""}
+          <div class="ot-dest-8grid">${boxesHtml}</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px; margin-top:9px; padding-top:9px; border-top:1px solid #efe3e0;">
+            <div style="background:#fef4f4; border:1px solid #f0d0d0; border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span style="font-size:0.72rem; font-weight:800; color:#8e2f36;">▲ أعلى مجموعة: ${escHtml(topGrp.label)}</span>
+              <strong style="font-size:0.78rem; font-weight:900; color:#b91c1c;">${topGrp.pct}% (${topGrp.hours} س)</strong>
+            </div>
+            <div style="background:#eef6f0; border:1px solid #cde3d3; border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span style="font-size:0.72rem; font-weight:800; color:#166534;">▼ أقل مجموعة: ${escHtml(lowGrp.label)}</span>
+              <strong style="font-size:0.78rem; font-weight:900; color:#166534;">${lowGrp.pct}% (${lowGrp.hours} س)</strong>
+            </div>
+            ${unclassified && unclassified.hours > 0 ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span style="font-size:0.72rem; font-weight:800; color:#475569;">غير مصنف</span>
+              <strong style="font-size:0.78rem; font-weight:900; color:#475569;">${unclassified.pct}% (${unclassified.hours} س)</strong>
+            </div>` : ""}
           </div>
-          <div style="display:grid; gap:7px;">${sectionsHtml}</div>
         </div>`;
     }
 
@@ -32008,11 +31989,11 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     }
     const __CHRONIC_VIO_LABELS = {
       speeding: "سرعة",
-      route: "مخالفة خط سير",
+      route: "خط سير",
       lateDep: "تلكع",
       deliveryTime: "تأخير تسليم",
       uniform: "يونيفورم",
-      vehicle: "مخالفة مركبة",
+      vehicle: "مركبة",
       complaint: "شكوى عميل",
       docs: "مستندات"
     };
@@ -32020,33 +32001,36 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       if (!mapObj || typeof mapObj !== "object") return "";
       return Object.keys(mapObj)
         .filter(k => (Number(mapObj[k]) || 0) > 0)
-        .map(k => `${__CHRONIC_VIO_LABELS[k] || k}: ${mapObj[k]}`)
+        .map(k => `${mapObj[k]} ${__CHRONIC_VIO_LABELS[k] || k}`)
         .join("، ");
     }
     function __formatChronicDetailHtml(item, months3) {
       const blocks = [];
       if (item.absRepeat) {
-        const lines = months3.map((mm, i) => `${__fmtChronicMonthShort(mm)}: <strong>${item.absCounts[i]}</strong> يوم`).join("<br>");
-        blocks.push(`<div style="margin-bottom:${item.vioRepeat ? "6px" : "0"};"><span style="display:inline-block; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; border-radius:4px; padding:1px 5px; font-size:0.68rem; font-weight:800; margin-bottom:2px;">غياب</span><br>${lines}</div>`);
+        const lines = months3.map((mm, i) =>
+          `<div style="white-space:nowrap; font-size:0.65rem; line-height:1.55;"><strong>${item.absCounts[i]} غياب</strong> <span style="color:#8a6b65;">— ${__fmtChronicMonthShort(mm)}</span></div>`
+        ).join("");
+        blocks.push(`<div style="margin-bottom:${item.vioRepeat ? "4px" : "0"};">${lines}</div>`);
       }
       if (item.vioRepeat) {
         const lines = months3.map((mm, i) => {
           const cnt = item.vioCounts[i] || 0;
           const vMap = (item.vioTypes && item.vioTypes[i]) ? item.vioTypes[i] : null;
           const bdTxt = __formatChronicVioMap(vMap);
-          return `${__fmtChronicMonthShort(mm)}: <strong>${cnt}</strong>${bdTxt ? ` <span style="color:#6e1623; font-weight:700;">(${escHtml(bdTxt)})</span>` : ""}`;
-        }).join("<br>");
-        blocks.push(`<div><span style="display:inline-block; background:#fce7f3; color:#881337; border:1px solid #f9a8d4; border-radius:4px; padding:1px 5px; font-size:0.68rem; font-weight:800; margin-bottom:2px;">مخالفات</span><br>${lines}</div>`);
+          const lbl = bdTxt ? escHtml(bdTxt) : `${cnt} مخالفة`;
+          return `<div style="white-space:nowrap; font-size:0.65rem; line-height:1.55;"><strong style="color:#6e1623;">${lbl}</strong> <span style="color:#8a6b65;">— ${__fmtChronicMonthShort(mm)}</span></div>`;
+        }).join("");
+        blocks.push(`<div>${lines}</div>`);
       }
       return blocks.join("");
     }
     function __formatChronicTypeBadgeHtml(item) {
       const badges = [];
       if (item.absRepeat) {
-        badges.push(`<span style="display:inline-block; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; border-radius:6px; padding:2px 6px; font-size:0.68rem; font-weight:800; white-space:nowrap;">غياب متكرر</span>`);
+        badges.push(`<span style="display:inline-block; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; border-radius:6px; padding:2px 6px; font-size:0.62rem; font-weight:800; line-height:1.15;">غياب</span>`);
       }
       if (item.vioRepeat) {
-        badges.push(`<span style="display:inline-block; background:#fce7f3; color:#881337; border:1px solid #f9a8d4; border-radius:6px; padding:2px 6px; font-size:0.68rem; font-weight:800; white-space:nowrap;">مخالفات متكررة</span>`);
+        badges.push(`<span style="display:inline-block; background:#fce7f3; color:#881337; border:1px solid #f9a8d4; border-radius:6px; padding:2px 6px; font-size:0.62rem; font-weight:800; line-height:1.15;">مخالفات</span>`);
       }
       return `<div style="display:flex; flex-direction:column; gap:3px; align-items:center;">${badges.join("")}</div>`;
     }
@@ -32089,11 +32073,11 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       const rowsHtml = list.length
         ? list.map((it, idx) => `
             <tr>
-              <td style="border:1px solid #e2cac5; padding:6px 3px; text-align:center; font-weight:800; font-size:0.78rem;">${idx + 1}</td>
-              <td style="border:1px solid #e2cac5; padding:6px 3px; text-align:center; font-weight:800; font-size:0.78rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
-              <td style="border:1px solid #e2cac5; padding:6px 5px; text-align:right; font-weight:800; font-size:0.78rem; line-height:1.35; overflow-wrap:break-word;">${escHtml(it.name)}</td>
-              <td style="border:1px solid #e2cac5; padding:6px 3px; text-align:center; font-weight:700; font-size:0.74rem; line-height:1.3;">${__formatChronicTypeBadgeHtml(it)}</td>
-              <td style="border:1px solid #e2cac5; padding:6px 5px; text-align:right; font-size:0.72rem; line-height:1.5; color:#374151; overflow-wrap:break-word;">${__formatChronicDetailHtml(it, adv.months3 || [])}</td>
+              <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:800; font-size:0.7rem;">${idx + 1}</td>
+              <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:800; font-size:0.7rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
+              <td style="border:1px solid #e2cac5; padding:5px 3px; text-align:right; font-weight:800; font-size:0.7rem; line-height:1.35; overflow-wrap:break-word;">${escHtml(it.name)}</td>
+              <td style="border:1px solid #e2cac5; padding:5px 2px; text-align:center; font-weight:700; font-size:0.74rem; line-height:1.3;">${__formatChronicTypeBadgeHtml(it)}</td>
+              <td style="border:1px solid #e2cac5; padding:5px 3px; text-align:right; font-size:0.72rem; line-height:1.5; color:#374151; overflow-wrap:break-word;">${__formatChronicDetailHtml(it, adv.months3 || [])}</td>
             </tr>`).join("")
         : `<tr><td colspan="5" style="padding:14px; text-align:center; color:#166534; font-weight:800;">لا يوجد سائقون بتكرار مزمن خلال الـ 3 شهور المتتالية.</td></tr>`;
       m.innerHTML = `
@@ -32105,22 +32089,16 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             </div>
             <button type="button" class="btn btn-soft" style="padding:4px 10px; flex-shrink:0;" onclick="closeChronicOffendersModal()">✕</button>
           </div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%; min-width:520px; border-collapse:collapse; table-layout:fixed; font-size:0.78rem;">
-              <colgroup>
-                <col style="width:6%;">
-                <col style="width:12%;">
-                <col style="width:24%;">
-                <col style="width:18%;">
-                <col style="width:40%;">
-              </colgroup>
+          <div style="overflow-x:hidden;">
+            <table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:0.74rem;">
+              <colgroup><col style="width:6%;"><col style="width:15%;"><col style="width:21%;"><col style="width:14%;"><col style="width:44%;"></colgroup>
               <thead>
                 <tr style="background:#a6424a; color:#ffffff;">
-                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.75rem;">م</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.75rem;">الكود</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.75rem;">الاسم</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.75rem;">النوع</th>
-                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.75rem;">تفاصيل الـ 3 شهور</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">م</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">الكود</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.68rem;">الاسم</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 2px; font-size:0.68rem;">النوع</th>
+                  <th style="border:1px solid #d9c39a; padding:6px 4px; text-align:right; font-size:0.68rem;">التفاصيل</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
