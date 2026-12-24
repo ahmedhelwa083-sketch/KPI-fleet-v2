@@ -4839,6 +4839,89 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
       }
     }
   </style>
+<script id="cleanA4PrintHelper">
+  window._runCleanA4Print = function(box, opts) {
+    opts = opts || {};
+    if (!box) return;
+    if (!opts.keepPresStyle) {
+      const sp = document.getElementById("_presentationPrintStyle");
+      if (sp) sp.remove();
+    }
+    if (!opts.keepCertStyle) {
+      const sc = document.getElementById("certDynamicPageSize");
+      if (sc) sc.remove();
+    }
+    const savedScrollY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const savedScrollX = window.scrollX || document.documentElement.scrollLeft || document.body.scrollLeft || 0;
+    const oldTitle = opts.title ? document.title : null;
+    if (opts.title) document.title = opts.title;
+
+    const behModal = document.getElementById("driverBehavioralModal");
+    const behWasVisible = opts.hideBehModal && behModal && !behModal.classList.contains("hidden");
+    if (behWasVisible) behModal.classList.add("hidden");
+
+    document.body.classList.remove("print-single", "print-cert");
+    box.classList.remove("print-one-page");
+    box.style.display = "block";
+    if (opts.onePage !== false) box.classList.add("print-one-page");
+    document.body.classList.add("print-single");
+    if (opts.isCert) document.body.classList.add("print-cert");
+
+    try {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      void document.documentElement.offsetHeight;
+      void box.offsetHeight;
+    } catch (_) {}
+
+    let _cleaned = false;
+    let _fallbackTimer = null;
+    const _cleanup = function() {
+      if (_cleaned) return;
+      _cleaned = true;
+      if (_fallbackTimer) clearTimeout(_fallbackTimer);
+      document.body.classList.remove("print-single", "print-cert");
+      box.classList.remove("print-one-page");
+      box.style.display = "";
+      if (opts.clearAfter) box.innerHTML = "";
+      if (oldTitle !== null) document.title = oldTitle;
+      if (opts.removeStyleId) {
+        const st = document.getElementById(opts.removeStyleId);
+        if (st) st.remove();
+      }
+      if (behWasVisible && behModal) behModal.classList.remove("hidden");
+      try { window.scrollTo(savedScrollX, savedScrollY); } catch (_) {}
+    };
+    window.addEventListener("afterprint", _cleanup, { once: true });
+    _fallbackTimer = setTimeout(_cleanup, 30000);
+
+    const imgs = Array.from(box.querySelectorAll("img"));
+    const waitImgs = imgs.length
+      ? Promise.race([
+          Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; }))),
+          new Promise(res => setTimeout(res, 450))
+        ])
+      : Promise.resolve();
+
+    let _didPrint = false;
+    const _fire = function() {
+      if (_didPrint || _cleaned) return;
+      _didPrint = true;
+      try {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        void document.documentElement.offsetHeight;
+        void box.offsetHeight;
+      } catch (_) {}
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+        try { window.print(); } catch (_) { _cleanup(); }
+      }, opts.delayMs || 140)));
+    };
+    waitImgs.then(_fire);
+  };
+</script>
 </head>
 <body>
 
@@ -12309,17 +12392,7 @@ function doPost(e) {
           <tbody>${rowsHtml}</tbody>
         </table>
       </div>`;
-      const oldTitle = document.title;
-      document.title = `All_Drivers_Report_${mStr}`;
-      box.classList.add("print-one-page");
-      document.body.classList.remove("print-cert");
-      document.body.classList.add("print-single");
-      window.addEventListener("afterprint", () => {
-        document.body.classList.remove("print-single", "print-cert");
-        box.classList.remove("print-one-page");
-        document.title = oldTitle;
-      }, { once: true });
-      setTimeout(() => window.print(), 120);
+      window._runCleanA4Print(box, { title: `All_Drivers_Report_${mStr}`, onePage: true });
     }
 
     function renderPrintRosterTable() {
@@ -16559,7 +16632,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return false;
       }
       const isFb = isFirebaseRtdbUrl(url);
-      if (showToastMsg && typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits) {
+      if (typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits) {
+        if (!showToastMsg) return false;
         const okOverwrite = confirm("لديك تعديلات محلية لم تُرفع بعد إلى السحابة.\nهل أنت متأكد من السحب واستبدال التعديلات المحلية؟");
         if (!okOverwrite) { toast("تم إلغاء السحب لحماية تعديلاتك المحلية"); return false; }
       }
@@ -16571,7 +16645,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (!showToastMsg && localEpoch > 0) {
             try {
               const ctrlEp = typeof AbortController !== "undefined" ? new AbortController() : null;
-              const tmEp = ctrlEp ? setTimeout(() => ctrlEp.abort(), 6000) : null;
+              const tmEp = ctrlEp ? setTimeout(() => ctrlEp.abort(), 3000) : null;
               const epRes = await fetch(fbUrls.legacyEpoch, { method: "GET", signal: ctrlEp ? ctrlEp.signal : undefined }).catch(() => ({ ok: false }));
               if (tmEp) clearTimeout(tmEp);
               const remoteEp = epRes && epRes.ok ? (Number(await epRes.json()) || 0) : 0;
@@ -16581,7 +16655,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           }
         }
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const tm = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
+        const tm = ctrl ? setTimeout(() => ctrl.abort(), 18000) : null;
         let obj = null;
         if (isFb) {
           try {
@@ -18430,15 +18504,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         document.body.appendChild(box);
       }
       box.innerHTML = buildCardHtml(drv, rawPeriod);
-      const oldTitle = document.title;
-      document.title = `بطاقة_تقييم_رسمية_${drv.code}_${period.fileTag}`;
-      document.body.classList.add("print-single");
-      window.addEventListener("afterprint", () => {
-        document.body.classList.remove("print-single");
-        box.innerHTML = "";
-        document.title = oldTitle;
-      }, { once: true });
-      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
+      window._runCleanA4Print(box, { title: `بطاقة_تقييم_رسمية_${drv.code}_${period.fileTag}`, onePage: false, clearAfter: true });
     }
 
     /* أدوات أمان النصوص */
@@ -18538,12 +18604,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             window.ElAbdFirestore.pull(true).catch(() => {});
           } else if (__fsTries < 15) {
             __fsTries++;
-            if (__fsTries === 8 && !__rtFallbackFired && state.cloudSyncUrl) {
-              __rtFallbackFired = true;
-              cloudPullNow(false);
-            }
             setTimeout(__tryFsAutoPull, 200);
-          } else if (!__rtFallbackFired && state.cloudSyncUrl) {
+          } else if (!__rtFallbackFired && state.cloudSyncUrl && !(typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits)) {
+            __rtFallbackFired = true;
             cloudPullNow(false);
           }
         };
@@ -20885,7 +20948,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const sigNote = b.sigStatus === "refused"
         ? "رفض التوقيع"
         : (b.sigStatus === "group_no_attend" ? "تم الإبلاغ على الجروب ولم يتم الحضور للمكتب للإمضاء" : "");
-      box.innerHTML = `<div class="penalty-sheet-print" style="background:#fff; padding:22px; direction:rtl;">
+      box.innerHTML = `<div class="penalty-sheet-print reprint-penalty-compact" style="background:#fff; padding:22px; direction:rtl;">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #8e2f36; padding-bottom:10px; margin-bottom:18px;">
           <div><strong style="font-size:1.1rem; color:#8e2f36;">شركة العبد للأغذية — إدارة التوزيع</strong><br/><span style="font-weight:700;">إشعار جزاء إداري</span></div>
           <img src="${CARD_LOGO}" alt="" style="height:46px;">
@@ -20900,13 +20963,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <span>إعداد / قسم الحركة</span><span>توقيع السائق</span><span>اعتماد مدير التوزيع</span>
         </div>
       </div>`;
-      box.classList.add("print-one-page");
-      document.body.classList.add("print-single");
-      window.addEventListener("afterprint", () => {
-        document.body.classList.remove("print-single");
-        box.classList.remove("print-one-page");
-      }, { once: true });
-      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
+      window._runCleanA4Print(box, { onePage: true, hideBehModal: true });
     }
     window.reprintPenaltyNoticeByIdx = reprintPenaltyNoticeByIdx;
 
@@ -20938,13 +20995,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <span>إدارة التوزيع — قسم الحركة</span>
         </div>
       </div>`;
-      box.classList.add("print-one-page");
-      document.body.classList.add("print-single");
-      window.addEventListener("afterprint", () => {
-        document.body.classList.remove("print-single");
-        box.classList.remove("print-one-page");
-      }, { once: true });
-      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
+      window._runCleanA4Print(box, { onePage: true, hideBehModal: true });
     }
 
     /* === مولّد إشعار الجزاء الرسمي (El Abd FOODS) === */
@@ -21099,13 +21150,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             </div>
           </div>
         </div>`;
-        box.classList.add("print-one-page");
-        document.body.classList.add("print-single");
-        window.addEventListener("afterprint", () => {
-          document.body.classList.remove("print-single");
-          box.classList.remove("print-one-page");
-        }, { once: true });
-        requestAnimationFrame(() => setTimeout(() => window.print(), 180));
+        window._runCleanA4Print(box, { onePage: true });
       }
     }
 
@@ -21604,15 +21649,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         document.body.appendChild(_certPageStyle);
       }
       _certPageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 6mm; } @page certLandscape { size: A4 landscape; margin: 6mm; } #singleReport .cert-sheet-print { width: 100% !important; max-width: 100% !important; min-height: 194mm !important; box-sizing: border-box !important; } }";
-      box.classList.add("print-one-page");
-      document.body.classList.add("print-single", "print-cert");
-      window.addEventListener("afterprint", () => {
-        document.body.classList.remove("print-single", "print-cert");
-        box.classList.remove("print-one-page");
-        const st = document.getElementById("certDynamicPageSize");
-        if (st) st.remove();
-      }, { once: true });
-      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
+      window._runCleanA4Print(box, { onePage: true, isCert: true, keepCertStyle: true, removeStyleId: "certDynamicPageSize" });
     }
 
     /* === رسم بياني SVG لمقارنة آخر 6 شهور في لوحة المدير === */
@@ -24165,16 +24202,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </div>
       </div>`;
 
-      const oldTitle = document.title;
-      document.title = `نموذج_تظلم_${code || "سائق"}_${dateVal}`;
-      box.classList.add("print-one-page");
-      document.body.classList.add("print-single");
-      window.addEventListener("afterprint", () => {
-        document.body.classList.remove("print-single");
-        box.classList.remove("print-one-page");
-        document.title = oldTitle;
-      }, { once: true });
-      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
+      window._runCleanA4Print(box, { title: `نموذج_تظلم_${code || "سائق"}_${dateVal}`, onePage: true });
     }
   </script>
 
@@ -27066,7 +27094,7 @@ let _fsActivePushPromise = null;
       return;
     }
     _fsBusy = true;
-    const safetyTimer = setTimeout(() => { _fsBusy = false; _fsActivePushPromise = null; window._lastFsError = 'انتهت مهلة الاتصال'; setFsBusy(false, 'Firestore'); }, 25000);
+    const safetyTimer = setTimeout(() => { _fsBusy = false; _fsActivePushPromise = null; window._lastFsError = 'انتهت مهلة الاتصال'; setFsBusy(false, 'Firestore'); }, 18000);
     try {
       const localDriverCount = Array.isArray(state.drivers) ? state.drivers.length : 0;
       if (localDriverCount === 0) {
@@ -27082,7 +27110,7 @@ let _fsActivePushPromise = null;
       try {
         const metaSnap = await Promise.race([
           db.collection('fleet_v2').doc('meta').get(),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('guard-timeout')), 8000))
+          new Promise((_, rej) => setTimeout(() => rej(new Error('guard-timeout')), 3500))
         ]);
         if (metaSnap && metaSnap.exists) {
           _remoteMetaDocData = metaSnap.data() || null;
@@ -27255,8 +27283,14 @@ let _fsActivePushPromise = null;
       const _metaDoc = metaSnap.data() || {};
       const metaPayload = _metaDoc.payload;
       const _pulledUpdatedAt = Number(_metaDoc.updatedAt || 0);
-      if (_pulledUpdatedAt > 0) window._lastFsMetaUpdatedAt = _pulledUpdatedAt;
       const meta = JSON.parse(metaPayload);
+      const _remoteDrvCnt = Array.isArray(meta.drivers) ? meta.drivers.length : 0;
+      const _localDrvCnt = (typeof state !== 'undefined' && state && Array.isArray(state.drivers)) ? state.drivers.length : 0;
+      if (silent && _remoteDrvCnt >= 5 && _localDrvCnt > 0 && _remoteDrvCnt < _localDrvCnt) {
+        _fsBusy = false;
+        setFsBusy(false, 'محمي');
+        return false;
+      }
       const remoteEpoch = Number(meta.savedAtEpoch || 0);
       const localEpoch = Number((typeof state !== 'undefined' && state && state.savedAtEpoch) || 0);
       if (remoteEpoch > 0 && Math.abs(remoteEpoch - Date.now()) > 10 * 60 * 1000 && remoteEpoch > Date.now() + 10 * 60 * 1000) {
@@ -27292,6 +27326,7 @@ let _fsActivePushPromise = null;
       });
 
       const merged = Object.assign({}, meta, { kpi, logs });
+      if (_pulledUpdatedAt > 0) window._lastFsMetaUpdatedAt = _pulledUpdatedAt;
       if (typeof applyBackup === 'function') {
         applyBackup(merged);
       } else {
@@ -29150,27 +29185,44 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       cursor: pointer;
     }
     .rn-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
     }
     .rn-driver-chip {
       background: #ffffff;
       border: 1px solid #d9c39a;
-      color: #111827;
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 0.75rem;
-      font-weight: 700;
+      color: #1f2937;
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-height: 36px;
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 0.74rem;
+      font-weight: 800;
+      line-height: 1.25;
       cursor: pointer;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-family: inherit;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
     .rn-driver-chip:hover {
       border-color: #8e2f36;
       background: #fdf2f2;
+      color: #8e2f36;
+    }
+    @media (min-width: 900px) {
+      .rn-chips {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
     }
     .rn-code {
       font-size: 0.68rem;
@@ -29187,7 +29239,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         grid-column: 1 / -1;
       }
       .rn-row {
-        flex-direction: row;
+        flex-direction: column;
         align-items: center;
         flex-wrap: wrap;
         gap: 8px;
@@ -32385,6 +32437,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       let annualDays = 0;
       let sickDays = 0;
       let otHours = 0;
+      let otDays = 0;
 
       Object.keys(dayMap).forEach(dt => {
         if (!dt.startsWith(prefix)) return;
@@ -32398,7 +32451,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         try {
           if (typeof calculateDayOvertime === "function") {
             const c = calculateDayOvertime(code, dt, rec);
-            if (c && c.overtimeHours > 0) otHours += Number(c.overtimeHours) || 0;
+            if (c && c.overtimeHours > 0) {
+              otHours += Number(c.overtimeHours) || 0;
+              otDays += 1;
+            }
           }
         } catch (e) {}
       });
@@ -32439,6 +32495,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         annualDays,
         sickDays,
         otHours,
+        otDays,
         adminPenCnt,
         adminPenDays: Math.round(adminPenDays * 10) / 10,
         invCnt,
@@ -32479,8 +32536,12 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             <div style="font-size:1.15rem; font-weight:900; color:${s.sickDays > 0 ? '#8a5a18' : '#166534'};">${s.sickDays} <span style="font-size:0.72rem; color:#6e4e47;">يوم</span></div>
           </div>
           <div style="background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; padding:7px 9px; text-align:center;">
-            <div style="font-size:0.7rem; color:#6e4e47; font-weight:800;">إضافي</div>
+            <div style="font-size:0.7rem; color:#6e4e47; font-weight:800;">ساعات الإضافي</div>
             <div style="font-size:1.15rem; font-weight:900; color:${s.otHours > maxOt ? '#b94a48' : '#2c6e91'};">${s.otHours} <span style="font-size:0.72rem; color:#6e4e47;">س</span></div>
+          </div>
+          <div style="background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; padding:7px 9px; text-align:center;">
+            <div style="font-size:0.7rem; color:#6e4e47; font-weight:800;">أيام الإضافي</div>
+            <div style="font-size:1.15rem; font-weight:900; color:#2c6e91;">${s.otDays || 0} <span style="font-size:0.72rem; color:#6e4e47;">يوم</span></div>
           </div>
           <div style="background:#fdf9f8; border:1px solid #e2cac5; border-radius:8px; padding:7px 9px; text-align:center;">
             <div style="font-size:0.7rem; color:#6e4e47; font-weight:800;">جزاءات / تحقيق</div>
@@ -32981,10 +33042,30 @@ border: 1.5px solid var(--elabd-gold-border) !important;
 
   <style id="globalA4FullPagePrintStyle">
     @media print {
-      /* All single-page portrait official printouts (penalty notice, appeal form, behavioral log, monthly summary, etc.) */
+      /* Unified clean A4 print flow — prevents first-print clipping, 270mm forced overflow, and Android scroll offset bugs */
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        position: static !important;
+        transform: none !important;
+        top: 0 !important;
+        left: 0 !important;
+      }
       body.print-single:not(.print-cert) #singleReport {
+        display: block !important;
+        position: static !important;
         width: 100% !important;
-        max-width: 100% !important;
+        max-width: 196mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        overflow: visible !important;
         box-sizing: border-box !important;
       }
       body.print-single:not(.print-cert) #singleReport > .penalty-sheet-print,
@@ -32992,22 +33073,42 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       body.print-single:not(.print-cert) #singleReport > div {
         width: 100% !important;
         max-width: 100% !important;
-        min-height: 270mm !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: space-between !important;
-        padding: 16mm 14mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        display: block !important;
+        justify-content: flex-start !important;
+        padding: 8mm 10mm !important;
         margin: 0 auto !important;
+        overflow: visible !important;
         box-sizing: border-box !important;
+      }
+      body.print-single:not(.print-cert) #singleReport > .reprint-penalty-compact {
+        padding: 10mm 12mm !important;
+        border: 2px solid #8e2f36 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
       body.print-single:not(.print-cert) #singleReport table th,
       body.print-single:not(.print-cert) #singleReport table td {
-        padding: 9px 10px !important;
-        font-size: 0.9rem !important;
+        padding: 7px 8px !important;
+        font-size: 0.85rem !important;
       }
       body.print-single:not(.print-cert) #singleReport h2,
       body.print-single:not(.print-cert) #singleReport h3 {
-        line-height: 1.45 !important;
+        line-height: 1.4 !important;
+      }
+      body.print-single:not(.print-cert) #singleReport .card-page1,
+      body.print-single:not(.print-cert) #singleReport .card-page2 {
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      body.print-single:not(.print-cert) #singleReport .rep-tbl th,
+      body.print-single:not(.print-cert) #singleReport .rep-tbl td {
+        padding: 2.2px 2.5px !important;
+        font-size: 6.45pt !important;
+        line-height: 1.08 !important;
       }
     }
   </style>
