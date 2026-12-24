@@ -4852,7 +4852,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
   function getWords(s) {
     return String(s || '').trim().split(/\s+/).filter(Boolean);
   }
-  window.formatDriverShortName = function(rawName, driverCode) {
+  window.formatDriverShortName = function(rawName, driverCode, omitCode) {
     const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
     if (!clean) return '';
     const words = getWords(clean);
@@ -4880,8 +4880,8 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
             return dw.length >= 4 && normPart(dw.slice(0, 4).join(' ')) === fourNorm;
           });
           if (words.length >= 4 && fourMatches.length <= 1) return four;
-          if (words.length >= 4) return codeStr ? (four + ' (' + codeStr + ')') : four;
-          return codeStr ? (triRaw + ' (' + codeStr + ')') : triRaw;
+          if (words.length >= 4) return (!omitCode && codeStr) ? (four + ' (' + codeStr + ')') : four;
+          return (!omitCode && codeStr) ? (triRaw + ' (' + codeStr + ')') : triRaw;
         }
       }
     } catch (_) {}
@@ -4890,7 +4890,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
 })();
 </script>
 <style id="mobileModalScrollFixV20">
-  /* Prevent horizontal scrolling across ALL Administrative Operations modals on mobile */
+  /* Keep modal chrome inside viewport width, while ALWAYS allowing horizontal scroll for wide tables */
   .modal-bg,
   .modal-bg > .modal,
   .modal-bg > .modal-box,
@@ -4898,43 +4898,34 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     box-sizing: border-box !important;
     max-width: 100vw !important;
   }
-  .modal-bg .modal,
-  .modal-bg .modal-box,
-  .modal-bg .modal-body,
-  .modal-bg .admin-hub-modal-box,
-  #batchOtModal .modal,
-  #batchOtModal .modal-box,
-  #travelAllowanceModal .modal,
-  #travelAllowanceModal .modal-box,
-  #driverBehavioralModal .modal,
-  #driverBehavioralModal .modal-box,
-  #executiveDashboardModal .modal,
-  #executiveDashboardModal .modal-box,
-  #adminToolsHubModal .modal,
-  #adminToolsHubModal .modal-box,
-  #chronicOffendersModal .modal,
-  #chronicOffendersModal .modal-box {
-    max-width: 100% !important;
-    overflow-x: hidden !important;
-    box-sizing: border-box !important;
-  }
   .modal-bg input,
   .modal-bg select,
-  .modal-bg textarea,
-  .modal-bg button {
+  .modal-bg textarea {
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
   }
-  /* Keep wide tables scrolling cleanly inside their own wrapper */
+  /* Any table wrapper OR container holding a table scrolls cleanly left/right */
   .modal-bg .table-wrap,
   .modal-bg .ot-table-wrap,
   .modal-bg .ta-table-wrap,
   .modal-bg [style*="overflow-x:auto"],
-  .modal-bg [style*="overflow-x: auto"] {
+  .modal-bg [style*="overflow-x: auto"],
+  .modal-bg div:has(> table),
+  #driverBehModalBody,
+  #batchOtModal .modal-body,
+  #travelAllowanceModal .modal-body {
     max-width: 100% !important;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
+  }
+  /* Ensure behavioral log, batch OT, and travel allowance NEVER clip table action buttons (delete/reprint) */
+  #driverBehavioralModal .modal-box,
+  #driverBehavioralModal .modal-body,
+  #batchOtModal .modal-box,
+  #travelAllowanceModal .modal-box {
+    max-width: 100% !important;
     box-sizing: border-box !important;
   }
   /* Fix clipped driver <select> inside batch overtime on mobile */
@@ -4946,7 +4937,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     padding: 6px 10px !important;
     font-size: 0.85rem !important;
   }
-  @media (max-width: 680px) {
+  @media (max-width: 720px) {
     .modal-bg {
       padding: 6px !important;
     }
@@ -4960,16 +4951,17 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
       width: 100% !important;
       max-width: 100% !important;
       margin: 0 auto !important;
-      overflow-x: hidden !important;
       padding-left: 10px !important;
       padding-right: 10px !important;
       box-sizing: border-box !important;
     }
-    #travelAllowanceModal [style*="grid-template-columns"],
-    #batchOtModal [style*="grid-template-columns"] {
-      grid-template-columns: minmax(0, 1fr) !important;
+    /* Non-table hub modals stay free of horizontal scroll */
+    #adminToolsHubModal > div,
+    #adminToolsHubModal .modal-box,
+    #adminToolsHubModal .modal-body {
+      overflow-x: hidden !important;
     }
-    /* Keep chronic offenders table fully visible inside mobile screen */
+    /* Keep chronic offenders table readable inside mobile screen */
     #chronicOffendersModal table,
     .chronic-table {
       width: 100% !important;
@@ -4983,6 +4975,46 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
       padding: 5px 4px !important;
       white-space: normal !important;
       word-break: break-word !important;
+    }
+  }
+
+  /* Unified single-line compact styling for ALL alert-strip panels (absence, sick, penalties, licenses, health cert, etc.) */
+  .isp-panel table,
+  .isp-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  .isp-panel th,
+  .isp-panel td,
+  .isp-table th,
+  .isp-table td {
+    white-space: nowrap !important;
+    line-height: 1.3 !important;
+    vertical-align: middle !important;
+  }
+  .isp-panel td.isp-name,
+  .isp-table td.isp-name {
+    text-align: right !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+  @media (max-width: 680px) {
+    .isp-panel table,
+    .isp-table {
+      font-size: 0.70rem !important;
+    }
+    .isp-panel th,
+    .isp-panel td,
+    .isp-table th,
+    .isp-table td {
+      padding: 6px 5px !important;
+      font-size: 0.69rem !important;
+      white-space: nowrap !important;
+    }
+    .isp-panel th,
+    .isp-table th {
+      font-size: 0.70rem !important;
+      padding: 6px 5px !important;
     }
   }
 </style>
@@ -10077,17 +10109,14 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <h3 style="margin:0; font-size:1rem; font-weight:900; color:#8e2f36;">⏱️ تفريغ سريع لدفتر الإضافي (دورة 16 ← 15)</h3>
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeBatchOtModal()">✕</button>
       </div>
-      <div class="readiness-tabs" style="margin-top:0; margin-bottom:10px;">
-        <button type="button" class="readiness-tab-btn active" id="batchOtModeDayBtn" onclick="setBatchOtMode('day')">📅 باليوم (كل السائقين)</button>
-        <button type="button" class="readiness-tab-btn" id="batchOtModeDriverBtn" onclick="setBatchOtMode('driver')">👤 بالسائق (دورة 16 ← 15)</button>
-      </div>
-      <div id="batchOtDayControls" class="row-flex" style="gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+
+      <div id="batchOtDayControls" class="row-flex hidden" style="gap:8px; margin-bottom:10px; flex-wrap:wrap;">
         <label style="font-size:0.78rem; font-weight:800;">التاريخ:</label>
         <span class="dmy-date-wrap"><input type="date" id="batchOtDateInput" class="input" style="width:auto;" onchange="renderBatchOtTable()" lang="en-GB" data-dmy-enhanced="1"><span class="dmy-date-display is-empty">DD/MM/YYYY</span></span>
         <input type="text" id="batchOtFilterInput" class="input grow" placeholder="فلترة بالكود أو الاسم..." oninput="renderBatchOtTable()">
         <button type="button" class="btn btn-amber" onclick="saveBatchOtEntries()">💾 حفظ كل الإضافي المدخل</button>
       </div>
-      <div id="batchOtDriverControls" class="hidden" style="margin-bottom:10px;">
+      <div id="batchOtDriverControls" style="margin-bottom:10px;">
         <div class="row-flex" style="gap:8px; flex-wrap:wrap; margin-bottom:6px;">
           <input type="text" id="batchOtDriverSearch" class="input" style="width:140px;" placeholder="بحث بالكود/الاسم..." oninput="filterBatchOtDriverSelect()">
           <select id="batchOtDriverSelect" class="input grow" onchange="renderBatchOtTable()"></select>
@@ -12865,11 +12894,11 @@ function doPost(e) {
           penRows.sort((a, b) => b.totalScore - a.totalScore || String(a.d.code).localeCompare(String(b.d.code)));
 
           const absHtml = absRows.length
-            ? absRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-val-abs">${r.absDays} يوم</td></tr>`).join("")
+            ? absRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-val-abs">${r.absDays} يوم</td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا يوجد غياب مسجّل لهذا الشهر.</td></tr>`;
 
           const penHtml = penRows.length
-            ? penRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-val-pen">${escHtml(r.detail)}</td></tr>`).join("")
+            ? penRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-val-pen">${escHtml(r.detail)}</td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد جزاءات أو مخالفات مسجّلة لهذا الشهر.</td></tr>`;
 
           const absTotalDays = absRows.reduce((s, r) => s + r.absDays, 0);
@@ -12934,7 +12963,7 @@ function doPost(e) {
           });
           rows.sort((a, b) => String(a.exp).localeCompare(String(b.exp)));
           const html = rows.length
-            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
+            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد تنبيهات رخص حالياً.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -12962,7 +12991,7 @@ function doPost(e) {
           });
           rows.sort((a, b) => String(a.exp).localeCompare(String(b.exp)));
           const html = rows.length
-            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
+            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد تنبيهات شهادة صحية حالياً.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -12991,7 +13020,7 @@ function doPost(e) {
           });
           rows.sort((a, b) => b.hrs - a.hrs);
           const html = rows.length
-            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-date-cell ${r.exceeded ? 'isp-val-abs' : 'isp-val-pen'}">${r.hrs} س</td><td class="isp-status-cell"><span class="isp-badge ${r.exceeded ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${r.exceeded ? "تجاوز السقف" : "اقترب من السقف"}</span><span class="isp-lbl-mob">${r.exceeded ? "تجاوز" : "قريب"}</span></span></td></tr>`).join("")
+            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-date-cell ${r.exceeded ? 'isp-val-abs' : 'isp-val-pen'}">${r.hrs} س</td><td class="isp-status-cell"><span class="isp-badge ${r.exceeded ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${r.exceeded ? "تجاوز السقف" : "اقترب من السقف"}</span><span class="isp-lbl-mob">${r.exceeded ? "تجاوز" : "قريب"}</span></span></td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا يوجد سائقون تجاوزوا 60 ساعة إضافي.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -13023,7 +13052,7 @@ function doPost(e) {
           });
           sickRows.sort((a, b) => b.sd - a.sd || String(a.d.code).localeCompare(String(b.d.code)));
           const sHtml = sickRows.length
-            ? sickRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-val-sick">${r.sd} يوم</td></tr>`).join("")
+            ? sickRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-val-sick">${r.sd} يوم</td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي مسجّلة حتى ${escHtml(formatDateDMY(refIso))}.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -20277,7 +20306,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function closeAdminToolsHub() { document.getElementById("adminToolsHubModal").classList.add("hidden"); }
 
     /* === تفريغ سريع لدفتر الإضافي (دورة 16 -> 15) === */
-    window._batchOtMode = "day";
+    window._batchOtMode = "driver";
     function populateBatchOtDriverSelect(filterTxt = "") {
       const sel = document.getElementById("batchOtDriverSelect");
       if (!sel) return;
@@ -20294,7 +20323,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       renderBatchOtTable();
     }
     function setBatchOtMode(mode) {
-      window._batchOtMode = mode === "driver" ? "driver" : "day";
+      window._batchOtMode = "driver";
       const dayBtn = document.getElementById("batchOtModeDayBtn");
       const drvBtn = document.getElementById("batchOtModeDriverBtn");
       const dayCtrl = document.getElementById("batchOtDayControls");
@@ -20311,7 +20340,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const cycInp = document.getElementById("batchOtCycleMonth");
       if (cycInp && !cycInp.value) cycInp.value = getHrOvertimePeriod(activeDay || getTodayIso()).cycleMonth;
       populateBatchOtDriverSelect((document.getElementById("batchOtDriverSearch") || {}).value || "");
-      setBatchOtMode(window._batchOtMode || "day");
+      setBatchOtMode("driver");
       document.getElementById("batchOtModal").classList.remove("hidden");
     }
     function closeBatchOtModal() { document.getElementById("batchOtModal").classList.add("hidden"); }
@@ -20557,7 +20586,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       </div>`;
       return `<div class="ot-dest-legend-box">
         <div class="ot-dest-legend-grid">${OT_DEST_CATS.map(cell).join("")}</div>
-        <div class="ot-dest-legend-hint">اكتب الرقم (1–8) ثم <strong>Enter</strong> للانتقال لخانة الانصراف في الصف التالي • فارغ = غير مصنف</div>
+        
       </div>`;
     }
     function onBatchOtCatInput(el, hintId) {
@@ -20702,7 +20731,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             const catOpts = `<option value="">—</option>` + OT_DEST_CATS.map(c => `<option value="${c.id}"${c.id === catId ? " selected" : ""}>${c.id} - ${escHtml(c.short)}</option>`).join("");
             return `<tr>
               <td><strong>${escHtml(d.code)}</strong></td>
-              <td style="text-align:right;">${escHtml(formatDriverShortName(d.name, d.code))}${stHtml}</td>
+              <td style="text-align:right;">${escHtml(formatDriverShortName(d.name, d.code, true))}${stHtml}</td>
               <td><input type="time" class="input batch-ot-in" data-code="${escAttr(d.code)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-ot-in')" style="padding:3px 5px; width:100px;${st ? ' opacity:0.5;' : ''}"></td>
               <td><div style="display:flex; align-items:center; gap:4px; justify-content:center;"><input type="text" inputmode="text" class="input batch-ot-out" data-code="${escAttr(d.code)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', false)" onchange="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-ot-out')" style="padding:4px 5px; width:80px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchOutHint_${escAttr(d.code)}" style="font-size:0.68rem; font-weight:800; color:#832232; min-width:38px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
               <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-ot-cat" data-code="${escAttr(d.code)}" value="${escAttr(catId)}" placeholder="1-8" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 8 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchCatHint_${escAttr(d.code)}')" onkeydown="onBatchOtCatKeydown(event, 'day')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-ot-cat', 'batchCatHint_${escAttr(d.code)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchCatHint_${escAttr(d.code)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
@@ -22971,7 +23000,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <tr style="border-bottom:1px solid #e2e8f0; background:${i % 2 === 0 ? '#ffffff' : '#f8fafc'};">
                 <td style="padding:5px 6px; text-align:center; font-weight:700;">${i + 1}</td>
                 <td style="padding:5px 6px; text-align:center; font-weight:800;">${escHtml(r.code)}</td>
-                <td style="padding:5px 8px; text-align:right; font-weight:800; color:#1e293b;">${escHtml(formatDriverShortName(r.name, r.code))}</td>
+                <td style="padding:5px 8px; text-align:right; font-weight:800; color:#1e293b;">${escHtml(formatDriverShortName(r.name, r.code, true))}</td>
                 <td style="padding:4px 5px; text-align:center;">
                   <input type="text" class="input" style="width:82px; padding:3px 5px; text-align:center; font-size:0.75rem;" value="${escAttr(r.dest)}" onchange="updateTravelRowField('${escAttr(r.sourceType)}', '${escAttr(r.keyOrId)}', 'dest', this.value)" />
                 </td>
@@ -32516,7 +32545,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             <tr>
               <td style="border:1px solid #e2cac5; padding:6px 8px; text-align:center; font-weight:800; font-size:0.74rem; white-space:nowrap;">${idx + 1}</td>
               <td style="border:1px solid #e2cac5; padding:6px 10px; text-align:center; font-weight:800; font-size:0.74rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
-              <td class="chronic-name-cell" style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-weight:800; font-size:0.78rem; line-height:1.35; white-space:nowrap;">${escHtml(formatDriverShortName(it.name, it.code))}</td>
+              <td class="chronic-name-cell" style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-weight:800; font-size:0.78rem; line-height:1.35; white-space:nowrap;">${escHtml(formatDriverShortName(it.name, it.code, true))}</td>
               <td style="border:1px solid #e2cac5; padding:6px 10px; text-align:center; font-weight:700; font-size:0.74rem; white-space:nowrap;">${__formatChronicTypeBadgeHtml(it)}</td>
               <td style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-size:0.74rem; line-height:1.55; color:#374151; white-space:nowrap;">${__formatChronicDetailHtml(it, adv.months3 || [])}</td>
             </tr>`).join("")
