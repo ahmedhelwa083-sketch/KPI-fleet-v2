@@ -20017,7 +20017,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             });
             const sMeta = ordered.find(o => o.time === activeShiftTime);
             const sLbl = sMeta ? sMeta.label : formatCompactShiftLabel(activeShiftTime);
-            const renderChip = (d) => `<button type="button" class="rn-driver-chip" onclick="openDriver('${escAttr(d.code)}')">${escHtml(d.name || d.code)}</button>`;
+            const renderChip = (d) => `<button type="button" class="rn-driver-chip" onclick="openDriver('${escAttr(d.code)}')">${escHtml(formatDriverShortName(d.name, d.code) || d.code)}</button>`;
             _inb.style.display = "flex";
             _inb.innerHTML = `
               <div class="rn-row rn-present">
@@ -20077,7 +20077,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           bereavement: { label: "حالة وفاة",  cls: "rn-annual" },
           marriage:    { label: "إجازة زواج", cls: "rn-annual" }
         };
-        const renderChip = (d) => `<button type="button" class="rn-driver-chip" onclick="openDriver('${escAttr(d.code)}')">${escHtml(d.name || d.code)}</button>`;
+        const renderChip = (d) => `<button type="button" class="rn-driver-chip" onclick="openDriver('${escAttr(d.code)}')">${escHtml(formatDriverShortName(d.name, d.code) || d.code)}</button>`;
         if (activeDayKey && metaMap[activeDayKey]) {
           const list = byStatus[activeDayKey] || [];
           const m = metaMap[activeDayKey];
@@ -29319,21 +29319,22 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       border: 1px solid #d9c39a;
       color: #1f2937;
       border-radius: 8px;
-      padding: 6px 8px;
-      min-height: 36px;
+      padding: 6px 6px;
+      min-height: 38px;
+      height: 100%;
       width: 100%;
       box-sizing: border-box;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 800;
-      line-height: 1.25;
+      line-height: 1.3;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
       font-family: inherit;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       transition: border-color 0.15s ease, background 0.15s ease;
