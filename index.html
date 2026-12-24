@@ -16471,6 +16471,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               }
             }
           } catch (_) {}
+          if (!Array.isArray(state.drivers) || state.drivers.length === 0) {
+            toast("🛑 تم منع الرفع: قائمة السائقين فاضية");
+            return false;
+          }
           const compacted = compactStateForCloud(state);
           const monthLogs = splitLogsByMonth(compacted.logs || {});
           const metaPayload = Object.assign({}, compacted, { logs: {} });
@@ -27057,7 +27061,76 @@ let _fsActivePushPromise = null;
     _fsBusy = true;
     const safetyTimer = setTimeout(() => { _fsBusy = false; _fsActivePushPromise = null; window._lastFsError = 'انتهت مهلة الاتصال'; setFsBusy(false, 'Firestore'); }, 25000);
     try {
+      const localDriverCount = Array.isArray(state.drivers) ? state.drivers.length : 0;
+      if (localDriverCount === 0) {
+        clearTimeout(safetyTimer);
+        _fsBusy = false;
+        _fsActivePushPromise = null;
+        setFsBusy(false, 'محظور');
+        showFsToast('🛑 تم منع الرفع: قائمة السائقين فاضية على هذا الجهاز', '#b91c1c');
+        return false;
+      }
+      // Anti-data-loss guard: verify cloud meta before writing
+      let _remoteMetaDocData = null;
+      try {
+        const metaSnap = await db.collection('fleet_v2').doc('meta').get();
+        if (metaSnap && metaSnap.exists) {
+          _remoteMetaDocData = metaSnap.data() || null;
+          if (_remoteMetaDocData && _remoteMetaDocData.payload) {
+            const remoteMeta = JSON.parse(_remoteMetaDocData.payload);
+            const remoteCount = Array.isArray(remoteMeta.drivers) ? remoteMeta.drivers.length : 0;
+            const remoteUpdatedAt = Number(_remoteMetaDocData.updatedAt) || 0;
+            if (remoteCount >= 5 && localDriverCount < remoteCount) {
+              const msg = `🛑 تحذير حماية البيانات: السحابة بها ${remoteCount} سائق ونسختك الحالية بها ${localDriverCount} فقط.`;
+              if (!forceAll) {
+                clearTimeout(safetyTimer);
+                _fsBusy = false;
+                _fsActivePushPromise = null;
+                setFsBusy(false, 'محمي');
+                showFsToast(msg + ' — تم إيقاف الرفع التلقائي.', '#b91c1c');
+                return false;
+              }
+              const okDrop = confirm(msg + '\nهل أنت متأكد من استبدال نسخة السحابة بنسخة أقل في عدد السائقين؟ (اضغط Cancel لحماية بياناتك)');
+              if (!okDrop) {
+                clearTimeout(safetyTimer);
+                _fsBusy = false;
+                _fsActivePushPromise = null;
+                setFsBusy(false, 'ملغي');
+                return false;
+              }
+            }
+            if (window._lastFsMetaUpdatedAt && remoteUpdatedAt > window._lastFsMetaUpdatedAt) {
+              const msgNewer = '⚠️ توجد نسخة أحدث مرفوعة على Firestore من جهاز آخر — اسحب من السحابة أولاً لحماية التعديلات.';
+              if (!forceAll) {
+                clearTimeout(safetyTimer);
+                _fsBusy = false;
+                _fsActivePushPromise = null;
+                setFsBusy(false, 'محمي');
+                showFsToast(msgNewer, '#b45309');
+                return false;
+              }
+              const okNewer = confirm(msgNewer + '\nهل تريد الكتابة فوق النسخة الأحدث؟ (اضغط Cancel للسحب أولاً)');
+              if (!okNewer) {
+                clearTimeout(safetyTimer);
+                _fsBusy = false;
+                _fsActivePushPromise = null;
+                setFsBusy(false, 'ملغي');
+                return false;
+              }
+            }
+            // Local rolling safety backup of previous cloud meta before overwriting
+            try {
+              localStorage.setItem('elabd_pre_push_meta_backup', _remoteMetaDocData.payload);
+              localStorage.setItem('elabd_pre_push_meta_at', String(remoteUpdatedAt || Date.now()));
+            } catch (_) {}
+          }
+        }
+      } catch (guardErr) {
+        console.warn('Firestore guard read warning:', guardErr);
+      }
+
       const { meta, kpiByMonth, logsByMonth } = splitStateForFirestore(state);
+      const _newPushUpdatedAt = Date.now();
       const metaPayload = JSON.stringify(meta);
       const metaSig = fastSig(metaPayload);
       const batch = db.batch();
@@ -27067,7 +27140,7 @@ let _fsActivePushPromise = null;
       const _pendingKpiSigs = {};
       const _pendingLogSigs = {};
       if (_pendingMetaSig !== null) {
-        batch.set(db.collection('fleet_v2').doc('meta'), { payload: metaPayload, updatedAt: Date.now() });
+        batch.set(db.collection('fleet_v2').doc('meta'), { payload: metaPayload, updatedAt: _newPushUpdatedAt });
         opsCount++;
       }
 
@@ -27100,11 +27173,20 @@ let _fsActivePushPromise = null;
         return true;
       }
 
+      if (_pendingMetaSig !== null && _remoteMetaDocData && _remoteMetaDocData.payload) {
+        try {
+          db.collection('fleet_v2_backups').doc('latest_before_push').set({
+            payload: _remoteMetaDocData.payload,
+            backedUpAt: Date.now(),
+            sourceUpdatedAt: Number(_remoteMetaDocData.updatedAt) || 0
+          }).catch(() => {});
+        } catch (_) {}
+      }
       setFsBusy(true, 'جارٍ الحفظ...');
       const _cp = batch.commit();
       _fsActivePushPromise = _cp.then(() => true).catch(() => false);
       await _cp;
-      if (_pendingMetaSig !== null) _lastFsSigs.meta = _pendingMetaSig;
+      if (_pendingMetaSig !== null) { _lastFsSigs.meta = _pendingMetaSig; window._lastFsMetaUpdatedAt = _newPushUpdatedAt; }
       Object.assign(_lastFsSigs.kpi, _pendingKpiSigs);
       Object.assign(_lastFsSigs.logs, _pendingLogSigs);
       clearTimeout(safetyTimer);
@@ -27159,7 +27241,10 @@ let _fsActivePushPromise = null;
         if (!silent) showFsToast('قاعدة Firestore فارغة — اضغط «⬆ رفع الكل» أولاً', '#b45309');
         return false;
       }
-      const metaPayload = metaSnap.data().payload;
+      const _metaDoc = metaSnap.data() || {};
+      const metaPayload = _metaDoc.payload;
+      const _pulledUpdatedAt = Number(_metaDoc.updatedAt || 0);
+      if (_pulledUpdatedAt > 0) window._lastFsMetaUpdatedAt = _pulledUpdatedAt;
       const meta = JSON.parse(metaPayload);
       const remoteEpoch = Number(meta.savedAtEpoch || 0);
       const localEpoch = Number((typeof state !== 'undefined' && state && state.savedAtEpoch) || 0);
