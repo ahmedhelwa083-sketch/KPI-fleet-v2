@@ -1,4 +1,4 @@
-const CACHE_NAME = 'elabd-fleet-v4';
+const CACHE_NAME = 'elabd-fleet-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -43,8 +43,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-While-Revalidate for HTML / navigation:
-  // Serves cached index.html INSTANTLY on mobile refresh, while updating in the background
+  // Network-First for HTML / navigation so updates appear immediately on mobile
   const isHtml =
     req.mode === 'navigate' ||
     url.pathname.endsWith('/') ||
@@ -52,32 +51,15 @@ self.addEventListener('fetch', (event) => {
 
   if (isHtml) {
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => {
-          const fallback = cached || cache.match('./index.html');
-          const networkPromise = fetch(req, { cache: 'no-cache' })
-            .then((res) => {
-              if (res && res.status === 200) {
-                cache.put(req, res.clone());
-                cache.put('./index.html', res.clone());
-              }
-              return res;
-            })
-            .catch(() => null);
-
-          if (cached) {
-            event.waitUntil(networkPromise);
-            return cached;
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
           }
-          return fallback.then((fb) => {
-            if (fb) {
-              event.waitUntil(networkPromise);
-              return fb;
-            }
-            return networkPromise.then((res) => res || Response.error());
-          });
+          return res;
         })
-      )
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
     );
     return;
   }

@@ -4839,89 +4839,153 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
       }
     }
   </style>
-<script id="cleanA4PrintHelper">
-  window._runCleanA4Print = function(box, opts) {
-    opts = opts || {};
-    if (!box) return;
-    if (!opts.keepPresStyle) {
-      const sp = document.getElementById("_presentationPrintStyle");
-      if (sp) sp.remove();
-    }
-    if (!opts.keepCertStyle) {
-      const sc = document.getElementById("certDynamicPageSize");
-      if (sc) sc.remove();
-    }
-    const savedScrollY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-    const savedScrollX = window.scrollX || document.documentElement.scrollLeft || document.body.scrollLeft || 0;
-    const oldTitle = opts.title ? document.title : null;
-    if (opts.title) document.title = opts.title;
-
-    const behModal = document.getElementById("driverBehavioralModal");
-    const behWasVisible = opts.hideBehModal && behModal && !behModal.classList.contains("hidden");
-    if (behWasVisible) behModal.classList.add("hidden");
-
-    document.body.classList.remove("print-single", "print-cert");
-    box.classList.remove("print-one-page");
-    box.style.display = "block";
-    if (opts.onePage !== false) box.classList.add("print-one-page");
-    document.body.classList.add("print-single");
-    if (opts.isCert) document.body.classList.add("print-cert");
-
+<script id="driverShortNameHelperV20">
+(function() {
+  function normPart(s) {
+    return String(s || '')
+      .trim()
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ');
+  }
+  function getWords(s) {
+    return String(s || '').trim().split(/\s+/).filter(Boolean);
+  }
+  window.formatDriverShortName = function(rawName, driverCode) {
+    const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return '';
+    const words = getWords(clean);
+    if (words.length <= 3) return clean;
+    const triRaw = words.slice(0, 3).join(' ');
+    const triNorm = normPart(triRaw);
+    const codeStr = String(driverCode || '').trim();
     try {
-      window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-      void document.documentElement.offsetHeight;
-      void box.offsetHeight;
-    } catch (_) {}
-
-    let _cleaned = false;
-    let _fallbackTimer = null;
-    const _cleanup = function() {
-      if (_cleaned) return;
-      _cleaned = true;
-      if (_fallbackTimer) clearTimeout(_fallbackTimer);
-      document.body.classList.remove("print-single", "print-cert");
-      box.classList.remove("print-one-page");
-      box.style.display = "";
-      if (opts.clearAfter) box.innerHTML = "";
-      if (oldTitle !== null) document.title = oldTitle;
-      if (opts.removeStyleId) {
-        const st = document.getElementById(opts.removeStyleId);
-        if (st) st.remove();
+      const st = (typeof state !== 'undefined' && state) ? state : (window.__fleetState || null);
+      const pool = [];
+      if (st && Array.isArray(st.drivers)) pool.push.apply(pool, st.drivers);
+      if (st && Array.isArray(st.archivedDrivers)) pool.push.apply(pool, st.archivedDrivers);
+      if (pool.length > 0) {
+        const matches = pool.filter(d => {
+          if (!d || !d.name) return false;
+          const dw = getWords(d.name);
+          if (dw.length < 3) return false;
+          return normPart(dw.slice(0, 3).join(' ')) === triNorm;
+        });
+        if (matches.length > 1) {
+          const four = words.slice(0, 4).join(' ');
+          const fourNorm = normPart(four);
+          const fourMatches = matches.filter(d => {
+            const dw = getWords(d.name);
+            return dw.length >= 4 && normPart(dw.slice(0, 4).join(' ')) === fourNorm;
+          });
+          if (words.length >= 4 && fourMatches.length <= 1) return four;
+          if (words.length >= 4) return codeStr ? (four + ' (' + codeStr + ')') : four;
+          return codeStr ? (triRaw + ' (' + codeStr + ')') : triRaw;
+        }
       }
-      if (behWasVisible && behModal) behModal.classList.remove("hidden");
-      try { window.scrollTo(savedScrollX, savedScrollY); } catch (_) {}
-    };
-    window.addEventListener("afterprint", _cleanup, { once: true });
-    _fallbackTimer = setTimeout(_cleanup, 30000);
-
-    const imgs = Array.from(box.querySelectorAll("img"));
-    const waitImgs = imgs.length
-      ? Promise.race([
-          Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(res => { im.onload = res; im.onerror = res; }))),
-          new Promise(res => setTimeout(res, 450))
-        ])
-      : Promise.resolve();
-
-    let _didPrint = false;
-    const _fire = function() {
-      if (_didPrint || _cleaned) return;
-      _didPrint = true;
-      try {
-        window.scrollTo(0, 0);
-        document.documentElement.scrollTop = 0;
-        document.body.scrollTop = 0;
-        void document.documentElement.offsetHeight;
-        void box.offsetHeight;
-      } catch (_) {}
-      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-        try { window.print(); } catch (_) { _cleanup(); }
-      }, opts.delayMs || 140)));
-    };
-    waitImgs.then(_fire);
+    } catch (_) {}
+    return triRaw;
   };
+})();
 </script>
+<style id="mobileModalScrollFixV20">
+  /* Prevent horizontal scrolling across ALL Administrative Operations modals on mobile */
+  .modal-bg,
+  .modal-bg > .modal,
+  .modal-bg > .modal-box,
+  .modal-bg > div {
+    box-sizing: border-box !important;
+    max-width: 100vw !important;
+  }
+  .modal-bg .modal,
+  .modal-bg .modal-box,
+  .modal-bg .modal-body,
+  .modal-bg .admin-hub-modal-box,
+  #batchOtModal .modal,
+  #batchOtModal .modal-box,
+  #travelAllowanceModal .modal,
+  #travelAllowanceModal .modal-box,
+  #driverBehavioralModal .modal,
+  #driverBehavioralModal .modal-box,
+  #executiveDashboardModal .modal,
+  #executiveDashboardModal .modal-box,
+  #adminToolsHubModal .modal,
+  #adminToolsHubModal .modal-box,
+  #chronicOffendersModal .modal,
+  #chronicOffendersModal .modal-box {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .modal-bg input,
+  .modal-bg select,
+  .modal-bg textarea,
+  .modal-bg button {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  /* Keep wide tables scrolling cleanly inside their own wrapper */
+  .modal-bg .table-wrap,
+  .modal-bg .ot-table-wrap,
+  .modal-bg .ta-table-wrap,
+  .modal-bg [style*="overflow-x:auto"],
+  .modal-bg [style*="overflow-x: auto"] {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
+  }
+  /* Fix clipped driver <select> inside batch overtime on mobile */
+  #batchOtModal select,
+  #batchOtDriverSelect {
+    min-height: 40px !important;
+    height: auto !important;
+    line-height: 1.45 !important;
+    padding: 6px 10px !important;
+    font-size: 0.85rem !important;
+  }
+  @media (max-width: 680px) {
+    .modal-bg {
+      padding: 6px !important;
+    }
+    .modal-bg > .modal,
+    .modal-bg > .modal-box,
+    #batchOtModal > div,
+    #travelAllowanceModal > div,
+    #adminToolsHubModal > div,
+    #chronicOffendersModal > div,
+    #driverBehavioralModal > div {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 auto !important;
+      overflow-x: hidden !important;
+      padding-left: 10px !important;
+      padding-right: 10px !important;
+      box-sizing: border-box !important;
+    }
+    #travelAllowanceModal [style*="grid-template-columns"],
+    #batchOtModal [style*="grid-template-columns"] {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    /* Keep chronic offenders table fully visible inside mobile screen */
+    #chronicOffendersModal table,
+    .chronic-table {
+      width: 100% !important;
+      table-layout: auto !important;
+      font-size: 0.74rem !important;
+    }
+    #chronicOffendersModal th,
+    #chronicOffendersModal td,
+    .chronic-table th,
+    .chronic-table td {
+      padding: 5px 4px !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+    }
+  }
+</style>
 </head>
 <body>
 
@@ -12351,7 +12415,7 @@ function doPost(e) {
         return `<tr>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${i + 1}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;font-weight:700;">${escHtml(d.code)}</td>
-          <td style="border:1px solid #d7c3a5;padding:4px 7px;text-align:right;font-weight:700;">${escHtml(d.name)}</td>
+          <td style="border:1px solid #d7c3a5;padding:4px 7px;text-align:right;font-weight:700;">${escHtml(formatDriverShortName(d.name, d.code))}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(d.phone || "--")}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(formatDateDMY(d.hireDate))}</td>
           <td style="border:1px solid #d7c3a5;padding:4px;text-align:center;">${escHtml(normalizeLicenseDegree(d.licenseDegree))}</td>
@@ -12392,7 +12456,17 @@ function doPost(e) {
           <tbody>${rowsHtml}</tbody>
         </table>
       </div>`;
-      window._runCleanA4Print(box, { title: `All_Drivers_Report_${mStr}`, onePage: true });
+      const oldTitle = document.title;
+      document.title = `All_Drivers_Report_${mStr}`;
+      box.classList.add("print-one-page");
+      document.body.classList.remove("print-cert");
+      document.body.classList.add("print-single");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single", "print-cert");
+        box.classList.remove("print-one-page");
+        document.title = oldTitle;
+      }, { once: true });
+      setTimeout(() => window.print(), 120);
     }
 
     function renderPrintRosterTable() {
@@ -12791,11 +12865,11 @@ function doPost(e) {
           penRows.sort((a, b) => b.totalScore - a.totalScore || String(a.d.code).localeCompare(String(b.d.code)));
 
           const absHtml = absRows.length
-            ? absRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-val-abs">${r.absDays} يوم</td></tr>`).join("")
+            ? absRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-val-abs">${r.absDays} يوم</td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا يوجد غياب مسجّل لهذا الشهر.</td></tr>`;
 
           const penHtml = penRows.length
-            ? penRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-val-pen">${escHtml(r.detail)}</td></tr>`).join("")
+            ? penRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-val-pen">${escHtml(r.detail)}</td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد جزاءات أو مخالفات مسجّلة لهذا الشهر.</td></tr>`;
 
           const absTotalDays = absRows.reduce((s, r) => s + r.absDays, 0);
@@ -12860,7 +12934,7 @@ function doPost(e) {
           });
           rows.sort((a, b) => String(a.exp).localeCompare(String(b.exp)));
           const html = rows.length
-            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
+            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد تنبيهات رخص حالياً.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -12888,7 +12962,7 @@ function doPost(e) {
           });
           rows.sort((a, b) => String(a.exp).localeCompare(String(b.exp)));
           const html = rows.length
-            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
+            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-date-cell">${escHtml(r.exp ? formatDateDMY(r.exp) : "—")}</td><td class="isp-status-cell"><span class="isp-badge ${r.status === 'expired' ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${escHtml(r.label)}</span><span class="isp-lbl-mob">${escHtml(r.shortLabel)}</span></span></td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد تنبيهات شهادة صحية حالياً.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -12917,7 +12991,7 @@ function doPost(e) {
           });
           rows.sort((a, b) => b.hrs - a.hrs);
           const html = rows.length
-            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-date-cell ${r.exceeded ? 'isp-val-abs' : 'isp-val-pen'}">${r.hrs} س</td><td class="isp-status-cell"><span class="isp-badge ${r.exceeded ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${r.exceeded ? "تجاوز السقف" : "اقترب من السقف"}</span><span class="isp-lbl-mob">${r.exceeded ? "تجاوز" : "قريب"}</span></span></td></tr>`).join("")
+            ? rows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-date-cell ${r.exceeded ? 'isp-val-abs' : 'isp-val-pen'}">${r.hrs} س</td><td class="isp-status-cell"><span class="isp-badge ${r.exceeded ? 'isp-badge-red' : 'isp-badge-amber'}"><span class="isp-lbl-pc">${r.exceeded ? "تجاوز السقف" : "اقترب من السقف"}</span><span class="isp-lbl-mob">${r.exceeded ? "تجاوز" : "قريب"}</span></span></td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا يوجد سائقون تجاوزوا 60 ساعة إضافي.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -12949,7 +13023,7 @@ function doPost(e) {
           });
           sickRows.sort((a, b) => b.sd - a.sd || String(a.d.code).localeCompare(String(b.d.code)));
           const sHtml = sickRows.length
-            ? sickRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(r.d.name)}</td><td class="isp-val isp-val-sick">${r.sd} يوم</td></tr>`).join("")
+            ? sickRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code))}</td><td class="isp-val isp-val-sick">${r.sd} يوم</td></tr>`).join("")
             : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي مسجّلة حتى ${escHtml(formatDateDMY(refIso))}.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
@@ -13002,7 +13076,7 @@ function doPost(e) {
               <div class="row-flex" style="gap:8px; align-items:center; flex-wrap:wrap;">
                 <span class="code-tag">كود ${escHtml(d.code)}</span>
                 ${photoSrc ? `<img src="${escAttr(photoSrc)}" alt="${escAttr(d.name)}" class="d-card-photo" onclick="event.stopPropagation();" />` : ""}
-                <div class="d-name" style="margin-top:0; color:#111827 !important;">${escHtml(d.name)}</div>
+                <div class="d-name" style="margin-top:0; color:#111827 !important;">${escHtml(formatDriverShortName(d.name, d.code))}</div>
               </div>
 
               <div class="row-flex" style="gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
@@ -13137,7 +13211,7 @@ function doPost(e) {
       stBadge.className = licAlert.badgeClass;
       stBadge.textContent = licAlert.badgeText;
 
-      document.getElementById("cardName").innerHTML = escHtml(drv.name) + shiftTagHtml(drv.code);
+      document.getElementById("cardName").innerHTML = escHtml(formatDriverShortName(drv.name, drv.code)) + shiftTagHtml(drv.code);
       document.getElementById("yearSummaryBox").innerHTML = buildYearTableHtml(drv.code, activeDay.slice(0, 4)) + halfYearHtml(drv.code, activeDay.slice(0, 4));
       const mPicker = document.getElementById("cardExportMonthPicker");
       if (mPicker && (!mPicker.value || mPicker.dataset.code !== String(drv.code))) {
@@ -13902,7 +13976,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (picker) picker.value = monthStr;
       const spCounts = countMonthShiftPeriods(drv.code, monthStr);
       if (codeEl) {
-        codeEl.innerHTML = `${escHtml(drv.code)} — ${escHtml(drv.name)} — ${escHtml(monthStr)} ` +
+        codeEl.innerHTML = `${escHtml(drv.code)} — ${escHtml(formatDriverShortName(drv.name, drv.code))} — ${escHtml(monthStr)} ` +
           `<span style="display:inline-flex; gap:6px; flex-wrap:wrap; vertical-align:middle; margin-right:6px;">` +
           `<span style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; border-radius:999px; padding:2px 8px; font-size:0.74rem; font-weight:800;">☀️ صباحي: ${spCounts.morning} يوم</span>` +
           `<span style="background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe; border-radius:999px; padding:2px 8px; font-size:0.74rem; font-weight:800;">🌙 مسائي: ${spCounts.evening} يوم</span>` +
@@ -14713,7 +14787,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function openTerminateDriverModal() {
       const selectEl = document.getElementById("terminateSelectDropdown");
       selectEl.innerHTML = `<option value="">-- أو اختر سائقاً --</option>` + state.drivers
-        .map(d => `<option value="${escAttr(d.code)}">${escHtml(d.code)} - ${escHtml(d.name)}</option>`)
+        .map(d => `<option value="${escAttr(d.code)}">${escHtml(d.code)} - ${escHtml(formatDriverShortName(d.name, d.code))}</option>`)
         .join("");
 
       document.getElementById("terminateCodeInput").value = activeCode || "";
@@ -16779,7 +16853,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
         const saved = state;
         let removedCount = 0;
-        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty"]);
+        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty", "elabd_pre_push_meta_backup", "elabd_pre_push_meta_at"]);
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
           if (!k || keepKeys.has(k)) continue;
@@ -17302,7 +17376,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
               <span style="width:24px; height:24px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; font-size:0.82rem; font-weight:900; flex-shrink:0; background:${isTop ? "#eef6f0" : "#fef4f4"}; color:${isTop ? "#166534" : "#b94a48"};">${idx + 1}</span>
               <div style="min-width:0;">
-                <div style="font-size:0.84rem; font-weight:800; color:#8e2f36; white-space:normal; line-height:1.35; overflow-wrap:anywhere;">${escHtml(x.name)} <span style="font-size:0.76rem; color:#6e4e47;">(${escHtml(x.code)})</span></div>
+                <div style="font-size:0.84rem; font-weight:800; color:#8e2f36; white-space:normal; line-height:1.35; overflow-wrap:anywhere;">${escHtml(formatDriverShortName(x.name, x.code))} <span style="font-size:0.76rem; color:#6e4e47;">(${escHtml(x.code)})</span></div>
                 <div style="font-size:0.76rem; color:#6e4e47;">غياب: ${x.absDays} • مخالفات: ${x.vioCount} • إضافي: ${x.otHours.toFixed(1)}س</div>
               </div>
             </div>
@@ -17639,7 +17713,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <h3 style="margin:10px 0 5px; font-size:0.88rem; font-weight:800; color:#6e1623; border-right:3.5px solid #c9a86a; padding-right:7px;">4. التكرار المزمن (3 شهور متتالية: ${escHtml(chLabel)})</h3>
               <div style="border:1px solid #dfd0bc; background:#fdfaf7; padding:7px 10px; font-size:0.78rem; font-weight:700; color:#166534; margin-bottom:10px; text-align:center;">لا يوجد سائقون بتكرار مزمن خلال الـ 3 شهور المتتالية.</div>`;
           }
-          const chNames = chList.map(it => escHtml(it.name)).join(" &nbsp;•&nbsp; ");
+          const chNames = chList.map(it => escHtml(formatDriverShortName(it.name, it.code))).join(" &nbsp;•&nbsp; ");
           return `
             <h3 style="margin:10px 0 5px; font-size:0.88rem; font-weight:800; color:#6e1623; border-right:3.5px solid #c9a86a; padding-right:7px;">4. التكرار المزمن (3 شهور متتالية: ${escHtml(chLabel)}) — ${chList.length} سائق</h3>
             <div style="border:1px solid #dfd0bc; background:#fdfaf7; padding:8px 10px; font-size:0.8rem; font-weight:800; color:#4b1520; margin-bottom:12px; text-align:right; line-height:1.7;">${chNames}</div>`;
@@ -18216,7 +18290,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </div>
         <table class="iso-meta-tbl">
           <tr>
-            <td class="lbl">الاسم</td><td style="font-weight:900;">${escHtml(drv.name)}</td>
+            <td class="lbl">الاسم</td><td style="font-weight:900;">${escHtml(formatDriverShortName(drv.name, drv.code))}</td>
             <td class="lbl">الكود</td><td style="font-weight:900;">${escHtml(drv.code)}</td>
             <td class="lbl">المسمي الوظيفي</td><td>سائق</td>
             <td class="lbl">القسم</td><td>الحركة</td>
@@ -18299,7 +18373,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           </div>
           <table class="iso-meta-tbl">
             <tr>
-              <td class="lbl">الاسم:</td><td style="font-weight:900;">${escHtml(drv.name)}</td>
+              <td class="lbl">الاسم:</td><td style="font-weight:900;">${escHtml(formatDriverShortName(drv.name, drv.code))}</td>
               <td class="lbl">الكود:</td><td style="font-weight:900;">${escHtml(drv.code)}</td>
               <td class="lbl">المسمي الوظيفي:</td><td>سائق</td>
             </tr>
@@ -18504,7 +18578,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         document.body.appendChild(box);
       }
       box.innerHTML = buildCardHtml(drv, rawPeriod);
-      window._runCleanA4Print(box, { title: `بطاقة_تقييم_رسمية_${drv.code}_${period.fileTag}`, onePage: false, clearAfter: true });
+      const oldTitle = document.title;
+      document.title = `بطاقة_تقييم_رسمية_${drv.code}_${period.fileTag}`;
+      document.body.classList.add("print-single");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single");
+        box.innerHTML = "";
+        document.title = oldTitle;
+      }, { once: true });
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
 
     /* أدوات أمان النصوص */
@@ -20202,7 +20284,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const prevVal = sel.value || activeCode || "";
       const q = normArSearch(filterTxt);
       const list = state.drivers.filter(d => !q || normArSearch(d.code).includes(q) || normArSearch(d.name).includes(q));
-      sel.innerHTML = list.map(d => `<option value="${escAttr(d.code)}">${escHtml(d.code)} — ${escHtml(d.name)}</option>`).join("");
+      sel.innerHTML = list.map(d => `<option value="${escAttr(d.code)}">${escHtml(d.code)} — ${escHtml(formatDriverShortName(d.name, d.code))}</option>`).join("");
       if (prevVal && list.some(d => d.code === prevVal)) sel.value = prevVal;
       else if (list.length) sel.value = list[0].code;
     }
@@ -20403,7 +20485,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       });
       const maxH = Number(state.maxMonthlyOvertime) || 60;
       const drv = state.drivers.find(d => d.code === code);
-      sumEl.innerHTML = `👤 <strong>${escHtml(drv ? `${drv.code} — ${drv.name}` : code)}</strong> &nbsp;|&nbsp; 📅 الدورة: <strong>${escHtml(formatDateDMY(period.startIso))} ← ${escHtml(formatDateDMY(period.endIso))}</strong> &nbsp;|&nbsp; ⏱️ إجمالي الإضافي: <strong style="color:${totalOt >= maxH ? '#991b1b' : '#832232'};">${totalOt.toFixed(2)} / ${maxH} ساعة</strong>`;
+      sumEl.innerHTML = `👤 <strong>${escHtml(drv ? `${drv.code} — ${formatDriverShortName(drv.name, drv.code)}` : code)}</strong> &nbsp;|&nbsp; 📅 الدورة: <strong>${escHtml(formatDateDMY(period.startIso))} ← ${escHtml(formatDateDMY(period.endIso))}</strong> &nbsp;|&nbsp; ⏱️ إجمالي الإضافي: <strong style="color:${totalOt >= maxH ? '#991b1b' : '#832232'};">${totalOt.toFixed(2)} / ${maxH} ساعة</strong>`;
     }
 
     function updateBatchDrvOtRowCalc(code, dayIso, sourceField, commitFormat = false) {
@@ -20437,14 +20519,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     const OT_DEST_CATS = [
-      { id: "1", label: "أبو رواش (مصنع)", short: "أ.رواش مصنع", group: "internal", groupLabel: "داخلي", color: "#3d7a80" },
+      { id: "1", label: "أبو رواش (مصنع)", short: "أ.رواش مصنع", group: "internal", groupLabel: "داخلي", color: "#8e2f36" },
       { id: "2", label: "أبو رواش (فروع)", short: "أ.رواش فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" },
-      { id: "3", label: "أبو رواش (شركات / ماركت)", short: "أ.رواش ماركت", group: "market", groupLabel: "ماركت", color: "#2c6e91" },
-      { id: "4", label: "مازدا (توزيع فروع)", short: "مازدا فروع", group: "branches", groupLabel: "فروع", color: "#a6424a" },
-      { id: "5", label: "إضافي مصنع (فروع)", short: "مصنع فروع", group: "branches", groupLabel: "فروع", color: "#b85d64" },
-      { id: "6", label: "سفر", short: "سفر", group: "travel", groupLabel: "سفر", color: "#a0662a" },
-      { id: "7", label: "طلب توصيل", short: "طلب توصيل", group: "delivery", groupLabel: "طلب توصيل", color: "#5b4b8a" },
-      { id: "8", label: "سكراب (مأمورية فروع)", short: "سكراب فروع", group: "branches", groupLabel: "فروع", color: "#6e4e47" }
+      { id: "3", label: "أبو رواش (شركات / ماركت)", short: "أ.رواش ماركت", group: "market", groupLabel: "ماركت", color: "#8e2f36" },
+      { id: "4", label: "مازدا (توزيع فروع)", short: "مازدا فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" },
+      { id: "5", label: "إضافي مصنع (فروع)", short: "مصنع فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" },
+      { id: "6", label: "سفر", short: "سفر", group: "travel", groupLabel: "سفر", color: "#8e2f36" },
+      { id: "7", label: "طلب توصيل", short: "طلب توصيل", group: "delivery", groupLabel: "طلب توصيل", color: "#8e2f36" },
+      { id: "8", label: "سكراب (مأمورية فروع)", short: "سكراب فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" }
     ];
     const OT_DEST_MAP = Object.fromEntries(OT_DEST_CATS.map(c => [c.id, c]));
     window.OT_DEST_CATS = OT_DEST_CATS;
@@ -20620,7 +20702,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             const catOpts = `<option value="">—</option>` + OT_DEST_CATS.map(c => `<option value="${c.id}"${c.id === catId ? " selected" : ""}>${c.id} - ${escHtml(c.short)}</option>`).join("");
             return `<tr>
               <td><strong>${escHtml(d.code)}</strong></td>
-              <td style="text-align:right;">${escHtml(d.name)}${stHtml}</td>
+              <td style="text-align:right;">${escHtml(formatDriverShortName(d.name, d.code))}${stHtml}</td>
               <td><input type="time" class="input batch-ot-in" data-code="${escAttr(d.code)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-ot-in')" style="padding:3px 5px; width:100px;${st ? ' opacity:0.5;' : ''}"></td>
               <td><div style="display:flex; align-items:center; gap:4px; justify-content:center;"><input type="text" inputmode="text" class="input batch-ot-out" data-code="${escAttr(d.code)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', false)" onchange="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-ot-out')" style="padding:4px 5px; width:80px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchOutHint_${escAttr(d.code)}" style="font-size:0.68rem; font-weight:800; color:#832232; min-width:38px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
               <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-ot-cat" data-code="${escAttr(d.code)}" value="${escAttr(catId)}" placeholder="1-8" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 8 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchCatHint_${escAttr(d.code)}')" onkeydown="onBatchOtCatKeydown(event, 'day')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-ot-cat', 'batchCatHint_${escAttr(d.code)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchCatHint_${escAttr(d.code)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
@@ -20895,7 +20977,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const drv = findDriverByCode(code || activeCode);
       if (!drv) return;
       window._currentBehModalCode = drv.code;
-      document.getElementById("driverBehModalTitle").textContent = `📋 السجل السلوكي والانضباطي — ${drv.name} (${drv.code})`;
+      document.getElementById("driverBehModalTitle").textContent = `📋 السجل السلوكي والانضباطي — ${formatDriverShortName(drv.name, drv.code)} (${drv.code})`;
       const behList = getDriverBehavioralLogs(drv.code);
       const absDays = [];
       const dMap = state.logs[drv.code] || {};
@@ -20963,7 +21045,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <span>إعداد / قسم الحركة</span><span>توقيع السائق</span><span>اعتماد مدير التوزيع</span>
         </div>
       </div>`;
-      window._runCleanA4Print(box, { onePage: true, hideBehModal: true });
+      box.classList.add("print-one-page");
+      document.body.classList.add("print-single");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single");
+        box.classList.remove("print-one-page");
+      }, { once: true });
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
     window.reprintPenaltyNoticeByIdx = reprintPenaltyNoticeByIdx;
 
@@ -20995,7 +21083,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <span>إدارة التوزيع — قسم الحركة</span>
         </div>
       </div>`;
-      window._runCleanA4Print(box, { onePage: true, hideBehModal: true });
+      box.classList.add("print-one-page");
+      document.body.classList.add("print-single");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single");
+        box.classList.remove("print-one-page");
+      }, { once: true });
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
 
     /* === مولّد إشعار الجزاء الرسمي (El Abd FOODS) === */
@@ -21027,7 +21121,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const drv = findDriverByCode(code);
       const info = document.getElementById("penDriverInfo");
       info.textContent = drv
-        ? `الاسم: ${drv.name} | الكود: ${drv.code} | الوظيفة: سائق | الإدارة/القسم: التوزيع`
+        ? `الاسم: ${formatDriverShortName(drv.name, drv.code)} | الكود: ${drv.code} | الوظيفة: سائق | الإدارة/القسم: التوزيع`
         : "الاسم: -- | الوظيفة: سائق | الإدارة/القسم: التوزيع";
     }
 
@@ -21125,7 +21219,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <div style="font-size:1.35rem; font-weight:900; border-bottom:2px solid #000; padding:0 8px 2px; line-height:1.3;">اشعار جزاء</div>
             </div>
             <div style="display:grid; grid-template-columns:1.15fr 0.85fr; gap:12px 24px; font-size:1.02rem; font-weight:700; padding:10px 6px 0;">
-              <div>الاسم: &nbsp; ${escHtml(drv.name)}</div>
+              <div>الاسم: &nbsp; ${escHtml(formatDriverShortName(drv.name, drv.code))}</div>
               <div>الكود:- &nbsp; ${escHtml(drv.code)}</div>
               <div>الوظيفة / &nbsp; سائق</div>
               <div>الادارة/ القسم:- &nbsp; التوزيع</div>
@@ -21150,7 +21244,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             </div>
           </div>
         </div>`;
-        window._runCleanA4Print(box, { onePage: true });
+        box.classList.add("print-one-page");
+        document.body.classList.add("print-single");
+        window.addEventListener("afterprint", () => {
+          document.body.classList.remove("print-single");
+          box.classList.remove("print-one-page");
+        }, { once: true });
+        requestAnimationFrame(() => setTimeout(() => window.print(), 180));
       }
     }
 
@@ -21471,7 +21571,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const penCount = getDriverBehavioralLogs(d.code).filter(b => b.type === "penalty" && String(b.date || "") >= startIso && String(b.date || "") <= endIso).length;
         const ot = calculateMonthOvertime(d.code, mStr).monthOtHours;
         return `<tr>
-          <td style="text-align:center;">${idx + 1}</td><td style="text-align:center;">${escHtml(d.code)}</td><td style="text-align:right; padding:4px 10px;">${escHtml(d.name)}</td>
+          <td style="text-align:center;">${idx + 1}</td><td style="text-align:center;">${escHtml(d.code)}</td><td style="text-align:right; padding:4px 10px;">${escHtml(formatDriverShortName(d.name, d.code))}</td>
           <td style="text-align:center;">${abs}</td><td style="text-align:center;">${sick}</td><td style="text-align:center;">${unpaid}</td><td style="text-align:center;">${susp}</td><td style="text-align:center;">${penCount}</td><td style="text-align:center;">${ot.toFixed(2)}</td>
         </tr>`;
       }).join("");
@@ -21574,7 +21674,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const ranked = pool.sort((a, b) => b.score - a.score || a.abs - b.abs);
       const sel = document.getElementById("certDriverSelect");
       if (sel) {
-        sel.innerHTML = ranked.map((x, i) => `<option value="${escAttr(x.code)}">${i === 0 ? "🏆 " : ""}${escHtml(x.name)} (${escHtml(x.code)}) — ${x.score}%</option>`).join("");
+        sel.innerHTML = ranked.map((x, i) => `<option value="${escAttr(x.code)}">${i === 0 ? "🏆 " : ""}${escHtml(formatDriverShortName(x.name, x.code))} (${escHtml(x.code)}) — ${x.score}%</option>`).join("");
       }
     }
 
@@ -21607,7 +21707,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             تتشرف إدارة التوزيع بمنح هذه الشهادة التقديرية للسائق المتميز
           </p>
           <div class="cert-nameplate" style="position:relative; z-index:2;">
-            <div style="font-size:1.65rem; font-weight:900; color:#832232; line-height:1.35;">${escHtml(drv.name)}</div>
+            <div style="font-size:1.65rem; font-weight:900; color:#832232; line-height:1.35;">${escHtml(formatDriverShortName(drv.name, drv.code))}</div>
             <div style="margin-top:4px; font-size:0.86rem; font-weight:800; color:#8e2f36;">
               كود السائق: <span style="background:#8e2f36; color:#fde68a; padding:2px 10px; border-radius:999px;">${escHtml(drv.code)}</span>
               &nbsp;•&nbsp; الشهر: <strong>${escHtml(mStr)}</strong>
@@ -21649,7 +21749,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         document.body.appendChild(_certPageStyle);
       }
       _certPageStyle.textContent = "@media print { @page { size: A4 landscape; margin: 6mm; } @page certLandscape { size: A4 landscape; margin: 6mm; } #singleReport .cert-sheet-print { width: 100% !important; max-width: 100% !important; min-height: 194mm !important; box-sizing: border-box !important; } }";
-      window._runCleanA4Print(box, { onePage: true, isCert: true, keepCertStyle: true, removeStyleId: "certDynamicPageSize" });
+      box.classList.add("print-one-page");
+      document.body.classList.add("print-single", "print-cert");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single", "print-cert");
+        box.classList.remove("print-one-page");
+        const st = document.getElementById("certDynamicPageSize");
+        if (st) st.remove();
+      }, { once: true });
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
 
     /* === رسم بياني SVG لمقارنة آخر 6 شهور في لوحة المدير === */
@@ -22552,7 +22660,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       box.innerHTML = list.map(x => `
         <div style="display:flex; flex-direction:column; gap:6px; padding:8px 10px; border:1px solid #d9c39a; border-radius:9px; margin-bottom:6px; background:#fff; font-size:0.76rem; max-width:100%; overflow:hidden;">
           <div style="line-height:1.45; word-break:break-word;">
-            <strong>${escHtml(x.name)} (${escHtml(x.code)})</strong> • ${escHtml(x.date)}<br>
+            <strong>${escHtml(formatDriverShortName(x.name, x.code))} (${escHtml(x.code)})</strong> • ${escHtml(x.date)}<br>
             <span style="color:${x.resultType === 'notice' ? '#b45309' : '#991b1b'}; font-weight:800;">
               ${x.resultType === 'notice' ? '⚠️ لفت نظر (-1 درجة جدارات)' : `⚖️ جزاء ${x.penaltyDays} يوم (بند 3: درجة أداء السائق)`}
             </span>
@@ -22863,7 +22971,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <tr style="border-bottom:1px solid #e2e8f0; background:${i % 2 === 0 ? '#ffffff' : '#f8fafc'};">
                 <td style="padding:5px 6px; text-align:center; font-weight:700;">${i + 1}</td>
                 <td style="padding:5px 6px; text-align:center; font-weight:800;">${escHtml(r.code)}</td>
-                <td style="padding:5px 8px; text-align:right; font-weight:800; color:#1e293b;">${escHtml(r.name)}</td>
+                <td style="padding:5px 8px; text-align:right; font-weight:800; color:#1e293b;">${escHtml(formatDriverShortName(r.name, r.code))}</td>
                 <td style="padding:4px 5px; text-align:center;">
                   <input type="text" class="input" style="width:82px; padding:3px 5px; text-align:center; font-size:0.75rem;" value="${escAttr(r.dest)}" onchange="updateTravelRowField('${escAttr(r.sourceType)}', '${escAttr(r.keyOrId)}', 'dest', this.value)" />
                 </td>
@@ -23621,7 +23729,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <tr>
           <td style="text-align:center;">${i + 1}</td>
           <td style="text-align:center;">${escHtml(r.code)}</td>
-          <td style="text-align:right; padding:4px 10px;">${escHtml(r.name)}</td>
+          <td style="text-align:right; padding:4px 10px;">${escHtml(formatDriverShortName(r.name, r.code))}</td>
           <td style="text-align:center;">${escHtml(r.dest)}</td>
           <td style="text-align:center;">${escHtml(formatDateYMD_Slash(r.date))}</td>
           <td style="text-align:center;">${Number(r.amount) || 0}</td>
@@ -23844,7 +23952,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return `<tr>
           <td style="text-align:center;">${idx + 1}</td>
           <td style="text-align:center;">${escHtml(d.code)}</td>
-          <td style="text-align:right; padding:4px 10px;">${escHtml(d.name)}</td>
+          <td style="text-align:right; padding:4px 10px;">${escHtml(formatDriverShortName(d.name, d.code))}</td>
           <td style="text-align:center;">${workedHrs.toFixed(2)}</td>
           <td style="text-align:center;">${nightDays}</td>
           <td style="text-align:center; font-weight:bold;">${otHrs.toFixed(2)}</td>
@@ -24202,7 +24310,16 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </div>
       </div>`;
 
-      window._runCleanA4Print(box, { title: `نموذج_تظلم_${code || "سائق"}_${dateVal}`, onePage: true });
+      const oldTitle = document.title;
+      document.title = `نموذج_تظلم_${code || "سائق"}_${dateVal}`;
+      box.classList.add("print-one-page");
+      document.body.classList.add("print-single");
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove("print-single");
+        box.classList.remove("print-one-page");
+        document.title = oldTitle;
+      }, { once: true });
+      requestAnimationFrame(() => setTimeout(() => window.print(), 180));
     }
   </script>
 
@@ -25921,7 +26038,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
                 return `
                   <div onclick="closeOpsAnalyticsModal(); openDriver('${escAttr(a.code)}')" style="background:#ffffff; border:1px solid #e2cac5; border-right:3.5px solid ${bCol}; border-radius:9px; padding:7px 10px; cursor:pointer; display:grid; gap:3px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                      <strong style="font-size:0.8rem; color:#8e2f36;">${escHtml(a.name)}</strong>
+                      <strong style="font-size:0.8rem; color:#8e2f36;">${escHtml(formatDriverShortName(a.name, a.code))}</strong>
                       <span style="font-size:0.68rem; font-weight:800; color:${bCol}; background:${bBg}; border:1px solid #e2cac5; padding:1px 6px; border-radius:6px; white-space:nowrap;">${isLowKm ? 'كم منخفض' : 'إجهاد'}</span>
                     </div>
                     <div style="font-size:0.72rem; font-weight:700; color:#8e2f36;">${escHtml(a.detail)}</div>
@@ -27156,7 +27273,6 @@ let _fsActivePushPromise = null;
                 return false;
               }
             }
-            // Local rolling safety backup of previous cloud meta before overwriting
             try {
               localStorage.setItem('elabd_pre_push_meta_backup', _remoteMetaDocData.payload);
               localStorage.setItem('elabd_pre_push_meta_at', String(remoteUpdatedAt || Date.now()));
@@ -27327,12 +27443,20 @@ let _fsActivePushPromise = null;
 
       const merged = Object.assign({}, meta, { kpi, logs });
       if (_pulledUpdatedAt > 0) window._lastFsMetaUpdatedAt = _pulledUpdatedAt;
-      if (typeof applyBackup === 'function') {
-        applyBackup(merged);
-      } else {
-        Object.assign(state, merged);
-        if (typeof saveStore === 'function') saveStore(false);
-        if (typeof render === 'function') render();
+      const _prevPullFlag = (typeof _isApplyingCloudPull !== 'undefined') ? _isApplyingCloudPull : false;
+      try {
+        if (typeof _isApplyingCloudPull !== 'undefined') _isApplyingCloudPull = true;
+        if (typeof applyBackup === 'function') {
+          applyBackup(merged);
+        } else {
+          Object.assign(state, merged);
+          if (typeof saveStore === 'function') saveStore(false);
+          if (typeof render === 'function') render();
+        }
+        if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false;
+        try { localStorage.removeItem('elabd_cloud_dirty'); } catch (_) {}
+      } finally {
+        if (typeof _isApplyingCloudPull !== 'undefined') _isApplyingCloudPull = _prevPullFlag;
       }
       if (typeof updateHeaderBadges === 'function') updateHeaderBadges(merged.lastSavedAt || '', true);
       _fsBusy = false;
@@ -32391,7 +32515,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             <tr>
               <td style="border:1px solid #e2cac5; padding:6px 8px; text-align:center; font-weight:800; font-size:0.74rem; white-space:nowrap;">${idx + 1}</td>
               <td style="border:1px solid #e2cac5; padding:6px 10px; text-align:center; font-weight:800; font-size:0.74rem; color:#6e1623; white-space:nowrap;">${escHtml(it.code)}</td>
-              <td class="chronic-name-cell" style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-weight:800; font-size:0.78rem; line-height:1.35; white-space:nowrap;">${escHtml(it.name)}</td>
+              <td class="chronic-name-cell" style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-weight:800; font-size:0.78rem; line-height:1.35; white-space:nowrap;">${escHtml(formatDriverShortName(it.name, it.code))}</td>
               <td style="border:1px solid #e2cac5; padding:6px 10px; text-align:center; font-weight:700; font-size:0.74rem; white-space:nowrap;">${__formatChronicTypeBadgeHtml(it)}</td>
               <td style="border:1px solid #e2cac5; padding:6px 12px; text-align:right; font-size:0.74rem; line-height:1.55; color:#374151; white-space:nowrap;">${__formatChronicDetailHtml(it, adv.months3 || [])}</td>
             </tr>`).join("")
@@ -33042,30 +33166,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
 
   <style id="globalA4FullPagePrintStyle">
     @media print {
-      /* Unified clean A4 print flow — prevents first-print clipping, 270mm forced overflow, and Android scroll offset bugs */
-      html, body {
-        margin: 0 !important;
-        padding: 0 !important;
-        height: auto !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        overflow: visible !important;
-        position: static !important;
-        transform: none !important;
-        top: 0 !important;
-        left: 0 !important;
-      }
+      /* All single-page portrait official printouts (penalty notice, appeal form, behavioral log, monthly summary, etc.) */
       body.print-single:not(.print-cert) #singleReport {
-        display: block !important;
-        position: static !important;
         width: 100% !important;
-        max-width: 196mm !important;
-        height: auto !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        margin: 0 auto !important;
-        padding: 0 !important;
-        overflow: visible !important;
+        max-width: 100% !important;
         box-sizing: border-box !important;
       }
       body.print-single:not(.print-cert) #singleReport > .penalty-sheet-print,
@@ -33073,42 +33177,22 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       body.print-single:not(.print-cert) #singleReport > div {
         width: 100% !important;
         max-width: 100% !important;
-        height: auto !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        display: block !important;
-        justify-content: flex-start !important;
-        padding: 8mm 10mm !important;
+        min-height: 270mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        padding: 16mm 14mm !important;
         margin: 0 auto !important;
-        overflow: visible !important;
         box-sizing: border-box !important;
-      }
-      body.print-single:not(.print-cert) #singleReport > .reprint-penalty-compact {
-        padding: 10mm 12mm !important;
-        border: 2px solid #8e2f36 !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
       }
       body.print-single:not(.print-cert) #singleReport table th,
       body.print-single:not(.print-cert) #singleReport table td {
-        padding: 7px 8px !important;
-        font-size: 0.85rem !important;
+        padding: 9px 10px !important;
+        font-size: 0.9rem !important;
       }
       body.print-single:not(.print-cert) #singleReport h2,
       body.print-single:not(.print-cert) #singleReport h3 {
-        line-height: 1.4 !important;
-      }
-      body.print-single:not(.print-cert) #singleReport .card-page1,
-      body.print-single:not(.print-cert) #singleReport .card-page2 {
-        min-height: 0 !important;
-        height: auto !important;
-        overflow: visible !important;
-      }
-      body.print-single:not(.print-cert) #singleReport .rep-tbl th,
-      body.print-single:not(.print-cert) #singleReport .rep-tbl td {
-        padding: 2.2px 2.5px !important;
-        font-size: 6.45pt !important;
-        line-height: 1.08 !important;
+        line-height: 1.45 !important;
       }
     }
   </style>
