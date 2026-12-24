@@ -18276,11 +18276,17 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       };
       edit("[Content_Types].xml", x => x.replace(/<Override[^>]*calcChain[^>]*\/>/, ""));
       edit("xl/_rels/workbook.xml.rels", x => x.replace(/<Relationship [^>]*calcChain[^>]*\/>/, ""));
-      edit("xl/workbook.xml", x => x
-        .replace("<calcPr ", '<calcPr fullCalcOnLoad="1" ')
-        .replace(/name="KPIs Tracker \(technical &amp; admin[^"]*"/i, 'name="KPIs Tracker"')
-        .replace(/name="([^"]+)"/g, (_, nm) => `name="${String(nm).trim().slice(0, 31)}"`)
-      );
+      const _fixSheetRefs = (xmlStr) => String(xmlStr)
+        .replace(/KPIs Tracker \(technical &amp; admin[^"'!<]*/gi, "KPIs Tracker")
+        .replace(/Competencies Evaluation\s+/g, "Competencies Evaluation");
+      edit("xl/workbook.xml", x => _fixSheetRefs(
+        x.replace("<calcPr ", '<calcPr fullCalcOnLoad="1" ')
+         .replace(/name="KPIs Tracker \(technical &amp; admin[^"]*"/i, 'name="KPIs Tracker"')
+         .replace(/name="([^"]+)"/g, (_, nm) => `name="${String(nm).trim().slice(0, 31)}"`)
+      ));
+      if (files.some(x => x[0] === "docProps/app.xml")) {
+        edit("docProps/app.xml", x => _fixSheetRefs(x));
+      }
       edit("xl/worksheets/sheet1.xml", x => {
         const set = (ref, val) => { x = setCell(x, ref, val); };
         set("A1", "KPIs Tracker");
@@ -18310,7 +18316,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         set("A29", "اجمالي نتيجة التقييم الفني");
         set("K29", v.techTotal); set("K36", v.admTotal);
         set("C39", v.techTotal); set("C40", v.compTotal); set("C41", v.admTotal); set("C42", v.incomplete ? 0 : v.total);
-        return x;
+        return _fixSheetRefs(x);
       });
       edit("xl/worksheets/sheet2.xml", x => {
         const set = (ref, val) => { x = setCell(x, ref, val); };
