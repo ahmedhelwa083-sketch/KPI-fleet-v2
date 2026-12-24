@@ -4811,6 +4811,32 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
         max-width: 680px !important;
       }
     }
+
+    /* Final v17 mobile polish: prevent 360px inner clipping & widen touch targets */
+    @media (max-width: 500px) {
+      .global-date-pill.dock-date {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        overflow-x: visible !important;
+        gap: 3px !important;
+        padding-inline: 5px !important;
+      }
+      .global-date-pill.dock-date #globalDateTextInput {
+        width: 88px !important;
+        min-width: 0 !important;
+        font-size: 0.78rem !important;
+      }
+      .global-date-pill .date-stepper-col .date-step-btn {
+        min-height: 18px !important;
+        min-width: 24px !important;
+        font-size: 0.62rem !important;
+        line-height: 1 !important;
+      }
+      .global-date-pill.dock-date .global-date-cal-btn {
+        min-width: 30px !important;
+        min-height: 30px !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -12338,10 +12364,12 @@ function doPost(e) {
     }
 
     function buildExcelDataset(onlyCode, targetMonth) {
-      const list = onlyCode ? state.drivers.filter(d => String(d.code) === String(onlyCode)) : state.drivers;
       const monthStr = (targetMonth && /^\d{4}-\d{2}$/.test(targetMonth))
         ? targetMonth
         : (activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+      const list = onlyCode
+        ? state.drivers.filter(d => String(d.code) === String(onlyCode))
+        : state.drivers.filter(d => typeof isDriverActiveInMonth !== "function" || isDriverActiveInMonth(d, monthStr));
       const [yy, mm] = monthStr.split("-").map(Number);
       const lastDayNum = (yy && mm) ? new Date(yy, mm, 0).getDate() : 31;
       const refDay = `${monthStr}-${String(lastDayNum).padStart(2, "0")}`;
@@ -14120,6 +14148,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (!rows || rows.length < 2) {
           alert("⚠️ ملف الإكسيل فارغ أو لا يحتوي على صفوف بيانات.");
           return;
+        }
+        const _hdrTextScan = rows.slice(0, 4).map(r => Array.isArray(r) ? r.join(" ") : "").join(" ") + " " + (file.name || "");
+        const _monthMatch = _hdrTextScan.match(/(20\d{2})-(0[1-9]|1[0-2])/);
+        if (_monthMatch) {
+          const _fileMonth = `${_monthMatch[1]}-${_monthMatch[2]}`;
+          if (_fileMonth !== mStr) {
+            const _okMonth = confirm(`⚠️ تنبيه: الملف المرفوع يبدو لشهر (${_fileMonth}) بينما الشهر المحدد للاستيراد هو (${mStr}).\nهل تريد المتابعة رغم اختلاف الشهر؟`);
+            if (!_okMonth) return;
+          }
         }
         let hdrIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => /كود|code|اسم|سائق|رحلات|نقلات|trips/i.test(String(c || ""))));
         if (hdrIdx === -1) hdrIdx = 0;
@@ -24820,7 +24857,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       // 4b. Night-Shift Fairness & Concentration (7 م & 10 م)
       const totalNightShifts = totalNight7m + totalNight10m;
-      const eligibleNightPool = drivers.length > 0 ? Math.min(drivers.length, 70) : 70;
+      const eligibleNightPool = drivers.length > 0 ? drivers.length : 1;
       const fairNightShare = eligibleNightPool > 0 ? Math.round((totalNightShifts / eligibleNightPool) * 10) / 10 : 0;
       const overloadCutoff = Math.max(1, fairNightShare * 1.5);
       const nightListAll = Array.from(nightStatsByDriver.values()).sort((a, b) => b.total - a.total || String(a.code).localeCompare(String(b.code)));
@@ -27022,8 +27059,10 @@ let _fsActivePushPromise = null;
       if (!silent) showFsToast('افتح البرنامج بالرمز أولاً', '#b45309');
       return false;
     }
-    if (silent && typeof _hasLocalUnpushedEdits !== 'undefined' && _hasLocalUnpushedEdits) {
-      return false;
+    if (typeof _hasLocalUnpushedEdits !== 'undefined' && _hasLocalUnpushedEdits) {
+      if (silent) return false;
+      const _okPull = confirm('⚠️ توجد تعديلات محلية لم تُرفع بعد إلى السحابة.\nالسحب اليدوي سيستبدل البيانات المحلية بنسخة السحابة. هل تريد المتابعة؟');
+      if (!_okPull) return false;
     }
     _fsBusy = true;
     setFsBusy(true, 'جارٍ السحب...');
