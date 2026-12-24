@@ -27040,8 +27040,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
 let _fsActivePushPromise = null;
   async function pushToFirestore(forceAll = false) {
-    if (_fsBusy && _fsActivePushPromise) return _fsActivePushPromise;
-    if (_fsBusy) return false;
+    if (_fsBusy && _fsActivePushPromise) {
+      if (forceAll) showFsToast('⏳ فيه عملية رفع شغالة حالياً — استنى لحظة...', '#b45309');
+      return _fsActivePushPromise;
+    }
+    if (_fsBusy) {
+      if (forceAll) showFsToast('⏳ السحابة مشغولة دلوقتي — جرب بعد ثانية', '#b45309');
+      return false;
+    }
+    if (forceAll) showFsToast('⏳ جارٍ الاتصال بـ Firestore وفحص النسخة...', '#1d4ed8');
     let db = getFs();
     if (!db) {
       for (let _w = 0; _w < 8 && !db; _w++) {
@@ -27073,7 +27080,10 @@ let _fsActivePushPromise = null;
       // Anti-data-loss guard: verify cloud meta before writing
       let _remoteMetaDocData = null;
       try {
-        const metaSnap = await db.collection('fleet_v2').doc('meta').get();
+        const metaSnap = await Promise.race([
+          db.collection('fleet_v2').doc('meta').get(),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('guard-timeout')), 8000))
+        ]);
         if (metaSnap && metaSnap.exists) {
           _remoteMetaDocData = metaSnap.data() || null;
           if (_remoteMetaDocData && _remoteMetaDocData.payload) {
@@ -27183,6 +27193,7 @@ let _fsActivePushPromise = null;
         } catch (_) {}
       }
       setFsBusy(true, 'جارٍ الحفظ...');
+      if (forceAll) showFsToast(`⏳ جارٍ رفع البيانات (${opsCount} تحديث)...`, '#1d4ed8');
       const _cp = batch.commit();
       _fsActivePushPromise = _cp.then(() => true).catch(() => false);
       await _cp;
