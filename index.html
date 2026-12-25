@@ -10893,7 +10893,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
     <div class="modal-box" style="max-width:430px;">
       <h3 style="margin:0 0 8px; font-size:0.98rem; color:var(--red);">↺ استعادة البيانات الافتراضية</h3>
       <p style="font-size:0.81rem; color:var(--text); line-height:1.6; margin:0 0 12px;">
-        هل تريد مسح السجلات اليومية والتعديلات التجريبية واستعادة قائمة السائقين الافتراضية لشركة العبد للأغذية؟
+        سيتم استعادة أحدث نسخة نشطة متاحة (من السحابة أولاً، ثم آخر نسخة محلية محفوظة)، ولن تُستخدم النسخة المدمجة إلا عند انقطاع الإنترنت وعدم وجود نسخة محلية.
       </p>
       <div class="row-flex" style="justify-content:flex-end;">
         <button type="button" class="btn btn-soft" onclick="closeResetConfirm()">إلغاء</button>
@@ -12139,7 +12139,57 @@ function doPost(e) {
       document.getElementById("resetConfirmModal").classList.add("hidden");
     }
 
-    function executeResetOldData() {
+    async function executeResetOldData() {
+      closeResetConfirm();
+      // 1) Try latest active cloud snapshot first (Firestore)
+      if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && navigator.onLine !== false) {
+        try {
+          toast("⏳ جاري استعادة أحدث نسخة نشطة من السحابة...");
+          const res = await window.ElAbdFirestore.pull(false);
+          if (res && res !== false) {
+            if (activeCode) backToList();
+            else renderDriversGrid();
+            return;
+          }
+          if (state && Array.isArray(state.drivers) && state.drivers.length > 0 && res === undefined) {
+            if (activeCode) backToList();
+            else renderDriversGrid();
+            return;
+          }
+        } catch (e) {
+          console.warn("Dynamic reset cloud pull failed, checking local rolling backup", e);
+        }
+      }
+      // 2) Try latest active local rolling backup (elabd_pre_push_meta_backup)
+      try {
+        const rawLocal = localStorage.getItem("elabd_pre_push_meta_backup");
+        if (rawLocal) {
+          const parsed = JSON.parse(rawLocal);
+          if (parsed && Array.isArray(parsed.drivers) && parsed.drivers.length > 0) {
+            state.drivers = parsed.drivers;
+            state.archivedDrivers = Array.isArray(parsed.archivedDrivers) ? parsed.archivedDrivers : [];
+            state.logs = parsed.logs && typeof parsed.logs === "object" ? parsed.logs : {};
+            state.kpi = parsed.kpi && typeof parsed.kpi === "object" ? parsed.kpi : {};
+            state.compHalf = parsed.compHalf && typeof parsed.compHalf === "object" ? parsed.compHalf : {};
+            state.behavioralLogs = Array.isArray(parsed.behavioralLogs) ? parsed.behavioralLogs : [];
+            state.officialHolidays = parsed.officialHolidays && typeof parsed.officialHolidays === "object" ? parsed.officialHolidays : { ...DEFAULT_EGYPT_HOLIDAYS };
+            state.deletedOfficialHolidays = parsed.deletedOfficialHolidays && typeof parsed.deletedOfficialHolidays === "object" ? parsed.deletedOfficialHolidays : {};
+            state.photos = parsed.photos && typeof parsed.photos === "object" ? parsed.photos : {};
+            state.shiftPresets = Array.isArray(parsed.shiftPresets) && parsed.shiftPresets.length ? parsed.shiftPresets : EXACT_ORDERED_SHIFT_PRESETS.map(p => ({ ...p }));
+            state.maxMonthlyOvertime = parsed.maxMonthlyOvertime || 60;
+            state.serviceRefDate = getTodayIso();
+            state.savedAtEpoch = Date.now();
+            saveStore();
+            if (activeCode) backToList();
+            else renderDriversGrid();
+            toast("✓ تمت الاستعادة من آخر نسخة محلية نشطة (" + state.drivers.length + " سائق)");
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn("Dynamic reset local backup parse failed", e);
+      }
+      // 3) Last-resort offline fallback (embedded starter backup)
       state.drivers = STARTER_DRIVERS.slice();
       state.archivedDrivers = [];
       state.logs = JSON.parse(JSON.stringify(STARTER_LOGS));
@@ -12158,10 +12208,9 @@ function doPost(e) {
       const cloudInp = document.getElementById("cloudSyncUrlInput");
       if (cloudInp) cloudInp.value = "";
       saveStore();
-      closeResetConfirm();
       if (activeCode) backToList();
       else renderDriversGrid();
-      toast("✓ تمت استعادة البيانات الافتراضية");
+      toast("✓ تمت الاستعادة من النسخة المدمجة الاحتياطية (لا توجد نسخة سحابية أو محلية)");
     }
 
     function toast(msg, ms) {
@@ -33931,5 +33980,247 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       filter: brightness(0.97);
     }
   </style>
+
+
+  <!-- ElAbd Fleet Pro V33: Desktop Top Tabs + Mobile Bottom Nav + Executive Dashboard Polish -->
+  <style id="elabdProNavAndExecV33">
+    @media (min-width: 901px) {
+      body .main-nav-tabs {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 45 !important;
+        background: #ffffff !important;
+        border: 1px solid #e5d8d6 !important;
+        border-radius: 12px !important;
+        padding: 5px 6px !important;
+        gap: 6px !important;
+        box-shadow: 0 2px 10px rgba(17, 24, 39, 0.05) !important;
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+      }
+      body .main-nav-tabs .main-nav-btn {
+        height: 40px !important;
+        padding: 0 14px !important;
+        border-radius: 9px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #374151 !important;
+        font-weight: 700 !important;
+        font-size: 0.82rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 7px !important;
+        white-space: nowrap !important;
+        transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+      }
+      body .main-nav-tabs .main-nav-btn:hover {
+        background: #f9f2f2 !important;
+        color: #8e2f36 !important;
+      }
+      body .main-nav-tabs .main-nav-btn.active {
+        background: #8e2f36 !important;
+        color: #ffffff !important;
+        border-color: #7c262d !important;
+        box-shadow: 0 3px 8px rgba(142, 47, 54, 0.24) !important;
+      }
+      body .main-nav-tabs .main-nav-btn .nav-ico-box {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 22px !important;
+        height: 22px !important;
+        border-radius: 6px !important;
+        background: transparent !important;
+      }
+      body .main-nav-tabs .main-nav-btn .ms-ico {
+        width: 17px !important;
+        height: 17px !important;
+      }
+      body .main-nav-tabs .main-nav-btn.active .ms-ico {
+        stroke: #ffffff !important;
+        color: #ffffff !important;
+      }
+      #elabdBottomNavV33 {
+        display: none !important;
+      }
+    }
+
+    #elabdBottomNavV33 { display: none; }
+    @media (max-width: 900px) {
+      body {
+        padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      body .main-nav-tabs {
+        display: none !important;
+      }
+      #elabdBottomNavV33 {
+        display: flex !important;
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 950 !important;
+        background: rgba(255, 255, 255, 0.98) !important;
+        backdrop-filter: blur(8px) !important;
+        -webkit-backdrop-filter: blur(8px) !important;
+        border-top: 1px solid #e5d8d6 !important;
+        box-shadow: 0 -4px 18px rgba(17, 24, 39, 0.08) !important;
+        padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+        align-items: center !important;
+        justify-content: space-around !important;
+        gap: 2px !important;
+      }
+      #elabdBottomNavV33 .ebn-btn {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        height: 54px !important;
+        border: none !important;
+        background: transparent !important;
+        color: #6b7280 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        padding: 0 2px !important;
+        cursor: pointer !important;
+        font-family: inherit !important;
+        -webkit-tap-highlight-color: transparent !important;
+        transition: color 0.15s ease !important;
+      }
+      #elabdBottomNavV33 .ebn-pill {
+        width: 44px !important;
+        height: 28px !important;
+        border-radius: 999px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        transition: background 0.15s ease, transform 0.15s ease !important;
+      }
+      #elabdBottomNavV33 .ebn-pill svg {
+        width: 19px !important;
+        height: 19px !important;
+        stroke: currentColor !important;
+        fill: none !important;
+        stroke-width: 2 !important;
+        stroke-linecap: round !important;
+        stroke-linejoin: round !important;
+      }
+      #elabdBottomNavV33 .ebn-lbl {
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        line-height: 1.1 !important;
+        white-space: nowrap !important;
+      }
+      #elabdBottomNavV33 .ebn-btn.active {
+        color: #8e2f36 !important;
+      }
+      #elabdBottomNavV33 .ebn-btn.active .ebn-pill {
+        background: rgba(142, 47, 54, 0.12) !important;
+      }
+      #elabdBottomNavV33 .ebn-btn:active .ebn-pill {
+        transform: scale(0.94) !important;
+      }
+    }
+    @media print {
+      #elabdBottomNavV33 { display: none !important; }
+    }
+
+    html body #executiveDashboardModal .modal-box {
+      border-radius: 16px !important;
+      border: 1px solid #e5d8d6 !important;
+      box-shadow: 0 18px 44px rgba(17, 24, 39, 0.18) !important;
+    }
+    html body #executiveDashboardModal #executiveDashboardBody > div {
+      border-radius: 12px !important;
+    }
+    html body #executiveDashboardModal .exec-kpi-card,
+    html body #executiveDashboardModal [class*="kpi-card"] {
+      border: 1px solid #e7e1df !important;
+      box-shadow: 0 1px 4px rgba(17, 24, 39, 0.04) !important;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+    }
+    html body #executiveDashboardModal .exec-kpi-card:hover,
+    html body #executiveDashboardModal [class*="kpi-card"]:hover {
+      border-color: #c9a7aa !important;
+      box-shadow: 0 4px 12px rgba(142, 47, 54, 0.08) !important;
+    }
+    html body #executiveDashboardModal table {
+      border-radius: 10px !important;
+      overflow: hidden !important;
+    }
+    html body #executiveDashboardModal thead th {
+      font-weight: 800 !important;
+    }
+    @media (max-width: 900px) {
+      html body #executiveDashboardModal .modal-box {
+        border-radius: 14px !important;
+        padding-bottom: 84px !important;
+      }
+    }
+  </style>
+
+  <nav id="elabdBottomNavV33" aria-label="التنقل الرئيسي">
+    <button type="button" class="ebn-btn active" data-ebn="save" onclick="elabdBottomNavGo('save')">
+      <span class="ebn-pill"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span>
+      <span class="ebn-lbl">الرئيسية</span>
+    </button>
+    <button type="button" class="ebn-btn" data-ebn="import" onclick="elabdBottomNavGo('import')">
+      <span class="ebn-pill"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></span>
+      <span class="ebn-lbl">استيراد</span>
+    </button>
+    <button type="button" class="ebn-btn" data-ebn="export" onclick="elabdBottomNavGo('export')">
+      <span class="ebn-pill"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></span>
+      <span class="ebn-lbl">التقارير</span>
+    </button>
+    <button type="button" class="ebn-btn" data-ebn="tools" onclick="elabdBottomNavGo('tools')">
+      <span class="ebn-pill"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg></span>
+      <span class="ebn-lbl">العمليات</span>
+    </button>
+    <button type="button" class="ebn-btn" data-ebn="adv" onclick="elabdBottomNavGo('adv')">
+      <span class="ebn-pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
+      <span class="ebn-lbl">الإعدادات</span>
+    </button>
+  </nav>
+
+  <script id="elabdBottomNavScriptV33">
+    function elabdSyncBottomNav(key) {
+      try {
+        document.querySelectorAll('#elabdBottomNavV33 .ebn-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-ebn') === key);
+        });
+      } catch (e) {}
+    }
+    function elabdBottomNavGo(key) {
+      elabdSyncBottomNav(key);
+      if (key === 'tools') {
+        if (typeof openAdminToolsHub === 'function') openAdminToolsHub();
+      } else {
+        if (typeof switchMainToolbarTab === 'function') switchMainToolbarTab(key);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+    (function () {
+      var origSwitch = window.switchMainToolbarTab;
+      if (typeof origSwitch === 'function') {
+        window.switchMainToolbarTab = function (tabKey) {
+          var r = origSwitch.apply(this, arguments);
+          elabdSyncBottomNav(tabKey);
+          return r;
+        };
+      }
+      var origHub = window.openAdminToolsHub;
+      if (typeof origHub === 'function') {
+        window.openAdminToolsHub = function () {
+          var r = origHub.apply(this, arguments);
+          elabdSyncBottomNav('tools');
+          return r;
+        };
+      }
+    })();
+  </script>
 
 </body></html>
