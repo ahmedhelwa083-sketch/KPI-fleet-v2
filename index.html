@@ -5218,6 +5218,36 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     }
   }
 </style>
+
+<style id="elabdFinalPolishV20">
+  .d-name, .rn-driver-chip, .isp-name, .chronic-name-cell {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ot-dest-8grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  @media (max-width: 720px) {
+    .ot-dest-8grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .ot-dest-sum-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    #executiveDashboardBody .exec-kpi-grid > div,
+    #opsAnalyticsBody .exec-kpi-grid > div {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+  }
+</style>
+
 </head>
 <body>
 
@@ -15064,7 +15094,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <span class="code-tag">كود: ${escHtml(found.code)}</span>
               ${getLicenseBadgeHtml(found.licenseDegree)}
             </div>
-            <div style="font-size:1rem; font-weight:900; color:var(--primary);">${escHtml(found.name)}</div>
+            <div style="font-size:1rem; font-weight:900; color:var(--primary); white-space:nowrap;">${escHtml(formatDriverShortName(found.name, found.code, true))}</div>
             <div class="d-meta-list" style="margin-top:6px;">
               <div>📞 التليفون: <strong>${escHtml(found.phone || "--")}</strong></div>
               <div>🗓️ تاريخ التعيين: <strong>${escHtml(formatDateDMY(found.hireDate))}</strong> (${escHtml(tenure.label)})</div>
@@ -15122,7 +15152,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       box.innerHTML = list.map(d => `
         <div class="kpi-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <div>
-            <div style="font-weight:900; color:var(--primary);">كود ${escHtml(d.code)} — ${escHtml(d.name)}</div>
+            <div style="font-weight:900; color:var(--primary);">كود ${escHtml(d.code)} — ${escHtml(formatDriverShortName(d.name, d.code, true))}</div>
             <div style="font-size:0.74rem; color:var(--muted);">تاريخ الأرشفة: ${escHtml(formatDateDMY(d.archivedAt))} • تعيين: ${escHtml(formatDateDMY(d.hireDate))}</div>
           </div>
           <div class="row-flex" style="gap:5px;">
@@ -19563,7 +19593,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (sb) {
         sb.innerHTML = `إجمالي الصفوف: <strong>${rows.length}</strong> &nbsp;|&nbsp; <span style="color:#15803d;">محدد للحفظ: ${checkedCount}</span>${syncedCount ? ` &nbsp;|&nbsp; <span style="color:#2563eb;">مسجل مسبقاً: ${syncedCount}</span>` : ""} &nbsp;|&nbsp; <span style="color:#b45309;">للمراجعة: ${reviewCount}</span> &nbsp;|&nbsp; <span style="color:#64748b;">مستبعد تلقائياً (خارج السائقين/مصرح): ${excludedCount}</span> <label style="margin-right:10px; font-size:0.72rem; cursor:pointer;"><input type="checkbox" ${showExcluded ? "checked" : ""} onchange="window._gpsShowExcluded=this.checked; renderGpsPreviewTable();"> إظهار المستبعدين</label>`;
       }
-      const driverOpts = state.drivers.map(d => `<option value="${escAttr(d.code)}">${escHtml(d.code)} — ${escHtml(d.name)}</option>`).join("");
+      const driverOpts = state.drivers.map(d => `<option value="${escAttr(d.code)}">${escHtml(d.code)} — ${escHtml(formatDriverShortName(d.name, d.code, true))}</option>`).join("");
       pw.innerHTML = visibleRows.length ? `<table class="rep-tbl" style="margin:0; font-size:0.75rem;">
         <thead><tr><th>حفظ</th><th>التاريخ</th><th>الاسم في الشيت</th><th>السائق في المنظومة</th><th>البند</th><th>التفاصيل</th><th>الحالة</th></tr></thead>
         <tbody>
@@ -20392,7 +20422,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!matches.length) { dd.classList.add("hidden"); dd.innerHTML = ""; return; }
       dd.innerHTML = matches.map(d => `
         <div class="search-jump-item" onclick="jumpToDriverFromSearch('${escAttr(d.code)}')">
-          <div><strong>${escHtml(d.code)}</strong> — ${escHtml(d.name)}</div>
+          <div style="white-space:nowrap;"><strong>${escHtml(d.code)}</strong> — ${escHtml(formatDriverShortName(d.name, d.code, true))}</div>
           <span style="font-size:0.72rem; color:#64748b;">فتح البطاقة ↵</span>
         </div>
       `).join("");
@@ -20466,7 +20496,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       document.getElementById("quickLookupBody").innerHTML = `
         <div style="display:grid; gap:8px; font-size:0.84rem;">
           <div style="padding:10px; border-radius:10px; background:#fdf6f5; border:1px solid #e09890;">
-            <div style="font-size:1rem; font-weight:900; color:#8e2f36;">${escHtml(drv.name)}</div>
+            <div style="font-size:1rem; font-weight:900; color:#8e2f36; white-space:nowrap;">${escHtml(formatDriverShortName(drv.name, drv.code, true))}</div>
             <div style="font-size:0.78rem; color:#64748b; font-weight:700;">كود السائق: <strong>${escHtml(drv.code)}</strong></div>
           </div>
           <div><strong>📞 رقم التليفون:</strong> ${escHtml(drv.phone || "غير مسجل")}</div>
@@ -21302,7 +21332,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2.5px solid #8e2f36; padding-bottom:10px; margin-bottom:14px;">
           <div>
             <div style="font-size:1.1rem; font-weight:900; color:#8e2f36;">شركة العبد للأغذية — إدارة التوزيع (قسم الحركة)</div>
-            <div style="font-size:0.9rem; font-weight:700; color:#374151; margin-top:4px;">ملف السجل السلوكي والانضباطي للسائق: <strong>${escHtml(drv.name)}</strong> (كود ${escHtml(drv.code)})</div>
+            <div style="font-size:0.9rem; font-weight:700; color:#374151; margin-top:4px;">ملف السجل السلوكي والانضباطي للسائق: <strong style="white-space:nowrap;">${escHtml(formatDriverShortName(drv.name, drv.code, true))}</strong> (كود ${escHtml(drv.code)})</div>
           </div>
           <img src="${CARD_LOGO}" alt="" style="height:46px; flex-shrink:0;">
         </div>
@@ -24469,7 +24499,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         box.textContent = code ? `لم يتم العثور على سائق بكود ${code}` : "أدخل كود السائق لتعبئة الاسم والبيانات تلقائياً...";
         return;
       }
-      box.innerHTML = `✅ السائق: <strong>${escHtml(drv.name)}</strong> — كود: <strong>${escHtml(drv.code)}</strong>`;
+      box.innerHTML = `✅ السائق: <strong style="white-space:nowrap;">${escHtml(formatDriverShortName(drv.name, drv.code, true))}</strong> — كود: <strong>${escHtml(drv.code)}</strong>`;
     }
     function printGrievanceFormPdf() {
       const code = normalizeRosterCode((document.getElementById("grvCode") || {}).value || "");
