@@ -2878,8 +2878,8 @@ box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16) !important;
       #executiveDashboardModal, #opsAnalyticsModal { padding: 0 !important; }
       #executiveDashboardModal .modal-box, #opsAnalyticsModal .modal-box { width: 100% !important; max-width: 100% !important; min-height: 100vh !important; max-height: none !important; border-radius: 0 !important; }
       #executiveDashboardBody, #opsAnalyticsBody { padding: 10px !important; gap: 10px !important; }
-      #executiveDashboardBody .exec-kpi-grid, #opsAnalyticsBody .exec-kpi-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
-      #executiveDashboardBody .exec-kpi-grid > div, #opsAnalyticsBody .exec-kpi-grid > div { min-height: 0; padding: 10px 12px !important; }
+      #executiveDashboardBody .exec-kpi-grid, #opsAnalyticsBody .exec-kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 8px; }
+      #executiveDashboardBody .exec-kpi-grid > div, #opsAnalyticsBody .exec-kpi-grid > div { min-height: 112px; padding: 11px !important; }
       #opsAnalyticsBody .exec-two-col { grid-template-columns: minmax(0,1fr) !important; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -17112,7 +17112,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
         const saved = state;
         let removedCount = 0;
-        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty", "elabd_pre_push_meta_backup", "elabd_pre_push_meta_at"]);
+        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty", "elabd_pre_push_meta_backup", "elabd_pre_push_meta_at", "elabd_last_fs_updated_at"]);
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
           if (!k || keepKeys.has(k)) continue;
@@ -18952,7 +18952,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           }
         };
         __tryFsAutoPull();
-      }, 0);
+      }, 600);
     }
 
     function unlockAppUI() {
@@ -27511,7 +27511,8 @@ let _fsActivePushPromise = null;
                 return false;
               }
             }
-            if (window._lastFsMetaUpdatedAt && remoteUpdatedAt > window._lastFsMetaUpdatedAt) {
+            const _knownPushFsAt = Math.max(Number(window._lastFsMetaUpdatedAt || 0), Number((() => { try { return localStorage.getItem('elabd_last_fs_updated_at') || 0; } catch (_) { return 0; } })()));
+            if (_knownPushFsAt > 0 && remoteUpdatedAt > _knownPushFsAt) {
               const msgNewer = '⚠️ توجد نسخة أحدث مرفوعة على Firestore من جهاز آخر — اسحب من السحابة أولاً لحماية التعديلات.';
               if (!forceAll) {
                 clearTimeout(safetyTimer);
@@ -27598,7 +27599,7 @@ let _fsActivePushPromise = null;
       const _cp = batch.commit();
       _fsActivePushPromise = _cp.then(() => true).catch(() => false);
       await _cp;
-      if (_pendingMetaSig !== null) { _lastFsSigs.meta = _pendingMetaSig; window._lastFsMetaUpdatedAt = _newPushUpdatedAt; }
+      if (_pendingMetaSig !== null) { _lastFsSigs.meta = _pendingMetaSig; window._lastFsMetaUpdatedAt = _newPushUpdatedAt; try { localStorage.setItem('elabd_last_fs_updated_at', String(_newPushUpdatedAt)); } catch (_) {} }
       Object.assign(_lastFsSigs.kpi, _pendingKpiSigs);
       Object.assign(_lastFsSigs.logs, _pendingLogSigs);
       clearTimeout(safetyTimer);
@@ -27645,8 +27646,12 @@ let _fsActivePushPromise = null;
     }
     _fsBusy = true;
     setFsBusy(true, 'جارٍ السحب...');
+    if (!silent) showFsToast('⏳ جارٍ فحص نسخة السحابة...', '#1d4ed8');
     try {
-      const metaSnap = await db.collection('fleet_v2').doc('meta').get();
+      const metaSnap = await Promise.race([
+        db.collection('fleet_v2').doc('meta').get(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('pull-meta-timeout')), 12000))
+      ]);
       if (!metaSnap.exists) {
         _fsBusy = false;
         setFsBusy(false, 'Firestore');
@@ -27668,6 +27673,15 @@ let _fsActivePushPromise = null;
       const localEpoch = Number((typeof state !== 'undefined' && state && state.savedAtEpoch) || 0);
       if (remoteEpoch > 0 && Math.abs(remoteEpoch - Date.now()) > 10 * 60 * 1000 && remoteEpoch > Date.now() + 10 * 60 * 1000) {
         if (!silent) showFsToast('⚠️ تنبيه: ساعة الجهاز متأخرة عن وقت السحابة — يُفضل تفعيل الضبط التلقائي للوقت', '#b45309');
+      }
+      let _savedLastFsAt = 0;
+      try { _savedLastFsAt = Number(localStorage.getItem('elabd_last_fs_updated_at') || 0); } catch (_) {}
+      const _knownFsAt = Math.max(Number(window._lastFsMetaUpdatedAt || 0), _savedLastFsAt);
+      if (_pulledUpdatedAt > 0 && _knownFsAt > 0 && _pulledUpdatedAt <= _knownFsAt && silent) {
+        _fsBusy = false;
+        setFsBusy(false, 'Firestore ✓');
+        if (typeof updateHeaderBadges === 'function') updateHeaderBadges(state.lastSavedAt || '', true);
+        return true;
       }
       if (silent && localEpoch > 0 && remoteEpoch > 0 && remoteEpoch <= localEpoch) {
         _fsBusy = false;
@@ -27699,7 +27713,7 @@ let _fsActivePushPromise = null;
       });
 
       const merged = Object.assign({}, meta, { kpi, logs });
-      if (_pulledUpdatedAt > 0) window._lastFsMetaUpdatedAt = _pulledUpdatedAt;
+      if (_pulledUpdatedAt > 0) { window._lastFsMetaUpdatedAt = _pulledUpdatedAt; try { localStorage.setItem('elabd_last_fs_updated_at', String(_pulledUpdatedAt)); } catch (_) {} }
       const _prevPullFlag = (typeof _isApplyingCloudPull !== 'undefined') ? _isApplyingCloudPull : false;
       try {
         if (typeof _isApplyingCloudPull !== 'undefined') _isApplyingCloudPull = true;
