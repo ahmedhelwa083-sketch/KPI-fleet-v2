@@ -5251,6 +5251,151 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
   }
 </style>
 
+
+<style id="elabdExecProDesignV29">
+  :root {
+    --elabd-brand: #8e2f36;
+    --elabd-brand-dark: #6e1623;
+    --elabd-gold: #c9a86a;
+    --elabd-border: #e6d6d2;
+    --elabd-ink: #111827;
+    --elabd-muted: #5c4b47;
+    --elabd-surface: #ffffff;
+    --elabd-surface-soft: #fcf9f8;
+  }
+
+  #executiveDashboardBody .exec-kpi-grid,
+  #opsAnalyticsBody .exec-kpi-grid {
+    display: grid !important;
+    grid-auto-rows: 1fr !important;
+    gap: 10px !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+  #executiveDashboardBody .exec-kpi-grid > div,
+  #opsAnalyticsBody .exec-kpi-grid > div {
+    background: var(--elabd-surface) !important;
+    border: 1px solid var(--elabd-border) !important;
+    border-top: 3px solid var(--elabd-brand) !important;
+    border-radius: 12px !important;
+    padding: 11px 12px !important;
+    box-shadow: 0 2px 8px rgba(110, 22, 35, 0.05) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    min-height: 118px !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #executiveDashboardBody .exec-kpi-grid > div > div:first-child,
+  #opsAnalyticsBody .exec-kpi-grid > div > div:first-child {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+    width: 100% !important;
+  }
+  #executiveDashboardBody .exec-kpi-grid > div > div:first-child > div:first-child,
+  #opsAnalyticsBody .exec-kpi-grid > div > div:first-child > div:first-child {
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    color: var(--elabd-ink) !important;
+    line-height: 1.25 !important;
+  }
+  #executiveDashboardBody .exec-kpi-grid > div > div:first-child > div:last-child,
+  #opsAnalyticsBody .exec-kpi-grid > div > div:first-child > div:last-child {
+    font-size: 0.65rem !important;
+    font-weight: 600 !important;
+    color: var(--elabd-muted) !important;
+    direction: ltr !important;
+    unicode-bidi: isolate !important;
+    text-align: right !important;
+    width: 100% !important;
+    line-height: 1.2 !important;
+  }
+  #executiveDashboardBody .exec-kpi-grid > div > div:nth-child(2),
+  #opsAnalyticsBody .exec-kpi-grid > div > div:nth-child(2) {
+    font-size: clamp(1.12rem, 4.2vw, 1.48rem) !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+    margin: 4px 0 !important;
+  }
+  #executiveDashboardBody .exec-kpi-grid > div > div:last-child,
+  #opsAnalyticsBody .exec-kpi-grid > div > div:last-child {
+    font-size: 0.68rem !important;
+    line-height: 1.35 !important;
+    color: var(--elabd-muted) !important;
+    border-top: 1px dashed #ede1dd !important;
+    padding-top: 5px !important;
+  }
+
+  .readiness-tab-btn,
+  .adv-cloud-btn {
+    min-height: 38px !important;
+    border-radius: 10px !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    padding: 6px 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+
+  .modal-box {
+    border-radius: 14px !important;
+    border: 1px solid var(--elabd-border) !important;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.22) !important;
+  }
+  @media (min-width: 721px) {
+    #executiveDashboardBody .exec-kpi-grid,
+    #opsAnalyticsBody .exec-kpi-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+  }
+  @media (max-width: 720px) {
+    #executiveDashboardBody .exec-kpi-grid,
+    #opsAnalyticsBody .exec-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    #executiveDashboardBody .exec-kpi-grid > div,
+    #opsAnalyticsBody .exec-kpi-grid > div {
+      min-height: 112px !important;
+      padding: 9px 10px !important;
+    }
+    .modal-box {
+      border-radius: 0 !important;
+      padding-bottom: 84px !important;
+    }
+    #executiveDashboardBody,
+    #opsAnalyticsBody {
+      padding-bottom: 90px !important;
+    }
+  }
+
+  .d-name, .rn-driver-chip, .isp-name, .chronic-name-cell {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .ot-dest-8grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  @media (max-width: 720px) {
+    .ot-dest-8grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+</style>
+
 </head>
 <body>
 
