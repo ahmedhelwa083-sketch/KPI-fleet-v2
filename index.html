@@ -17423,7 +17423,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const pushAttempt = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
           ? Promise.race([
               Promise.resolve(window.ElAbdFirestore.push(false)).catch(() => false),
-              new Promise(res => setTimeout(() => { _fsTimedOut = true; res("__TIMEOUT__"); }, 22000))
+              new Promise(res => setTimeout(() => { _fsTimedOut = true; res("__TIMEOUT__"); }, 15000))
             ])
           : Promise.resolve(false);
 
@@ -17434,15 +17434,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             updateHeaderBadges(saved.lastSavedAt, true);
             if (window.__flashSaveLamp) window.__flashSaveLamp(4000);
             toast(`✓ تم الحفظ على الجهاز والسحابة (${removedCount} قديم • ${sizeKb}KB • ${saved.drivers.length} سائق • ${logsCount} سجل)`);
-          } else if (okFs === "__TIMEOUT__" || _fsTimedOut) {
-            // Firestore upload is still running in background — do NOT show a false failure toast!
-            updateHeaderBadges(saved.lastSavedAt, "pending");
           } else {
-            // Try RTDB fallback silently before flagging failure
+            // Whether Firestore failed or timed out, immediately try RTDB fallback so the lamp never stays stuck orange
+            if (_fsTimedOut && !window._lastFsError) window._lastFsError = "انتهت مهلة الرفع للسحابة";
             const rtdbAttempt = (typeof cloudPushNow === "function")
               ? Promise.race([
                   Promise.resolve(cloudPushNow(false, true)).catch(() => false),
-                  new Promise(res => setTimeout(() => res(false), 12000))
+                  new Promise(res => setTimeout(() => res(false), 10000))
                 ])
               : Promise.resolve(false);
             rtdbAttempt.then(okRt => {
@@ -27867,7 +27865,7 @@ let _fsActivePushPromise = null;
       return;
     }
     _fsBusy = true;
-    const safetyTimer = setTimeout(() => { _fsBusy = false; _fsActivePushPromise = null; window._lastFsError = 'انتهت مهلة الاتصال'; setFsBusy(false, 'Firestore'); }, 10000);
+    const safetyTimer = setTimeout(() => { _fsBusy = false; _fsActivePushPromise = null; window._lastFsError = 'انتهت مهلة الاتصال'; setFsBusy(false, 'Firestore'); }, 18000);
     try {
       const localDriverCount = Array.isArray(state.drivers) ? state.drivers.length : 0;
       if (localDriverCount === 0) {
@@ -27981,6 +27979,16 @@ let _fsActivePushPromise = null;
         return true;
       }
 
+      setFsBusy(true, 'جارٍ الحفظ...');
+      if (forceAll) showFsToast(`⏳ جارٍ رفع البيانات (${opsCount} تحديث)...`, '#1d4ed8');
+      const _cp = batch.commit();
+      _cp.catch(() => {});
+      const _cpWithTimeout = Promise.race([
+        _cp,
+        new Promise((_, rej) => setTimeout(() => rej(new Error('commit-timeout')), 12000))
+      ]);
+      _fsActivePushPromise = _cpWithTimeout.then(() => true).catch(() => false);
+      await _cpWithTimeout;
       if (_pendingMetaSig !== null && _remoteMetaDocData && _remoteMetaDocData.payload) {
         try {
           db.collection('fleet_v2_backups').doc('latest_before_push').set({
@@ -27990,11 +27998,6 @@ let _fsActivePushPromise = null;
           }).catch(() => {});
         } catch (_) {}
       }
-      setFsBusy(true, 'جارٍ الحفظ...');
-      if (forceAll) showFsToast(`⏳ جارٍ رفع البيانات (${opsCount} تحديث)...`, '#1d4ed8');
-      const _cp = batch.commit();
-      _fsActivePushPromise = _cp.then(() => true).catch(() => false);
-      await _cp;
       if (_pendingMetaSig !== null) { _lastFsSigs.meta = _pendingMetaSig; window._lastFsMetaUpdatedAt = _newPushUpdatedAt; try { localStorage.setItem('elabd_last_fs_updated_at', String(_newPushUpdatedAt)); } catch (_) {} }
       Object.assign(_lastFsSigs.kpi, _pendingKpiSigs);
       Object.assign(_lastFsSigs.logs, _pendingLogSigs);
@@ -28018,6 +28021,7 @@ let _fsActivePushPromise = null;
       if (_ec.includes('resource-exhausted')) window._lastFsError = 'حجم البيانات أكبر من حد السحابة (1MB)';
       else if (_ec.includes('permission-denied')) window._lastFsError = 'مشكلة صلاحيات Firestore';
       else if (_ec.includes('unavailable') || _ec.includes('network')) window._lastFsError = 'ضعف/انقطاع اتصال بالإنترنت';
+      else if (String((err && err.message) || '').includes('commit-timeout')) window._lastFsError = 'انتهت مهلة الرفع للسحابة';
       else window._lastFsError = (err && (err.code || err.message)) ? String(err.code || err.message).slice(0, 45) : 'تحقق من الإنترنت';
       if (forceAll) showFsToast('فشل الرفع لـ Firestore: ' + window._lastFsError, '#b91c1c');
       return false;
