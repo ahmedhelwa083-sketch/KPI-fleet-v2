@@ -34839,6 +34839,89 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         padding: 12px 10px !important;
       }
     }
+
+    /* ===== 9. DESKTOP UNIFIED 1040px LAYOUT + SINGLE-ROW TOP NAV BAR ===== */
+    @media (min-width: 901px) {
+      html body .home-search-dock,
+      html body .toolbar-dock.home-search-dock,
+      html body #homeSearchDock,
+      html body main .home-search-dock {
+        max-width: 1040px !important;
+        width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+      }
+      html body .export-strip:has(.main-nav-tabs) {
+        max-width: 1040px !important;
+        width: 100% !important;
+        margin: 0 auto 12px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      html body .export-strip .main-nav-tabs {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        width: 100% !important;
+        max-width: 1040px !important;
+        margin: 0 auto !important;
+        padding: 6px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        background: #ffffff !important;
+        border: 1px solid #e5d8d6 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 8px rgba(17, 24, 39, 0.04) !important;
+        box-sizing: border-box !important;
+      }
+      html body .export-strip .main-nav-tabs .main-nav-btn {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        padding: 0 12px !important;
+        margin: 0 !important;
+        grid-column: auto !important;
+        font-size: 0.78rem !important;
+        white-space: nowrap !important;
+      }
+      html body .dash-hub-grid,
+      html body main .dash-hub-grid,
+      html body .wrap .dash-hub-grid,
+      html body #dailyReadinessBar,
+      html body #dailyReadinessBar.readiness-bar,
+      html body #elabdAlertsToggleCard,
+      html body #driversDirectoryFolder,
+      html body #driversDirectoryFolder.drivers-folder-wrap,
+      html body main #driversDirectoryFolder.drivers-folder-wrap,
+      html body .wrap #driversDirectoryFolder.drivers-folder-wrap {
+        max-width: 780px !important;
+        width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+      }
+      html body #dailyReadinessBar.readiness-bar .readiness-head > div:first-child {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        width: auto !important;
+      }
+      html body #dailyReadinessBar .rd-date-pill {
+        margin: 0 !important;
+      }
+      html body #folderAutoBadge {
+        display: none !important;
+      }
+    }
   </style>
 
 </body></html>
