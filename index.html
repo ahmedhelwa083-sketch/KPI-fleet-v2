@@ -26042,10 +26042,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <div style="background:#fdfafa; border:1px solid #e6d6d2; border-top:3px solid #8e2f36; border-radius:9px; padding:8px 8px; display:flex; flex-direction:column; justify-content:space-between; gap:5px; min-width:0; box-sizing:border-box;">
             <div style="font-size:0.74rem; font-weight:800; color:#111827; line-height:1.25; overflow-wrap:break-word;">${escHtml(it.label)}</div>
             <div style="display:flex; align-items:baseline; justify-content:space-between; gap:4px; flex-wrap:nowrap;">
-              <strong style="font-size:0.96rem; font-weight:900; color:#111827; white-space:nowrap;">${it.hours} س</strong>
-              <span style="background:#f4ebe9; color:#4a1620; padding:1px 6px; border-radius:999px; font-size:0.68rem; font-weight:800; white-space:nowrap;">${it.pct}%</span>
+              <span style="font-size:0.95rem; font-weight:500; color:#111827; white-space:nowrap;">${it.hours} س</span>
+              <span style="background:#f4ebe9; color:#4a1620; padding:1px 6px; border-radius:999px; font-size:0.68rem; font-weight:500; white-space:nowrap;">${it.pct}%</span>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.65rem; font-weight:700; color:#475569; white-space:nowrap;"><span>${it.days || 0} يوم</span><span style="color:#8e2f36; font-weight:800;">متوسط: ${(it.days || 0) > 0 ? (Math.round(((it.hours || 0) / it.days) * 10) / 10) : 0} س</span></div>
+            <div style="font-size:0.65rem; font-weight:500; color:#475569; white-space:nowrap;">${it.days || 0} يوم</div>
           </div>`;
       }).join("");
 
@@ -26070,7 +26070,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             </div>
             ${unclassified && unclassified.hours > 0 ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
               <span style="font-size:0.72rem; font-weight:800; color:#475569;">غير مصنف <span style="font-size:0.62rem; font-weight:700; opacity:0.85;">(وردية ليلية)</span></span>
-              <strong style="font-size:0.76rem; font-weight:900; color:#475569;">${unclassified.pct}% (${unclassified.hours} س • ${unclassified.days || 0} يوم • متوسط ${(unclassified.days || 0) > 0 ? (Math.round((unclassified.hours / unclassified.days) * 10) / 10) : 0} س)</strong>
+              <span style="font-size:0.76rem; font-weight:500; color:#475569;">${unclassified.pct}% (${unclassified.hours} س • ${unclassified.days || 0} يوم)</span>
             </div>` : ""}
           </div>
         </div>`;
