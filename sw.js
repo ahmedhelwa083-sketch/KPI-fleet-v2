@@ -1,29 +1,32 @@
-const CACHE_NAME = 'elabd-fleet-v4';
-const APP_SHELL = [
+/* El Abd Foods FleetPro Service Worker — v44 (Network-first HTML for instant updates) */
+const CACHE_NAME = 'elabd-fleet-v44';
+const CORE_ASSETS = [
   './',
   './index.html',
-  './xlsx.full.min.js',
   './manifest.json',
-  './1797623699905.png',
-  './1797623704550.png'
+  './xlsx.full.min.js',
+  './1797623704550.png',
+  './1797623699905.png'
 ];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(APP_SHELL.map((url) => cache.add(url)));
-    })
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        CORE_ASSETS.map((url) =>
+          cache.add(url).catch(() => null)
+        )
+      )
+    )
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      )
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -32,69 +35,41 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Never cache live Firebase database or auth traffic
-  if (
-    url.hostname.includes('firebaseio.com') ||
-    url.hostname.includes('firestore.googleapis.com') ||
-    url.hostname.includes('identitytoolkit.googleapis.com') ||
-    url.hostname.includes('securetoken.googleapis.com')
-  ) {
-    return;
-  }
-
-  // Stale-While-Revalidate for HTML / navigation:
-  // Serves cached index.html INSTANTLY on mobile refresh, while updating in the background
   const isHtml =
     req.mode === 'navigate' ||
+    (req.headers.get('accept') || '').includes('text/html') ||
     url.pathname.endsWith('/') ||
-    url.pathname.endsWith('/index.html');
+    url.pathname.endsWith('.html');
 
   if (isHtml) {
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => {
-          const fallback = cached || cache.match('./index.html');
-          const networkPromise = fetch(req, { cache: 'no-cache' })
-            .then((res) => {
-              if (res && res.status === 200) {
-                cache.put(req, res.clone());
-                cache.put('./index.html', res.clone());
-              }
-              return res;
-            })
-            .catch(() => null);
-
-          if (cached) {
-            event.waitUntil(networkPromise);
-            return cached;
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
-          return fallback.then((fb) => {
-            if (fb) {
-              event.waitUntil(networkPromise);
-              return fb;
-            }
-            return networkPromise.then((res) => res || Response.error());
-          });
+          return res;
         })
-      )
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
     );
     return;
   }
 
-  // Cache-first with background refresh for static icons / fonts / SDK scripts
   event.respondWith(
     caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
+      const net = fetch(req)
         .then((res) => {
-          if (res && (res.status === 200 || res.type === 'opaque')) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
           return res;
         })
         .catch(() => cached);
-      return cached || networkFetch;
+      return cached || net;
     })
   );
 });

@@ -5661,6 +5661,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
           <button type="button" class="btn adv-cloud-btn adv-cloud-push" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.push(true) : cloudPushNow(true))">☁️ حفظ على السحابة</button>
           <button type="button" class="btn adv-cloud-btn adv-cloud-pull" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.pull(false) : cloudPullNow(true))">⬇️ سحب من السحابة</button>
         </div>
+        <button type="button" class="btn btn-soft mobile-only-intro-btn" style="padding:7px 12px; font-size:0.78rem; font-weight:800; grid-column:1 / -1; width:100%;" onclick="openPresentationModal()">📖 مقدمة وشرح المنظومة</button>
 
       <div id="cloudStorageMeterCard" style="background:#ffffff; border:1.5px solid #e2cac5; border-right:5px solid #a6424a; border-radius:14px; padding:12px 13px; margin-top:6px; margin-bottom:2px; direction:rtl; grid-column:1 / -1; width:100%; box-sizing:border-box;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
@@ -21158,6 +21159,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       </div>`;
       return `<div class="ot-dest-legend-box">
         <div class="ot-dest-legend-grid">${OT_DEST_CATS.map(cell).join("")}</div>
+        <div class="ot-dest-legend-hint" style="margin-top:4px; font-size:0.66rem; color:#64748b; font-weight:800; text-align:center;">غير مصنف <span style="font-size:0.59rem; font-weight:700; opacity:0.85;">(وردية ليلية)</span></div>
         
       </div>`;
     }
@@ -26043,7 +26045,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <strong style="font-size:0.96rem; font-weight:900; color:#111827; white-space:nowrap;">${it.hours} س</strong>
               <span style="background:#f4ebe9; color:#4a1620; padding:1px 6px; border-radius:999px; font-size:0.68rem; font-weight:800; white-space:nowrap;">${it.pct}%</span>
             </div>
-            <div style="font-size:0.65rem; font-weight:700; color:#475569; white-space:nowrap;">${it.days || 0} يوم</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.65rem; font-weight:700; color:#475569; white-space:nowrap;"><span>${it.days || 0} يوم</span><span style="color:#8e2f36; font-weight:800;">متوسط: ${(it.days || 0) > 0 ? (Math.round(((it.hours || 0) / it.days) * 10) / 10) : 0} س</span></div>
           </div>`;
       }).join("");
 
@@ -26066,9 +26068,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <span style="font-size:0.72rem; font-weight:800; color:#166534;">▼ أقل مجموعة: ${escHtml(lowGrp.label)}</span>
               <strong style="font-size:0.78rem; font-weight:900; color:#166534;">${lowGrp.pct}% (${lowGrp.hours} س)</strong>
             </div>
-            ${unclassified && unclassified.hours > 0 ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <span style="font-size:0.72rem; font-weight:800; color:#475569;">غير مصنف</span>
-              <strong style="font-size:0.78rem; font-weight:900; color:#475569;">${unclassified.pct}% (${unclassified.hours} س)</strong>
+            ${unclassified && unclassified.hours > 0 ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:0.72rem; font-weight:800; color:#475569;">غير مصنف <span style="font-size:0.62rem; font-weight:700; opacity:0.85;">(وردية ليلية)</span></span>
+              <strong style="font-size:0.76rem; font-weight:900; color:#475569;">${unclassified.pct}% (${unclassified.hours} س • ${unclassified.days || 0} يوم • متوسط ${(unclassified.days || 0) > 0 ? (Math.round((unclassified.hours / unclassified.days) * 10) / 10) : 0} س)</strong>
             </div>` : ""}
           </div>
         </div>`;
@@ -26085,28 +26087,31 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const bd = cur.otDestBreakdown;
         const r = cur.range;
 
-        // Sheet 1: Summary (Groups + 8 Items)
+        // Sheet 1: Summary (Groups + 9 Items) with متوسط إضافي اليوم
+        const fmtOtLbl = (lbl) => lbl === "غير مصنف" ? "غير مصنف (وردية ليلية)" : lbl;
+        const calcOtAvg = (hrs, days) => (Number(days) > 0 ? Math.round((Number(hrs || 0) / Number(days)) * 100) / 100 : 0);
         const grpStartRow = 5; // 1-based Excel row for first group data row (after title, meta, blank, header)
         const grpEndRow = grpStartRow + bd.groups.length - 1;
+        const grpTotRow = grpEndRow + 1;
         const s1 = [
           [`تحليل توزيع ساعات الإضافي حسب الجهة التشغيلية — الفترة: ${r.startIso} إلى ${r.endIso} | الإجمالي: ${bd.totalHours} س`],
           ["ملخص المجموعات الرئيسية"],
           [],
-          ["المجموعة الرئيسية", "الساعات", "النسبة %", "عدد الأيام المسجلة"],
-          ...bd.groups.map(g => [g.label, g.hours, g.pct, g.days]),
-          ["الإجمالي", { t: "n", f: `SUM(B${grpStartRow}:B${grpEndRow})` }, { t: "n", f: `SUM(C${grpStartRow}:C${grpEndRow})` }, { t: "n", f: `SUM(D${grpStartRow}:D${grpEndRow})` }],
+          ["المجموعة الرئيسية", "الساعات", "النسبة %", "عدد الأيام المسجلة", "متوسط إضافي اليوم"],
+          ...bd.groups.map(g => [fmtOtLbl(g.label), g.hours, g.pct, g.days, calcOtAvg(g.hours, g.days)]),
+          ["الإجمالي", { t: "n", f: `SUM(B${grpStartRow}:B${grpEndRow})` }, { t: "n", f: `SUM(C${grpStartRow}:C${grpEndRow})` }, { t: "n", f: `SUM(D${grpStartRow}:D${grpEndRow})` }, { t: "n", f: `IF(D${grpTotRow}>0,ROUND(B${grpTotRow}/D${grpTotRow},2),0)` }],
           [],
-          ["التفصيل الكامل (الـ 8 بنود)"],
-          ["البند / الجهة", "المجموعة", "الساعات", "النسبة %", "عدد الأيام"],
-          ...bd.groups.flatMap(g => bd.items.filter(it => it.group === g.group).sort((a, b) => b.hours - a.hours).map(it => [it.label, it.groupLabel, it.hours, it.pct, it.days]))
+          ["التفصيل الكامل (الـ 9 بنود)"],
+          ["البند / الجهة", "المجموعة", "الساعات", "النسبة %", "عدد الأيام", "متوسط إضافي اليوم"],
+          ...bd.groups.flatMap(g => bd.items.filter(it => it.group === g.group).sort((a, b) => b.hours - a.hours).map(it => [fmtOtLbl(it.label), fmtOtLbl(it.groupLabel), it.hours, it.pct, it.days, calcOtAvg(it.hours, it.days)]))
         ];
         const ws1 = XLSX.utils.aoa_to_sheet(s1);
         ws1["!merges"] = [
-          { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
-          { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } },
-          { s: { r: 6 + bd.groups.length, c: 0 }, e: { r: 6 + bd.groups.length, c: 4 } }
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
+          { s: { r: 6 + bd.groups.length, c: 0 }, e: { r: 6 + bd.groups.length, c: 5 } }
         ];
-        ws1["!cols"] = [{ wch: 30 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 13 }];
+        ws1["!cols"] = [{ wch: 32 }, { wch: 22 }, { wch: 13 }, { wch: 14 }, { wch: 16 }, { wch: 18 }];
         ws1["!views"] = [{ rightToLeft: true }];
 
         // Sheet 2: Daily breakdown
@@ -26121,7 +26126,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             if (!(calc.overtimeHours > 0)) return;
             const cid = normalizeOtCatInput(rec.otCategory || "");
             const meta = cid ? OT_DEST_MAP[cid] : null;
-            s2.push([dt, Number(d.code) || d.code, d.name, rec.checkIn || "", rec.checkOut || "", Math.round(calc.overtimeHours * 100) / 100, cid ? Number(cid) : "", meta ? meta.label : "غير مصنف", meta ? meta.groupLabel : "غير مصنف"]);
+            s2.push([dt, Number(d.code) || d.code, d.name, rec.checkIn || "", rec.checkOut || "", Math.round(calc.overtimeHours * 100) / 100, cid ? Number(cid) : "", meta ? meta.label : "غير مصنف (وردية ليلية)", meta ? meta.groupLabel : "غير مصنف (وردية ليلية)"]);
           });
         });
         const ws2 = XLSX.utils.aoa_to_sheet(s2);
@@ -34951,6 +34956,9 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         border: none !important;
         box-shadow: none !important;
       }
+      html body #mainTabPanel_adv button.mobile-only-intro-btn {
+        display: none !important;
+      }
       html body .export-strip .main-nav-tabs {
         display: flex !important;
         flex-direction: row !important;
@@ -34959,7 +34967,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         justify-content: space-between !important;
         gap: 6px !important;
         width: 100% !important;
-        max-width: 1040px !important;
+        max-width: 1120px !important;
         margin: 0 auto !important;
         padding: 6px !important;
         min-height: 0 !important;
@@ -34975,11 +34983,43 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         min-width: 0 !important;
         height: 38px !important;
         min-height: 38px !important;
-        padding: 0 12px !important;
+        padding: 0 10px !important;
         margin: 0 !important;
         grid-column: auto !important;
-        font-size: 0.78rem !important;
+        font-size: 0.76rem !important;
         white-space: nowrap !important;
+      }
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        max-width: none !important;
+        min-width: max-content !important;
+        overflow: visible !important;
+      }
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:hover,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro.active,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:active {
+        background: #8b1e2c !important;
+        border-color: #8b1e2c !important;
+        color: #ffffff !important;
+      }
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:hover span,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro.active span,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:active span {
+        color: #ffffff !important;
+      }
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:hover .ms-ico,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro.active .ms-ico,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:active .ms-ico {
+        background: rgba(255, 255, 255, 0.16) !important;
+        border-color: rgba(255, 255, 255, 0.35) !important;
+        color: #ffffff !important;
+      }
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:hover svg,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro.active svg,
+      html body .export-strip .main-nav-tabs #mainTabBtn_intro:active svg {
+        stroke: #ffffff !important;
+        color: #ffffff !important;
       }
       html body .dash-hub-grid,
       html body main .dash-hub-grid,
