@@ -1725,7 +1725,7 @@ border: 4px solid #d4a24c;
     .batch-ot-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
     .batch-ot-table th, .batch-ot-table td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: center; }
     .batch-ot-table th { background: #8e2f36; color: #fff; position: sticky; top: 0; z-index: 2; }
-    .ot-dest-8grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:7px; }
+    .ot-dest-8grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; }
     @media (max-width: 560px) { .ot-dest-8grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; } }
     @media (max-height: 540px) and (orientation: landscape) { .ot-dest-8grid { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; } }
     .ot-dest-legend-box { background:#fbf3f1; border:1px solid #e2cac5; border-top:3px solid #8e2f36; border-radius:9px; padding:7px 12px; margin:0 auto 8px; max-width:580px; width:100%; box-sizing:border-box; box-shadow:0 2px 8px rgba(111,25,38,0.06); }
@@ -1758,7 +1758,7 @@ border: 4px solid #d4a24c;
       #batchOtModal .readiness-tab-btn { padding:3px 8px !important; font-size:0.7rem !important; }
       #batchOtDayControls, #batchOtDriverControls { margin-bottom:4px !important; gap:5px !important; }
       .ot-dest-legend-box { max-width:100%; padding:4px 8px; margin:0 auto 5px; }
-      .ot-dest-legend-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:2px 8px; }
+      .ot-dest-legend-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2px 8px; }
       .ot-dest-legend-item { font-size:0.62rem; gap:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .ot-dest-legend-num { min-width:15px; height:15px; font-size:0.6rem; }
       .ot-dest-legend-hint { display:none; }
@@ -3556,6 +3556,9 @@ border-color: #8e2f36 !important;
   </style>
 
 
+  <link rel="icon" type="image/png" sizes="192x192" href="1797623704550.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="1797623699905.png">
+  <link rel="shortcut icon" type="image/png" href="1797623704550.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#a33c42">
   <meta name="mobile-web-app-capable" content="yes">
@@ -5230,7 +5233,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
   }
   .ot-dest-8grid {
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
   @media (max-width: 720px) {
@@ -5385,7 +5388,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
 
   .ot-dest-8grid {
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
   @media (max-width: 720px) {
@@ -20378,6 +20381,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       renderDriversGrid();
       renderCard();
       renderDailyReadinessBar();
+      if (typeof renderBulkAnnualQuotaTable === "function") {
+        const _bq = document.getElementById("bulkAnnualQuotaModal");
+        if (_bq && !_bq.classList.contains("hidden")) renderBulkAnnualQuotaTable();
+      }
       if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
       if (typeof renderOpsAnalyticsIfOpen === "function") renderOpsAnalyticsIfOpen();
     }
@@ -20959,14 +20966,22 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           // Typing 1..11 without ص/م maps to afternoon/evening (13:00..23:00),
           // EXCEPT very early dawn shifts (03:00..04:59) where 11 means 11:00 AM (8h shift end)
           // and 10 on 03:00 shift means 10:00 AM. 12 means 12:00 noon.
+          const inMinM = String(checkInStr || "").match(/^(\d{1,2}):(\d{2})$/);
+          const inMins = inMinM ? (Number(inMinM[1]) * 60 + Number(inMinM[2])) : (inH * 60);
           if (hh === 12) {
-            hh = 12;
+            const noonDiff = (12 * 60 + mm) - inMins;
+            // If 12:00 noon is less than 8-hour shift (e.g. 07:00 -> 12 = 5h), treat as 00:00 midnight next day!
+            hh = (noonDiff < 480) ? 0 : 12;
           } else if (inH <= 3 && hh >= 10) {
             // keep 10:00 / 11:00 AM
           } else if (inH === 4 && hh === 11) {
             // keep 11:00 AM
           } else if (hh >= 1 && hh <= 11) {
-            hh += 12;
+            const pmDiff = ((hh + 12) * 60 + mm) - inMins;
+            // Always require at least an 8-hour shift first: if PM time gives < 8h (e.g. 07:00 -> 2 = 7h), treat as AM next day (02:00 = 19h = 11h OT)!
+            if (pmDiff >= 480) {
+              hh += 12;
+            }
           }
         } else {
           // Night/evening shifts (e.g. 19:00 or 22:00):
@@ -21111,7 +21126,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       { id: "5", label: "إضافي مصنع (فروع)", short: "مصنع فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" },
       { id: "6", label: "سفر", short: "سفر", group: "travel", groupLabel: "سفر", color: "#8e2f36" },
       { id: "7", label: "طلب توصيل", short: "طلب توصيل", group: "delivery", groupLabel: "طلب توصيل", color: "#8e2f36" },
-      { id: "8", label: "سكراب (مأمورية فروع)", short: "سكراب فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" }
+      { id: "8", label: "سكراب", short: "سكراب", group: "branches", groupLabel: "فروع", color: "#8e2f36" },
+      { id: "9", label: "مأمورية فروع", short: "مأمورية فروع", group: "branches", groupLabel: "فروع", color: "#8e2f36" }
     ];
     const OT_DEST_MAP = Object.fromEntries(OT_DEST_CATS.map(c => [c.id, c]));
     window.OT_DEST_CATS = OT_DEST_CATS;
@@ -21122,7 +21138,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
       if (!s) return "";
       if (OT_DEST_MAP[s]) return s;
-      const m = s.match(/^([1-8])\b/);
+      const m = s.match(/^([1-9])\b/);
       if (m && OT_DEST_MAP[m[1]]) return m[1];
       const hit = OT_DEST_CATS.find(c => c.label === s || c.short === s);
       return hit ? hit.id : "";
@@ -21150,7 +21166,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const raw = String(el.value || "")
         .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
         .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
-        .replace(/[^1-8]/g, "");
+        .replace(/[^1-9]/g, "");
       if (raw.length > 1) el.value = raw.slice(-1);
       else el.value = raw;
       const id = normalizeOtCatInput(el.value);
@@ -21160,7 +21176,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         hint.textContent = meta ? meta.short : "";
         hint.style.color = meta ? meta.color : "#8a6b65";
       }
-      el.title = id ? OT_DEST_MAP[id].label : "اختر من 1 إلى 8 (فارغ = غير مصنف)";
+      el.title = id ? OT_DEST_MAP[id].label : "اختر من 1 إلى 9 (فارغ = غير مصنف)";
     }
     function onBatchOtCatSelectPick(sel, inputSel, hintId) {
       if (!sel) return;
@@ -21238,7 +21254,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
         const _lb = document.getElementById("batchOtDestLegendBar"); if (_lb) _lb.innerHTML = renderBatchOtDestLegendHtml();
         wrap.innerHTML = `<table class="batch-ot-table">
-          <thead><tr><th>التاريخ</th><th>اليوم</th><th>الحضور (الجدول)</th><th>الانصراف الفعلي</th><th>الجهة (1–8)</th><th>الإضافي</th></tr></thead>
+          <thead><tr><th>التاريخ</th><th>اليوم</th><th>الحضور (الجدول)</th><th>الانصراف الفعلي</th><th>الجهة (1–9)</th><th>الإضافي</th></tr></thead>
           <tbody>
             ${dates.map(({ iso, dayName }) => {
               const rec = getDayLog(code, iso, false);
@@ -21257,7 +21273,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
                 <td>${escHtml(dayName)}${stHtml}</td>
                 <td><input type="time" class="input batch-drv-ot-in" data-day="${escAttr(iso)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-drv-ot-in')" style="padding:3px 5px; width:100px;${st ? ' opacity:0.5;' : ''}"></td>
                 <td><div style="display:flex; align-items:center; gap:4px; justify-content:center;"><input type="text" inputmode="text" class="input batch-drv-ot-out" data-day="${escAttr(iso)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'out', false)" onchange="updateBatchDrvOtRowCalc('${escAttr(code)}', '${escAttr(iso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-drv-ot-out')" style="padding:4px 5px; width:80px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchDrvOutHint_${escAttr(iso)}" style="font-size:0.68rem; font-weight:800; color:#832232; min-width:38px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
-                <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-drv-ot-cat" data-day="${escAttr(iso)}" value="${escAttr(catId)}" placeholder="1-8" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 8 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchDrvCatHint_${escAttr(iso)}')" onkeydown="onBatchOtCatKeydown(event, 'driver')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-drv-ot-cat', 'batchDrvCatHint_${escAttr(iso)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchDrvCatHint_${escAttr(iso)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
+                <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-drv-ot-cat" data-day="${escAttr(iso)}" value="${escAttr(catId)}" placeholder="1-9" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 9 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchDrvCatHint_${escAttr(iso)}')" onkeydown="onBatchOtCatKeydown(event, 'driver')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-drv-ot-cat', 'batchDrvCatHint_${escAttr(iso)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchDrvCatHint_${escAttr(iso)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
                 <td id="batchDrvOtCell_${escAttr(iso)}" style="font-weight:800; color:#8e2f36; white-space:nowrap;">${otText}</td>
               </tr>`;
             }).join("")}
@@ -21271,7 +21287,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const list = state.drivers.filter(d => !q || normArSearch(d.code).includes(q) || normArSearch(d.name).includes(q));
       const _lbDay = document.getElementById("batchOtDestLegendBar"); if (_lbDay) _lbDay.innerHTML = renderBatchOtDestLegendHtml();
       wrap.innerHTML = `<table class="batch-ot-table">
-        <thead><tr><th>الكود</th><th>الاسم</th><th>الحضور</th><th>الانصراف الفعلي</th><th>الجهة (1–8)</th><th>الإضافي</th></tr></thead>
+        <thead><tr><th>الكود</th><th>الاسم</th><th>الحضور</th><th>الانصراف الفعلي</th><th>الجهة (1–9)</th><th>الإضافي</th></tr></thead>
         <tbody>
           ${list.map(d => {
             const rec = getDayLog(d.code, dayIso, false);
@@ -21290,7 +21306,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <td style="text-align:right;">${escHtml(formatDriverShortName(d.name, d.code, true))}${stHtml}</td>
               <td><input type="time" class="input batch-ot-in" data-code="${escAttr(d.code)}" value="${escAttr(rec.checkIn || '')}" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'in')" onkeydown="onBatchOutKeydown(event, '.batch-ot-in')" style="padding:3px 5px; width:100px;${st ? ' opacity:0.5;' : ''}"></td>
               <td><div style="display:flex; align-items:center; gap:4px; justify-content:center;"><input type="text" inputmode="text" class="input batch-ot-out" data-code="${escAttr(d.code)}" data-auto="${isAutoOut ? '1' : '0'}" data-resolved="${escAttr(dispOut)}" value="${escAttr(dispOut ? formatShort12hAr(dispOut) : '')}" placeholder="9 أو 2ص" ${st ? 'disabled title="غير متاح في يوم إجازة أو غياب"' : ''} oninput="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', false)" onchange="updateBatchOtRowCalc('${escAttr(d.code)}', '${escAttr(dayIso)}', 'out', true)" onkeydown="onBatchOutKeydown(event, '.batch-ot-out')" style="padding:4px 5px; width:80px; text-align:center; font-weight:800;${st ? ' opacity:0.5;' : ''}"><span id="batchOutHint_${escAttr(d.code)}" style="font-size:0.68rem; font-weight:800; color:#832232; min-width:38px;">${escHtml(dispOut ? formatShort12hAr(dispOut) : '')}</span></div></td>
-              <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-ot-cat" data-code="${escAttr(d.code)}" value="${escAttr(catId)}" placeholder="1-8" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 8 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchCatHint_${escAttr(d.code)}')" onkeydown="onBatchOtCatKeydown(event, 'day')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-ot-cat', 'batchCatHint_${escAttr(d.code)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchCatHint_${escAttr(d.code)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
+              <td><div style="display:flex; flex-direction:column; align-items:center; gap:2px;"><div style="display:flex; align-items:center; gap:3px; justify-content:center;"><input type="text" inputmode="numeric" maxlength="1" class="input batch-ot-cat" data-code="${escAttr(d.code)}" value="${escAttr(catId)}" placeholder="1-9" title="${escAttr(catMeta ? catMeta.label : 'اختر من 1 إلى 9 (فارغ = غير مصنف)')}" ${st ? 'disabled' : ''} oninput="onBatchOtCatInput(this, 'batchCatHint_${escAttr(d.code)}')" onkeydown="onBatchOtCatKeydown(event, 'day')" style="padding:3px 4px; width:38px; text-align:center; font-weight:900; color:#4a1620;${st ? ' opacity:0.5;' : ''}"><select aria-label="اختيار الجهة" tabindex="-1" ${st ? 'disabled' : ''} onchange="onBatchOtCatSelectPick(this, '.batch-ot-cat', 'batchCatHint_${escAttr(d.code)}')" style="width:20px; height:28px; padding:0; border:1px solid #d9c3ba; border-radius:5px; background:#fff; color:#6e4e47; font-size:0.68rem; cursor:pointer;${st ? ' opacity:0.5;' : ''}">${catOpts}</select></div><span id="batchCatHint_${escAttr(d.code)}" style="font-size:0.62rem; font-weight:800; color:${catMeta ? catMeta.color : '#8a6b65'}; line-height:1.1; white-space:nowrap;">${escHtml(catMeta ? catMeta.short : '')}</span></div></td>
               <td id="batchOtCell_${escAttr(d.code)}" style="font-weight:800; color:#8e2f36; white-space:nowrap;">${otText}</td>
             </tr>`;
           }).join("")}
@@ -23511,6 +23527,31 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       return { startIso, endIso, defaultRate, rows };
     }
 
+    function refreshTravelAutocompleteLists(rows) {
+      try {
+        const destSet = new Set(["إسكندرية", "كفر الشيخ", "طنطا", "المنصورة", "دمياط", "بورسعيد", "السويس", "الإسماعيلية"]);
+        const supSet = new Set(["رسلان", "عزت", "حسان", "مغربي", "بهاء"]);
+        const allManual = Array.isArray(state && state.travelManualTrips) ? state.travelManualTrips : [];
+        const allOver = (state && state.travelRowOverrides && typeof state.travelRowOverrides === "object") ? Object.values(state.travelRowOverrides) : [];
+        const sources = [...(Array.isArray(rows) ? rows : []), ...allManual, ...allOver];
+        sources.forEach(item => {
+          if (!item) return;
+          const d = String(item.dest || "").trim();
+          const s = String(item.supervisor || "").trim();
+          if (d) destSet.add(d);
+          if (s) supSet.add(s);
+        });
+        const dlDest = document.getElementById("travelDestList");
+        if (dlDest) {
+          dlDest.innerHTML = Array.from(destSet).map(v => `<option value="${escAttr(v)}"></option>`).join("");
+        }
+        const dlSup = document.getElementById("travelSupervisorList");
+        if (dlSup) {
+          dlSup.innerHTML = Array.from(supSet).map(v => `<option value="${escAttr(v)}"></option>`).join("");
+        }
+      } catch (_) {}
+    }
+
     function renderTravelAllowanceTable(onlyUpdateSummary) {
       try {
         ensureTravelState();
@@ -23522,6 +23563,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
       } catch (_) {}
       const { startIso, endIso, rows } = collectTravelAllowanceRows();
+      if (typeof refreshTravelAutocompleteLists === "function") refreshTravelAutocompleteLists(rows);
       const summaryEl = document.getElementById("travelAllowSummary");
       const bodyEl = document.getElementById("travelAllowBody");
       const totalAmount = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
@@ -23558,7 +23600,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
                 <td style="padding:5px 6px; text-align:center; font-weight:800;">${escHtml(r.code)}</td>
                 <td style="padding:5px 8px; text-align:right; font-weight:800; color:#1e293b;">${escHtml(formatDriverShortName(r.name, r.code, true))}</td>
                 <td style="padding:4px 5px; text-align:center;">
-                  <input type="text" class="input" style="width:82px; padding:3px 5px; text-align:center; font-size:0.75rem;" value="${escAttr(r.dest)}" onchange="updateTravelRowField('${escAttr(r.sourceType)}', '${escAttr(r.keyOrId)}', 'dest', this.value)" />
+                  <input type="text" list="travelDestList" class="input" style="width:82px; padding:3px 5px; text-align:center; font-size:0.75rem;" value="${escAttr(r.dest)}" placeholder="الجهة" autocomplete="off" onchange="updateTravelRowField('${escAttr(r.sourceType)}', '${escAttr(r.keyOrId)}', 'dest', this.value)" />
                 </td>
                 <td style="padding:5px 6px; text-align:center; font-weight:700; direction:ltr;">${escHtml(formatDateYMD_Slash(r.date))}</td>
                 <td style="padding:4px 5px; text-align:center;">
@@ -23596,7 +23638,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             paperSize: 9,
             orientation: (() => { try { if (!ws["!ref"] || typeof XLSX === "undefined" || !XLSX.utils || !XLSX.utils.decode_range) return "portrait"; const rng = XLSX.utils.decode_range(ws["!ref"]); return (rng.e.c - rng.s.c + 1) > 10 ? "landscape" : "portrait"; } catch (_) { return "portrait"; } })(),
             fitToWidth: 1,
-            fitToHeight: 0,
+            fitToHeight: (ws["!pageSetup"] && ws["!pageSetup"].fitToHeight) ? ws["!pageSetup"].fitToHeight : 0,
             horizontalCentered: true,
             verticalCentered: false
           };
@@ -24274,6 +24316,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const tInp = document.getElementById("trExpToInp");
       if (fInp) fInp.value = curFrom;
       if (tInp) tInp.value = curTo;
+      if (mInp) {
+        const activeM = (document.getElementById("travelAllowMonth") || {}).value || "";
+        if (activeM) mInp.value = activeM;
+      }
       if (mInp) mInp.value = (curTo || activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
       m.classList.remove("hidden");
     }
@@ -24300,8 +24346,15 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
     function exportTravelAllowanceExcel(customFrom, customTo) {
       if (customFrom === undefined && customTo === undefined) {
-        openTravelExportPeriodModal();
-        return;
+        const curFrom = (document.getElementById("travelAllowFrom") || {}).value || "";
+        const curTo = (document.getElementById("travelAllowTo") || {}).value || "";
+        if (curFrom && curTo) {
+          customFrom = curFrom;
+          customTo = curTo;
+        } else {
+          openTravelExportPeriodModal();
+          return;
+        }
       }
       const { startIso, endIso, rows } = collectTravelAllowanceRows(customFrom, customTo);
       if (!rows.length) {
@@ -24353,9 +24406,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           ["إداري الحركة", "", "", "أخصائي GPS", "", "مدير الأسطول", ""]
         ];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
+        const sigRowIdx = aoa.length - 1;
+        ws["!merges"] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+          { s: { r: sigRowIdx, c: 0 }, e: { r: sigRowIdx, c: 1 } },
+          { s: { r: sigRowIdx, c: 3 }, e: { r: sigRowIdx, c: 4 } },
+          { s: { r: sigRowIdx, c: 5 }, e: { r: sigRowIdx, c: 6 } }
+        ];
         ws["!cols"] = [{ wch: 6 }, { wch: 10 }, { wch: 28 }, { wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 18 }];
         ws["!views"] = [{ rightToLeft: true }];
+        ws["!margins"] = { left: 0.2, right: 0.2, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 };
+        ws["!pageSetup"] = { paperSize: 9, orientation: "portrait", fitToWidth: 1, fitToHeight: 1, horizontalCentered: true, verticalCentered: false };
+        ws["!sheetPr"] = { pageSetUpPr: { fitToPage: true } };
         const wb = XLSX.utils.book_new();
         wb.Workbook = { Views: [{ RTL: true }] };
         XLSX.utils.book_append_sheet(wb, ws, "بدل السفر");
@@ -24681,6 +24743,17 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     <option value="عزت"></option>
     <option value="حسان"></option>
     <option value="مغربي"></option>
+    <option value="بهاء"></option>
+  </datalist>
+  <datalist id="travelDestList">
+    <option value="إسكندرية"></option>
+    <option value="كفر الشيخ"></option>
+    <option value="طنطا"></option>
+    <option value="المنصورة"></option>
+    <option value="دمياط"></option>
+    <option value="بورسعيد"></option>
+    <option value="السويس"></option>
+    <option value="الإسماعيلية"></option>
   </datalist>
   <div id="travelAllowanceModal" class="modal-bg hidden" style="z-index:1268;" onclick="if(event.target===this) closeTravelAllowanceModal()">
     <div class="modal-box" style="max-width:860px; max-height:92vh; overflow-y:auto;">
@@ -24723,7 +24796,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           <input type="text" id="travelManCode" class="input" placeholder="الكود" oninput="lookupTravelManualDriver()">
           <div id="travelManDriverName" style="font-size:0.78rem; font-weight:800; color:#64748b; padding:0 4px;">اكتب الكود...</div>
           <span class="dmy-date-wrap"><input type="date" id="travelManDate" class="input" lang="en-GB" data-dmy-enhanced="1"><span class="dmy-date-display is-empty">DD/MM/YYYY</span></span>
-          <input type="text" id="travelManDest" class="input" value="اسكندرية" placeholder="الجهة">
+          <input type="text" id="travelManDest" list="travelDestList" class="input" value="إسكندرية" placeholder="الجهة" autocomplete="off">
           <input type="number" id="travelManAmount" class="input" value="75" min="0" step="5" placeholder="المبلغ">
           <input type="text" id="travelManSup" list="travelSupervisorList" class="input" placeholder="المشرف">
           <button type="button" class="btn btn-primary" style="padding:6px 10px; font-size:0.78rem;" onclick="addManualTravelTrip()">+ إضافة</button>
@@ -34920,6 +34993,50 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       }
       html body #folderAutoBadge {
         display: none !important;
+      }
+      html body .home-search-dock #hdrSaveLamp.is-expanded {
+        width: auto !important;
+        min-width: 36px !important;
+        max-width: 150px !important;
+        padding: 0 10px !important;
+        gap: 6px !important;
+        background: #ffffff !important;
+        border-color: #d8bbb5 !important;
+        overflow: visible !important;
+      }
+      html body .home-search-dock #hdrSaveLamp.is-expanded #hdrSaveTxt {
+        max-width: 110px !important;
+        opacity: 1 !important;
+        overflow: visible !important;
+        white-space: nowrap !important;
+      }
+      /* Force expanded #dailyReadinessBar on PC to stack vertically (780px full width) so header never overlaps date */
+      html body #dailyReadinessBar.readiness-bar,
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed),
+      html body #dailyReadinessBar.readiness-bar.is-collapsed {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+      }
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head {
+        width: 100% !important;
+        border-inline-end: none !important;
+        padding-inline-end: 0 !important;
+        border-bottom: 1px dashed #e2cac5 !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 4px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+      }
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-tabs,
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessPillsBox,
+      html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) #readinessInlineNamesBox {
+        width: 100% !important;
+        grid-column: auto !important;
       }
     }
   </style>
