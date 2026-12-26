@@ -12518,7 +12518,10 @@ function doPost(e) {
     function calculateMonthOvertime(code, monthStr, upToDay = null) {
       const dayMap = state.logs[code] || {};
       const isFullMonthCutoff = !upToDay || upToDay.endsWith("-99");
-      const period = getHrOvertimePeriod(`${monthStr}-15`);
+      const periodRef = (!isFullMonthCutoff && upToDay && String(upToDay).length === 10)
+        ? String(upToDay)
+        : `${monthStr}-15`;
+      const period = getHrOvertimePeriod(periodRef);
       const maxDay = (!isFullMonthCutoff && upToDay < period.endIso) ? upToDay : period.endIso;
       let monthOtHours = 0;
       let monthWorkedHours = 0;
@@ -17600,7 +17603,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       });
 
       // Include OT hours for ANY active driver missed by month filter (e.g. newly hired before day 15) + archived drivers who worked during the 16->15 HR cycle
-      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod(`${monthStr}-15`) : null;
+      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod((cutoff && cutoff.length === 10 && !cutoff.endsWith("-99")) ? cutoff : `${monthStr}-15`) : null;
       const maxOtCap = Number(state.maxMonthlyOvertime) || 60;
       (Array.isArray(state.drivers) ? state.drivers : []).forEach(d => {
         if (!d || !d.code || seenOtCodes.has(String(d.code))) return;
@@ -31289,12 +31292,24 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       justify-self: center !important;
       width: calc(50% - 4px) !important;
     }
-    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box span:first-child,
-    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box .r-lbl {
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box:not(.active) span:first-child,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box:not(.active) .r-lbl {
       font-size: 0.86rem !important;
       font-weight: 700 !important;
       color: #111827 !important;
       white-space: nowrap !important;
+    }
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.active,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.active span,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.active span:first-child,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.active .r-lbl,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.active strong,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.active b,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.active .r-val,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.r-pill-shift.active,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.r-pill-shift.active span,
+    #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box.r-pill-shift.active strong {
+      color: #ffffff !important;
     }
     #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box strong,
     #dailyReadinessBar #readinessPillsBox.readiness-grid-6 .r-box b,
@@ -34550,10 +34565,16 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       max-width: 100% !important;
     }
 
-    /* EXACT SAME FLEX ROW LAYOUT FOR ALL 3 BARS (RTL: title right, button pinned hard left!) */
-    html body #dailyReadinessBar .readiness-head,
-    html body #elabdAlertsToggleBar,
-    html body #driversDirectoryFolder .drivers-folder-head {
+    /* EXACT SAME FLEX ROW LAYOUT FOR ALL 3 BARS (COLLAPSED & EXPANDED, NEVER WRAPS!) */
+    html body #dailyReadinessBar.readiness-bar .readiness-head,
+    html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head,
+    html body #dailyReadinessBar.readiness-bar.is-collapsed .readiness-head,
+    html body #elabdAlertsToggleCard #elabdAlertsToggleBar,
+    html body #elabdAlertsToggleCard:not(.collapsed) #elabdAlertsToggleBar,
+    html body #elabdAlertsToggleCard.collapsed #elabdAlertsToggleBar,
+    html body #driversDirectoryFolder .drivers-folder-head,
+    html body #driversDirectoryFolder:not(.is-collapsed) .drivers-folder-head,
+    html body #driversDirectoryFolder.is-collapsed .drivers-folder-head {
       display: flex !important;
       flex-direction: row !important;
       align-items: center !important;
@@ -34563,12 +34584,24 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       min-height: 36px !important;
       padding: 0 !important;
       margin: 0 !important;
-      gap: 8px !important;
+      gap: 6px !important;
       background: transparent !important;
       border: none !important;
     }
 
-    html body #dailyReadinessBar .readiness-head > div:first-child {
+    html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head,
+    html body #elabdAlertsToggleCard:not(.collapsed) #elabdAlertsToggleBar,
+    html body #driversDirectoryFolder:not(.is-collapsed) .drivers-folder-head {
+      border-bottom: 1px dashed #e2cac5 !important;
+      padding-bottom: 8px !important;
+      margin-bottom: 8px !important;
+    }
+
+    html body #dailyReadinessBar.readiness-bar .readiness-head > div:first-child,
+    html body #dailyReadinessBar.readiness-bar:not(.is-collapsed) .readiness-head > div:first-child,
+    html body #dailyReadinessBar.readiness-bar.is-collapsed .readiness-head > div:first-child,
+    html body #elabdAlertsToggleCard #elabdAlertsToggleTitle,
+    html body #driversDirectoryFolder .drivers-folder-head > div:first-child {
       display: flex !important;
       flex-direction: row !important;
       flex-wrap: nowrap !important;
@@ -34576,7 +34609,8 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       justify-content: flex-start !important;
       flex: 1 1 auto !important;
       min-width: 0 !important;
-      gap: 8px !important;
+      gap: 6px !important;
+      width: auto !important;
     }
 
     /* UNIFIED TITLE FONT ON ALL 3 BARS */
@@ -34720,6 +34754,55 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       font-size: 0.78rem !important;
       font-weight: 700 !important;
       color: #374151 !important;
+    }
+
+    /* ===== 7. UNIFIED 3 HOME BARS: MOBILE SINGLE-ROW FIT (ZERO WRAP ON 360px+) ===== */
+    @media (max-width: 520px) {
+      html body #dailyReadinessBar,
+      html body #elabdAlertsToggleCard,
+      html body #driversDirectoryFolder {
+        padding: 8px 10px !important;
+      }
+      html body #dailyReadinessBar .rd-title-row,
+      html body #dailyReadinessBar .rd-title-row > span:not(.readiness-title-ico),
+      html body #elabdAlertsToggleTitle,
+      html body #elabdAlertsToggleTitle > span:not(.eat-ico):not(#elabdAlertsTotalBadge),
+      html body #driversDirectoryFolder .drivers-folder-head > div:first-child > span:first-child {
+        font-size: 0.78rem !important;
+        gap: 5px !important;
+      }
+      html body #dailyReadinessBar .readiness-title-ico,
+      html body #elabdAlertsToggleCard .eat-ico {
+        width: 24px !important;
+        height: 24px !important;
+        min-width: 24px !important;
+        border-radius: 7px !important;
+      }
+      html body #dailyReadinessBar .readiness-title-ico svg,
+      html body #elabdAlertsToggleCard .eat-ico svg {
+        width: 14px !important;
+        height: 14px !important;
+      }
+      html body #dailyReadinessBar .rd-date-pill {
+        padding: 1px 4px !important;
+        height: 28px !important;
+        gap: 2px !important;
+      }
+      html body #dailyReadinessBar #readinessDateLbl {
+        font-size: 0.69rem !important;
+        min-width: 64px !important;
+        padding: 0 2px !important;
+      }
+      html body #dailyReadinessBar #readinessToggleBtn.btn.btn-soft,
+      html body #elabdAlertsToggleCard #elabdAlertsToggleBtn,
+      html body #driversDirectoryFolder #driversFolderToggleBtn.btn.btn-soft {
+        width: 98px !important;
+        min-width: 98px !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 6px !important;
+        font-size: 0.69rem !important;
+      }
     }
   </style>
 
