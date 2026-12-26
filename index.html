@@ -34804,6 +34804,41 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         font-size: 0.69rem !important;
       }
     }
+
+    /* ===== 8. UNIFIED SINGLE-TONE BACKGROUND + BALANCED MOBILE SPACING (OPTION A) ===== */
+    html,
+    body,
+    html body main,
+    html body .wrap {
+      background-color: #f6f2f1 !important;
+      background-image: none !important;
+    }
+    html,
+    body {
+      min-height: 100vh !important;
+      min-height: 100dvh !important;
+    }
+    @media (max-width: 900px) {
+      html body .dash-hub-grid {
+        margin-bottom: 14px !important;
+        gap: 10px !important;
+      }
+      html body .dash-hub-card {
+        padding: 14px 10px !important;
+        min-height: 76px !important;
+      }
+      html body #dailyReadinessBar,
+      html body #elabdAlertsToggleCard,
+      html body #driversDirectoryFolder {
+        min-height: 62px !important;
+        margin: 0 auto 14px !important;
+      }
+      html body #dailyReadinessBar.is-collapsed,
+      html body #elabdAlertsToggleCard.collapsed,
+      html body #driversDirectoryFolder.is-collapsed {
+        padding: 12px 10px !important;
+      }
+    }
   </style>
 
 </body></html>
