@@ -5762,8 +5762,8 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <span class="rd-date-pill" style="display:inline-flex; align-items:center; gap:4px; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:8px; padding:2px 6px;">
             <span id="readinessDateLbl" onclick="const inp=document.getElementById('readinessDateInput'); if(inp){ try{ inp.showPicker(); }catch(_){ inp.classList.remove('hidden'); inp.focus(); inp.click(); } }" title="اضغط لاختيار أي تاريخ" style="color:#111827; padding:1px 4px; font-size:0.84rem; font-weight:800; letter-spacing:0.3px; cursor:pointer; white-space:nowrap;"></span>
             <span class="date-stepper-col" title="تغيير اليوم">
-              <button type="button" class="date-step-btn" onclick="window.__stepReadinessDay && window.__stepReadinessDay(1)" aria-label="اليوم التالي">▲</button>
-              <button type="button" class="date-step-btn" onclick="window.__stepReadinessDay && window.__stepReadinessDay(-1)" aria-label="اليوم السابق">▼</button>
+              <button type="button" class="date-step-btn" onclick="event.stopPropagation(); window.__stepReadinessDay && window.__stepReadinessDay(1)" aria-label="اليوم التالي">▲</button>
+              <button type="button" class="date-step-btn" onclick="event.stopPropagation(); window.__stepReadinessDay && window.__stepReadinessDay(-1)" aria-label="اليوم السابق">▼</button>
             </span>
           </span>
           <span class="dmy-date-wrap"><input type="date" id="readinessDateInput" class="hidden" onchange="onReadinessDateChange(this.value)" lang="en-GB" data-dmy-enhanced="1"><span class="dmy-date-display is-empty">DD/MM/YYYY</span></span>
@@ -17129,6 +17129,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
     let _hasPendingCloudPush = false;
     let _hasLocalUnpushedEdits = false;
+    window._elabdEditedInSession = false;
     function scheduleAutoCloudPush() {
       if (_isApplyingCloudPull || !_postUnlockDone || !_storeHydrated) return;
       const url = normalizeCloudUrl(state.cloudSyncUrl || DEFAULT_FIREBASE_RTDB_URL);
@@ -17521,7 +17522,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         let _fsTimedOut = false;
         const pushAttempt = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
           ? Promise.race([
-              Promise.resolve(window.ElAbdFirestore.push(false)).catch(() => false),
+              Promise.resolve(window.ElAbdFirestore.push(false, true)).catch(() => false),
               new Promise(res => setTimeout(() => { _fsTimedOut = true; res("__TIMEOUT__"); }, 32000))
             ])
           : Promise.resolve(false);
@@ -19341,7 +19342,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             if (document.visibilityState !== "visible") return;
             const now = Date.now();
             if (now - _lastVisPullAt < 10000) return;
-            if (typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits) return;
+            if (window._elabdEditedInSession) return;
             if (navigator.onLine === false) return;
             if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && window.firebase && firebase.firestore) {
               _lastVisPullAt = now;
@@ -20827,6 +20828,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function onReadinessDateChange(val) {
       if (!val) return;
       activeDay = val;
+      const gTxt = document.getElementById("globalDateTextInput");
+      if (gTxt && typeof formatDateDMY === "function") gTxt.value = formatDateDMY(val);
+      if (typeof renderDailyReadinessBar === "function") renderDailyReadinessBar();
       renderDriversGrid();
       if (activeCode) renderCard();
     }
@@ -28320,7 +28324,7 @@ let _fsActivePushPromise = null;
         clearTimeout(safetyTimer);
         _fsBusy = false;
         setFsBusy(false, 'Firestore ✓');
-        if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false;
+        if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false; window._elabdEditedInSession = false;
         if (forceAll) showFsToast('⚡ البيانات متزامنة بالفعل على Firestore', '#15803d');
         return true;
       }
@@ -28353,7 +28357,7 @@ let _fsActivePushPromise = null;
       _fsBusy = false;
       _fsActivePushPromise = null;
       setFsBusy(false, 'Firestore ✓');
-      if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false;
+      if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false; window._elabdEditedInSession = false;
       try { localStorage.removeItem('elabd_cloud_dirty'); } catch (_) {}
       if (typeof updateHeaderBadges === 'function') updateHeaderBadges(state.lastSavedAt || '', true);
       if (typeof window.__flashSaveLamp === 'function') window.__flashSaveLamp(4000);
@@ -28388,7 +28392,7 @@ let _fsActivePushPromise = null;
       return false;
     }
     if (typeof _hasLocalUnpushedEdits !== 'undefined' && _hasLocalUnpushedEdits) {
-      if (silent) return false;
+      if (silent && window._elabdEditedInSession) return false;
       const _okPull = confirm('⚠️ توجد تعديلات محلية لم تُرفع بعد إلى السحابة.\nالسحب اليدوي سيستبدل البيانات المحلية بنسخة السحابة. هل تريد المتابعة؟');
       if (!_okPull) return false;
     }
@@ -28473,7 +28477,7 @@ let _fsActivePushPromise = null;
           if (typeof saveStore === 'function') saveStore(false);
           if (typeof render === 'function') render();
         }
-        if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false;
+        if (typeof _hasLocalUnpushedEdits !== 'undefined') _hasLocalUnpushedEdits = false; window._elabdEditedInSession = false;
         try { localStorage.removeItem('elabd_cloud_dirty'); } catch (_) {}
       } finally {
         if (typeof _isApplyingCloudPull !== 'undefined') _isApplyingCloudPull = _prevPullFlag;
@@ -35432,4 +35436,50 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     }
   </style>
 
+<style id="elabdDateStepperFixV56">
+  /* === V56: Larger touch-friendly date stepper arrows on mobile & crisp on PC === */
+  #dailyReadinessBar .date-stepper-col,
+  .home-search-dock .date-stepper-col {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    z-index: 4 !important;
+  }
+  #dailyReadinessBar .date-step-btn,
+  .home-search-dock .date-step-btn {
+    min-width: 24px !important;
+    min-height: 15px !important;
+    width: 24px !important;
+    height: 15px !important;
+    padding: 0 !important;
+    font-size: 0.62rem !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+  }
+  @media (max-width: 900px) {
+    html body #dailyReadinessBar .date-stepper-col,
+    html body .home-search-dock .date-stepper-col {
+      gap: 3px !important;
+      height: auto !important;
+      max-height: none !important;
+    }
+    html body #dailyReadinessBar .date-step-btn,
+    html body .home-search-dock .date-step-btn {
+      min-width: 28px !important;
+      min-height: 19px !important;
+      width: 28px !important;
+      height: 19px !important;
+      max-height: none !important;
+      font-size: 0.70rem !important;
+      border-radius: 5px !important;
+      flex: 0 0 19px !important;
+    }
+  }
+</style>
 </body></html>
