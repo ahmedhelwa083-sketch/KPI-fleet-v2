@@ -10450,7 +10450,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <div class="admin-hub-card-desc">إضافة سائق جديد للمنظومة</div>
         </button>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openProbationEvalModal)">
-          <div class="admin-hub-card-title">📋 تقييم تعيين جديد — 3 شهور (<span id="probationAlertCountHub">0</span>)</div>
+          <div class="admin-hub-card-title" style="white-space:nowrap;">📋 تقييم 3 شهور (<span id="probationAlertCountHub">0</span>)</div>
           <div class="admin-hub-card-desc">تنبيه قبل إتمام 3 شهور بأسبوعين (14 يوم) لقرار الاستمرار أو عدمه.</div>
         </button>
         <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openImportDeptNamesModal)">
@@ -10785,7 +10785,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeProbationEvalModal()">✕</button>
       </div>
       <div class="row-flex" style="gap:6px; margin-bottom:10px; flex-wrap:wrap;">
-        <button type="button" id="probTabDueBtn" class="btn btn-primary" style="flex:1; min-width:140px;" onclick="switchProbationEvalTab('due')">🔔 مستحق / تنبيه (14 يوم) (<span id="probTabDueCnt">0</span>)</button>
+        <button type="button" id="probTabDueBtn" class="btn btn-primary" style="flex:1; min-width:140px;" onclick="switchProbationEvalTab('due')">🔔 تنبيه التقييم (14 يوم) (<span id="probTabDueCnt">0</span>)</button>
         <button type="button" id="probTabAllNewBtn" class="btn btn-soft" style="flex:1; min-width:140px;" onclick="switchProbationEvalTab('all_new')">🆕 كل التعيين الجديد (<span id="probTabAllNewCnt">0</span>)</button>
         <button type="button" id="probTabDoneBtn" class="btn btn-soft" style="flex:1; min-width:120px;" onclick="switchProbationEvalTab('done')">✓ تم تقييمهم (<span id="probTabDoneCnt">0</span>)</button>
       </div>
@@ -19373,6 +19373,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         licenseExpiry: String(d.licenseExpiry || "").trim(),
         phone: String(d.phone || "").trim(),
         healthCertExpiry: String(d.healthCertExpiry || "").trim(),
+        probation3mEvaluated: !!d.probation3mEvaluated,
+        probation3mEvalDate: String(d.probation3mEvalDate || "").trim(),
         annualQuota: (d.annualQuota !== null && d.annualQuota !== undefined && d.annualQuota !== "" && Number.isFinite(Number(d.annualQuota)) && Number(d.annualQuota) >= 0) ? Number(d.annualQuota) : null,
         uniform: {
           summer: {
@@ -25556,6 +25558,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const daysLeft = Math.round((eDate.getTime() - rDate.getTime()) / msPerDay);
       if (drv.probation3mEvaluated) {
         return { status: "evaluated", hireIso: hIso, evalIso, alertStartIso, daysLeft, isAlert: false, isNewHire: false, evalDate: drv.probation3mEvalDate || "" };
+      }
+      if (daysLeft < -14) {
+        return { status: "completed", hireIso: hIso, evalIso, alertStartIso, daysLeft, isAlert: false, isNewHire: false };
       }
       if (daysLeft < 0) {
         return { status: "overdue", hireIso: hIso, evalIso, alertStartIso, daysLeft, isAlert: true, isNewHire: true };
@@ -34835,10 +34840,11 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           return r;
         };
       }
+      const __elabdInitAll = function () { elabdInitAlertsCard(); try { if (typeof updateHeaderBadges === 'function') updateHeaderBadges(); if (typeof elabdUpdateAlertsBadge === 'function') elabdUpdateAlertsBadge(); } catch (_) {} };
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', elabdInitAlertsCard);
+        document.addEventListener('DOMContentLoaded', __elabdInitAll);
       } else {
-        elabdInitAlertsCard();
+        __elabdInitAll();
       }
     })();
   </script>
