@@ -10804,14 +10804,11 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <h3 style="margin:0; font-size:1rem; font-weight:900; color:#8e2f36;">📋 تقييم اختبار التعيين الجديد (3 شهور)</h3>
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeProbationEvalModal()">✕</button>
       </div>
-      <div class="row-flex" style="gap:6px; margin-bottom:10px; flex-wrap:wrap;">
-        <button type="button" id="probTabDueBtn" class="btn btn-primary" style="flex:1; min-width:140px;" onclick="switchProbationEvalTab('due')">🔔 تنبيه التقييم (14 يوم) (<span id="probTabDueCnt">0</span>)</button>
-        <button type="button" id="probTabAllNewBtn" class="btn btn-soft" style="flex:1; min-width:140px;" onclick="switchProbationEvalTab('all_new')">🆕 كل التعيين الجديد (<span id="probTabAllNewCnt">0</span>)</button>
-        <button type="button" id="probTabDoneBtn" class="btn btn-soft" style="flex:1; min-width:120px;" onclick="switchProbationEvalTab('done')">✓ تم تقييمهم (<span id="probTabDoneCnt">0</span>)</button>
+      <div class="row-flex prob-tabs-row" style="gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" id="probTabDueBtn" class="btn btn-primary" style="flex:1; min-width:120px; white-space:nowrap;" onclick="switchProbationEvalTab('due')">🔔 تنبيه التقييم&nbsp;(<span id="probTabDueCnt">0</span>)</button>
+        <button type="button" id="probTabAllNewBtn" class="btn btn-soft" style="flex:1; min-width:120px; white-space:nowrap;" onclick="switchProbationEvalTab('all_new')">🆕 التعيين الجديد&nbsp;(<span id="probTabAllNewCnt">0</span>)</button>
+        <button type="button" id="probTabDoneBtn" class="btn btn-soft" style="flex:1; min-width:110px; white-space:nowrap;" onclick="switchProbationEvalTab('done')">✓ تم تقييمهم&nbsp;(<span id="probTabDoneCnt">0</span>)</button>
       </div>
-      <p style="font-size:0.78rem; color:var(--muted); font-weight:700; margin:0 0 10px;">
-        يظهر التنبيه تلقائياً قبل إتمام السائق 3 شهور من تاريخ التعيين بـ 14 يوماً (أسبوعين) أو إذا تجاوز الموعد بدون تسجيل التقييم.
-      </p>
       <div id="probationEvalBody"></div>
     </div>
   </div>
@@ -25718,14 +25715,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           : `<button type="button" class="quick-renew-btn" style="background:#dcfce7;color:#166534;border-color:#86efac;" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', true)">✓ تم التقييم</button>`;
         return `<tr>
           <td style="text-align:center;font-weight:800;">${escHtml(d.code)}</td>
-          <td style="text-align:right;font-weight:800;">${escHtml(d.name)}</td>
+          <td style="text-align:right;font-weight:800;white-space:nowrap;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td>
           <td style="text-align:center;">${escHtml(formatDateDMY(p.hireIso))}</td>
           <td style="text-align:center;font-weight:800;">${escHtml(formatDateDMY(p.evalIso))}</td>
           <td style="text-align:center;">${statusHtml}</td>
           <td style="text-align:center;"><div class="row-flex" style="gap:4px;justify-content:center;">${actionHtml}<button type="button" class="quick-renew-btn" onclick="closeProbationEvalModal(); openDriver('${escAttr(d.code)}')">البطاقة</button></div></td>
         </tr>`;
       }).join("");
-      body.innerHTML = `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+      body.innerHTML = `<div style="overflow-x:auto;"><table class="prob-eval-tbl" style="width:100%;border-collapse:collapse;font-size:0.78rem;">
         <thead><tr style="background:#8e2f36;color:#fff;">
           <th style="padding:7px;border:1px solid #d9c39a;">الكود</th>
           <th style="padding:7px;border:1px solid #d9c39a;">الاسم</th>
@@ -35440,34 +35437,38 @@ border: 1.5px solid var(--elabd-gold-border) !important;
   </style>
 
 <style id="elabdDateStepperFixV56">
-  /* === V58: Clean flush date steppers (both top dock & readiness bar) + wide alert name col on mobile === */
+  /* === V59: Exact uniform date pill height matching ▲/▼ arrows + clean probationEvalModal mobile layout === */
   #dailyReadinessBar #readinessDateLbl {
-    height: 32px !important;
-    line-height: 32px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    line-height: 34px !important;
+    padding: 0 10px !important;
     display: inline-flex !important;
     align-items: center !important;
+    justify-content: center !important;
     box-sizing: border-box !important;
+    font-size: 0.90rem !important;
   }
   #dailyReadinessBar .date-stepper-col {
     display: inline-flex !important;
     flex-direction: column !important;
     justify-content: center !important;
     gap: 2px !important;
-    height: 32px !important;
-    max-height: 32px !important;
+    height: 34px !important;
+    max-height: 34px !important;
     flex-shrink: 0 !important;
     position: relative !important;
     z-index: 4 !important;
   }
   #dailyReadinessBar .date-step-btn {
-    min-width: 24px !important;
-    width: 24px !important;
-    min-height: 15px !important;
-    height: 15px !important;
-    max-height: 15px !important;
-    flex: 0 0 15px !important;
+    min-width: 26px !important;
+    width: 26px !important;
+    min-height: 16px !important;
+    height: 16px !important;
+    max-height: 16px !important;
+    flex: 0 0 16px !important;
     padding: 0 !important;
-    font-size: 0.60rem !important;
+    font-size: 0.62rem !important;
     line-height: 1 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -35504,20 +35505,38 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     touch-action: manipulation !important;
     border-radius: 4px !important;
   }
+  #probationEvalModal .prob-tabs-row .btn {
+    white-space: nowrap !important;
+    font-size: 0.80rem !important;
+    padding: 7px 8px !important;
+  }
+  #probationEvalModal .prob-eval-tbl th,
+  #probationEvalModal .prob-eval-tbl td {
+    padding: 7px 6px !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+  }
   @media (max-width: 900px) {
+    html body #dailyReadinessBar #readinessDateLbl {
+      height: 36px !important;
+      min-height: 36px !important;
+      line-height: 36px !important;
+      padding: 0 10px !important;
+      font-size: 0.90rem !important;
+    }
     html body #dailyReadinessBar .date-stepper-col {
       gap: 2px !important;
-      height: 32px !important;
-      max-height: 32px !important;
+      height: 36px !important;
+      max-height: 36px !important;
     }
     html body #dailyReadinessBar .date-step-btn {
       min-width: 26px !important;
       width: 26px !important;
-      min-height: 15px !important;
-      height: 15px !important;
-      max-height: 15px !important;
-      flex: 0 0 15px !important;
-      font-size: 0.62rem !important;
+      min-height: 17px !important;
+      height: 17px !important;
+      max-height: 17px !important;
+      flex: 0 0 17px !important;
+      font-size: 0.64rem !important;
       border-radius: 4px !important;
     }
     html body .home-search-dock .date-stepper-col {
@@ -35526,14 +35545,35 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       max-height: 36px !important;
     }
     html body .home-search-dock .date-step-btn {
-      min-width: 28px !important;
-      width: 28px !important;
+      min-width: 26px !important;
+      width: 26px !important;
       min-height: 17px !important;
       height: 17px !important;
       max-height: 17px !important;
       flex: 0 0 17px !important;
       font-size: 0.64rem !important;
       border-radius: 4px !important;
+    }
+    html body #probationEvalModal .prob-tabs-row {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 6px !important;
+    }
+    html body #probationEvalModal .prob-tabs-row .btn {
+      font-size: 0.78rem !important;
+      padding: 7px 6px !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      overflow: visible !important;
+      white-space: nowrap !important;
+    }
+    html body #probationEvalModal .prob-tabs-row #probTabDoneBtn {
+      grid-column: 1 / -1 !important;
+    }
+    html body #probationEvalModal .prob-eval-tbl th,
+    html body #probationEvalModal .prob-eval-tbl td {
+      font-size: 0.70rem !important;
+      padding: 6px 5px !important;
     }
     html body .isp-table-alert {
       table-layout: fixed !important;
