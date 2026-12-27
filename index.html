@@ -5770,6 +5770,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
       <button type="button" class="chip active" style="white-space:nowrap; flex-shrink:0;" data-f="all" onclick="setFilter('all')">الكل (<span id="chipAllCount">76</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="lic_alert" onclick="setFilter('lic_alert')">🪪 تنبيهات الرخص (<span id="chipLicAlertCount">2</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="hc_alert" onclick="setFilter('hc_alert')">🏥 تنبيهات الصحية (<span id="chipHcAlertCount">32</span>)</button>
+      <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="probation_3m" onclick="setFilter('probation_3m')">📋 تقييم 3 شهور (<span id="chipProbation3mCount">0</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="abs_only" onclick="setFilter('abs_only')">الغياب (<span id="chipAbsOnlyCount">0</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="pen_only" onclick="setFilter('pen_only')">الجزاءات (<span id="chipPenOnlyCount">0</span>)</button>
       <button type="button" class="chip" style="white-space:nowrap; flex-shrink:0;" data-f="sick_month" onclick="setFilter('sick_month')">مرضي الشهر (<span id="chipSickMonthCount">0</span> يوم)</button>
@@ -10448,6 +10449,10 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <div class="admin-hub-card-title">تعيين سائق جديد</div>
           <div class="admin-hub-card-desc">إضافة سائق جديد للمنظومة</div>
         </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openProbationEvalModal)">
+          <div class="admin-hub-card-title">📋 تقييم تعيين جديد — 3 شهور (<span id="probationAlertCountHub">0</span>)</div>
+          <div class="admin-hub-card-desc">تنبيه قبل إتمام 3 شهور بأسبوعين (14 يوم) لقرار الاستمرار أو عدمه.</div>
+        </button>
         <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openImportDeptNamesModal)">
           <div class="admin-hub-card-title">📥 استيراد أسماء القسم</div>
         </button>
@@ -10730,9 +10735,13 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <h3 style="margin:0; font-size:1rem; font-weight:900; color:#8e2f36;">👕 كشف اليونيفورم — الصرفية الصيفي والشتوي</h3>
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeUniformCenterModal()">✕</button>
       </div>
-      <div class="row-flex" style="gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+      <div class="row-flex" style="gap:8px; margin-bottom:8px; flex-wrap:wrap;">
         <button type="button" id="uniTabSummerBtn" class="btn btn-primary" style="flex:1; min-width:150px;" onclick="switchUniformSeasonTab('summer')">☀️ الصرفية الصيفي (تيشيرت • بنطلون • كوتشي)</button>
         <button type="button" id="uniTabWinterBtn" class="btn btn-soft" style="flex:1; min-width:150px;" onclick="switchUniformSeasonTab('winter')">❄️ الصرفية الشتوي (+ جاكيت S→5XL)</button>
+      </div>
+      <div class="row-flex" style="gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" id="uniScopeAllBtn" class="btn btn-primary" style="flex:1; min-width:140px;" onclick="switchUniformScopeTab('all')">👥 كل السائقين النشطين</button>
+        <button type="button" id="uniScopeNewBtn" class="btn btn-soft" style="flex:1; min-width:140px;" onclick="switchUniformScopeTab('new_hires')">🆕 تعيين جديد فقط (<span id="uniNewHiresCount">0</span>)</button>
       </div>
       <p id="uniformSeasonDesc" style="font-size:0.78rem; color:var(--muted); font-weight:700; margin:0 0 10px;">
         الاستيراد والتصدير يتم حسب الصرفية المختارة أعلاه (صيفي أو شتوي) للسائقين النشطين فقط.
@@ -10765,6 +10774,25 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeMissingDataModal()">✕</button>
       </div>
       <div id="missingDataBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== تقييم فترة الاختبار (3 شهور) ==================== -->
+  <div id="probationEvalModal" class="modal-bg hidden" style="z-index:1265;" onclick="if(event.target===this) closeProbationEvalModal()">
+    <div class="modal-box" style="max-width:780px; max-height:90vh; overflow-y:auto;">
+      <div class="row-flex" style="justify-content:space-between; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:1rem; font-weight:900; color:#8e2f36;">📋 تقييم اختبار التعيين الجديد (3 شهور)</h3>
+        <button type="button" class="btn btn-soft" style="padding:4px 10px;" onclick="closeProbationEvalModal()">✕</button>
+      </div>
+      <div class="row-flex" style="gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" id="probTabDueBtn" class="btn btn-primary" style="flex:1; min-width:140px;" onclick="switchProbationEvalTab('due')">🔔 مستحق / تنبيه (14 يوم) (<span id="probTabDueCnt">0</span>)</button>
+        <button type="button" id="probTabAllNewBtn" class="btn btn-soft" style="flex:1; min-width:140px;" onclick="switchProbationEvalTab('all_new')">🆕 كل التعيين الجديد (<span id="probTabAllNewCnt">0</span>)</button>
+        <button type="button" id="probTabDoneBtn" class="btn btn-soft" style="flex:1; min-width:120px;" onclick="switchProbationEvalTab('done')">✓ تم تقييمهم (<span id="probTabDoneCnt">0</span>)</button>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); font-weight:700; margin:0 0 10px;">
+        يظهر التنبيه تلقائياً قبل إتمام السائق 3 شهور من تاريخ التعيين بـ 14 يوماً (أسبوعين) أو إذا تجاوز الموعد بدون تسجيل التقييم.
+      </p>
+      <div id="probationEvalBody"></div>
     </div>
   </div>
 
@@ -11721,18 +11749,21 @@ function doPost(e) {
       if (archBHub) archBHub.textContent = archCnt;
       const licCntEl = document.getElementById("chipLicAlertCount");
       const hcCntEl = document.getElementById("chipHcAlertCount");
+      const probCntEl = document.getElementById("chipProbation3mCount");
+      const probHubEl = document.getElementById("probationAlertCountHub");
       const issCntEl = document.getElementById("chipIssuesCount");
       const absCntEl = document.getElementById("chipAbsOnlyCount");
       const penCntEl = document.getElementById("chipPenOnlyCount");
       const sickCntEl = document.getElementById("chipSickMonthCount");
       const otCntEl = document.getElementById("chipOtAlarmCount");
-      if (licCntEl || hcCntEl || issCntEl || absCntEl || penCntEl || sickCntEl || otCntEl) {
-        let lc = 0, hc = 0, ic = 0, ac = 0, pc = 0, sc = 0, oc = 0;
+      if (licCntEl || hcCntEl || probCntEl || probHubEl || issCntEl || absCntEl || penCntEl || sickCntEl || otCntEl) {
+        let lc = 0, hc = 0, pbc = 0, ic = 0, ac = 0, pc = 0, sc = 0, oc = 0;
         state.drivers.forEach(d => {
           const la = getLicenseExpiryAlert(d.licenseExpiry, state.serviceRefDate);
           const ha = getHealthCertAlert(d.healthCertExpiry, state.serviceRefDate);
           if (la.status === "expired" || la.status === "expiring_soon") lc++;
           if (ha.status === "expired" || ha.status === "expiring_soon") hc++;
+          if ((probCntEl || probHubEl) && typeof getDriverProbation3mStatus === "function" && getDriverProbation3mStatus(d).isAlert) pbc++;
           if (issCntEl || absCntEl || penCntEl || sickCntEl || otCntEl) {
             try {
               const st = calcDriverSummary(d.code, activeDay);
@@ -11748,6 +11779,8 @@ function doPost(e) {
         });
         if (licCntEl) licCntEl.textContent = lc;
         if (hcCntEl) hcCntEl.textContent = hc;
+        if (probCntEl) probCntEl.textContent = pbc;
+        if (probHubEl) probHubEl.textContent = pbc;
         if (issCntEl) issCntEl.textContent = ic;
         if (absCntEl) absCntEl.textContent = ac;
         if (penCntEl) penCntEl.textContent = pc;
@@ -13358,6 +13391,7 @@ function doPost(e) {
         }
         if (activeFilter === "lic_alert") return licAlert.status === "expired" || licAlert.status === "expiring_soon";
         if (activeFilter === "hc_alert") return hcAlert.status === "expired" || hcAlert.status === "expiring_soon";
+        if (activeFilter === "probation_3m") return typeof getDriverProbation3mStatus === "function" && getDriverProbation3mStatus(d).isAlert;
         if (activeFilter === "issues") return s.roll.absDays > 0 || Number(s.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, s.monthStr) > 0 || ((typeof getMonthInvestigationPenaltyDays === "function" ? getMonthInvestigationPenaltyDays(d.code, s.monthStr) : 0) > 0);
         if (activeFilter === "abs_only") return s.roll.absDays > 0;
         if (activeFilter === "pen_only") return Number(s.roll.totals?.vehicle || 0) > 0 || getDriverBehavioralCount(d.code, s.monthStr) > 0 || ((typeof getMonthInvestigationPenaltyDays === "function" ? getMonthInvestigationPenaltyDays(d.code, s.monthStr) : 0) > 0);
@@ -14868,6 +14902,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const _tgt = getMonthTripsTarget(mStr);
         let updated = 0;
         let noWorkDays = 0;
+        let skippedInvalid = 0;
 
         for (let r = hdrIdx + 1; r < rows.length; r++) {
           const row = rows[r];
@@ -14879,9 +14914,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             .replace(/[٫]/g, ".")
             .replace(/,/g, ".")
             .replace(/[^0-9.\-]/g, "");
-          if (normTrips === "" || normTrips === ".") continue;
+          if (normTrips === "" || normTrips === ".") { skippedInvalid++; continue; }
           const tripsVal = Number(normTrips);
-          if (!Number.isFinite(tripsVal) || tripsVal < 0) continue;
+          if (!Number.isFinite(tripsVal) || tripsVal < 0) { skippedInvalid++; continue; }
 
           let drv = null;
           if (codeCol !== -1 && String(row[codeCol] ?? "").trim() !== "") {
@@ -14892,7 +14927,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             const nStr = String(row[nameCol]).trim();
             drv = drivers.find(d => String(d.name || "").trim() === nStr);
           }
-          if (!drv) continue;
+          if (!drv) { skippedInvalid++; continue; }
 
           const mk = getMonthKpi(drv.code, mStr);
           const roll = syncMonthRollup(drv.code, mStr, 22);
@@ -14912,9 +14947,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (typeof renderCard === "function" && activeCode) renderCard();
         if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
         if (updated === 0) {
-          alert(`⚠️ لم يتم العثور على أي صفوف رحلات صالحة مطابقة لسائقي النظام في شهر ${mStr}.`);
+          toast(`⚠️ لم يتم استيراد أي رحلات — تم رفض ${skippedInvalid} صف غير صالح أو غير مطابق`, 4500);
+          alert(`⚠️ لم يتم العثور على أي صفوف رحلات صالحة مطابقة لسائقي النظام في شهر ${mStr}.` + (skippedInvalid > 0 ? `\nتم تجاهل ${skippedInvalid} صف غير صالح أو بكود غير مطابق.` : ""));
         } else {
-          alert(`✅ تم استيراد رحلات شهر ${mStr} لعدد ${updated} سائق بنجاح.` + (noWorkDays > 0 ? `\n⚠️ تنبيه: ${noWorkDays} سائق بدون أيام عمل في الجدول لهذا الشهر.` : ""));
+          if (skippedInvalid > 0) toast(`⚠️ تم استيراد ${updated} سائق وتجاهل ${skippedInvalid} صف غير صالح`, 4500);
+          else toast(`✓ تم استيراد رحلات ${updated} سائق بنجاح`);
+          alert(`✅ تم استيراد رحلات شهر ${mStr} لعدد ${updated} سائق بنجاح.` + (noWorkDays > 0 ? `\n⚠️ تنبيه: ${noWorkDays} سائق بدون أيام عمل في الجدول لهذا الشهر.` : "") + (skippedInvalid > 0 ? `\n⚠️ تم تجاهل ${skippedInvalid} صف غير صالح أو غير مطابق.` : ""));
         }
       } catch (err) {
         alert("⚠️ تعذر قراءة ملف الإكسيل: " + (err?.message || err));
@@ -18897,7 +18935,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <tr class="sum-grand"><td class="sum-lbl">اجمالي تقييم الأداء</td><td>${v.incomplete ? "غير مكتمل (لا توجد بيانات)" : pc(v.total)}</td></tr>
           </table>
           <div class="iso-signs">
-            <span>التاريخ: ${escHtml(getTodayIso())}</span>
+            <span>التاريخ: ‎${escHtml(formatDateDMY(getTodayIso()))}‎</span>
             <span>توقيع الموظف: ........................................</span>
             <span>توقيع المدير المباشر: ........................................</span>
           </div>
@@ -21682,7 +21720,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </div>
         ${tmp.innerHTML}
         <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #d9c39a; padding-top:10px; margin-top:24px; font-size:0.78rem; color:#4b5563; font-weight:700;">
-          <span>تاريخ الطباعة: ${escHtml(getTodayIso())}</span>
+          <span>تاريخ الطباعة: ‎${escHtml(formatDateDMY(getTodayIso()))}‎</span>
           <span>إدارة التوزيع — قسم الحركة</span>
         </div>
       </div>`;
@@ -21938,6 +21976,25 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     window._uniformSeason = "summer";
+    window._uniformScope = "all";
+    function getUniformTargetDrivers() {
+      const all = Array.isArray(state.drivers) ? state.drivers : [];
+      if (window._uniformScope === "new_hires") {
+        return all.filter(d => {
+          const p = typeof getDriverProbation3mStatus === "function" ? getDriverProbation3mStatus(d) : { isNewHire: false };
+          return p.isNewHire;
+        });
+      }
+      return all;
+    }
+    function switchUniformScopeTab(scope) {
+      window._uniformScope = scope === "new_hires" ? "new_hires" : "all";
+      const ab = document.getElementById("uniScopeAllBtn");
+      const nb = document.getElementById("uniScopeNewBtn");
+      if (ab) ab.className = window._uniformScope === "all" ? "btn btn-primary" : "btn btn-soft";
+      if (nb) nb.className = window._uniformScope === "new_hires" ? "btn btn-primary" : "btn btn-soft";
+      renderUniformCenterSummary();
+    }
     function switchUniformSeasonTab(season) {
       window._uniformSeason = season === "winter" ? "winter" : "summer";
       const sb = document.getElementById("uniTabSummerBtn");
@@ -21947,29 +22004,73 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const desc = document.getElementById("uniformSeasonDesc");
       if (desc) {
         desc.textContent = window._uniformSeason === "winter"
-          ? "الصرفية الشتوي: الترتيب (تيشيرت • بنطلون • كوتشي • جاكيت S→5XL) — الاستيراد والتصدير يتم لهذه الصرفية للسائقين النشطين."
-          : "الصرفية الصيفي: الترتيب (تيشيرت • بنطلون • كوتشي) — الاستيراد والتصدير يتم لهذه الصرفية للسائقين النشطين.";
+          ? "الصرفية الشتوي: الترتيب (تيشيرت • بنطلون • كوتشي • جاكيت S→5XL) — الاستيراد والتصدير يتم حسب النطاق المختار أعلاه."
+          : "الصرفية الصيفي: الترتيب (تيشيرت • بنطلون • كوتشي) — الاستيراد والتصدير يتم حسب النطاق المختار أعلاه.";
       }
       renderUniformCenterSummary();
     }
     function renderUniformCenterSummary() {
       const season = window._uniformSeason === "winter" ? "winter" : "summer";
-      const filled = state.drivers.filter(d => {
+      const isWinter = season === "winter";
+      const isNewScope = window._uniformScope === "new_hires";
+      const newCount = (state.drivers || []).filter(d => typeof getDriverProbation3mStatus === "function" && getDriverProbation3mStatus(d).isNewHire).length;
+      const ncEl = document.getElementById("uniNewHiresCount");
+      if (ncEl) ncEl.textContent = newCount;
+      const list = getUniformTargetDrivers();
+      const filled = list.filter(d => {
         const u = getDriverUniformSeason(d, season);
-        return u.tshirt || u.pants || u.shoes || (season === "winter" && u.jacket);
+        return u.tshirt || u.pants || u.shoes || (isWinter && u.jacket);
       }).length;
       const box = document.getElementById("uniformCenterSummaryBox");
-      if (box) {
-        box.innerHTML = `
-          <div style="padding:10px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.82rem;">
-            <strong>الصرفية الحالية:</strong> ${season === "winter" ? "❄️ الصرفية الشتوي (+ جاكيت)" : "☀️ الصرفية الصيفي"} &nbsp;|&nbsp;
-            <strong>إجمالي السائقين النشطين:</strong> ${state.drivers.length} &nbsp;|&nbsp;
-            <strong>المسجل لهم مقاسات:</strong> ${filled}
-          </div>
-        `;
+      if (!box) return;
+      let previewHtml = "";
+      if (isNewScope) {
+        if (!list.length) {
+          previewHtml = `<div style="margin-top:10px;padding:10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.8rem;color:var(--muted);font-weight:700;">لا يوجد سائقون تعيين جديد (أقل من 3 شهور أو قيد الاختبار) حالياً.</div>`;
+        } else {
+          const rows = list.map((d, i) => {
+            const u = getDriverUniformSeason(d, season);
+            const hasAny = u.tshirt || u.pants || u.shoes || (isWinter && u.jacket);
+            const p = typeof getDriverProbation3mStatus === "function" ? getDriverProbation3mStatus(d) : { hireIso: "" };
+            return `<tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td style="text-align:center;font-weight:800;">${escHtml(d.code)}</td>
+              <td style="text-align:right;font-weight:800;">${escHtml(d.name)}</td>
+              <td style="text-align:center;">${escHtml(p.hireIso ? formatDateDMY(p.hireIso) : "—")}</td>
+              <td style="text-align:center;">${escHtml(u.tshirt || "—")}</td>
+              <td style="text-align:center;">${escHtml(u.pants || "—")}</td>
+              <td style="text-align:center;">${escHtml(u.shoes || "—")}</td>
+              ${isWinter ? `<td style="text-align:center;">${escHtml(u.jacket || "—")}</td>` : ""}
+              <td style="text-align:center;">${hasAny ? `<span style="color:#15803d;font-weight:800;">✓ مسجل</span>` : `<span style="color:#b45309;font-weight:800;">ناقص مقاس</span>`}</td>
+            </tr>`;
+          }).join("");
+          previewHtml = `<div style="margin-top:10px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.78rem;">
+            <thead><tr style="background:#8e2f36;color:#fff;">
+              <th style="padding:6px;border:1px solid #d9c39a;">م</th>
+              <th style="padding:6px;border:1px solid #d9c39a;">الكود</th>
+              <th style="padding:6px;border:1px solid #d9c39a;">الاسم</th>
+              <th style="padding:6px;border:1px solid #d9c39a;">تاريخ التعيين</th>
+              <th style="padding:6px;border:1px solid #d9c39a;">تيشيرت</th>
+              <th style="padding:6px;border:1px solid #d9c39a;">بنطلون</th>
+              <th style="padding:6px;border:1px solid #d9c39a;">كوتشي</th>
+              ${isWinter ? `<th style="padding:6px;border:1px solid #d9c39a;">جاكيت</th>` : ""}
+              <th style="padding:6px;border:1px solid #d9c39a;">الحالة</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>`;
+        }
       }
+      box.innerHTML = `
+        <div style="padding:10px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.82rem;">
+          <strong>الصرفية الحالية:</strong> ${isWinter ? "❄️ الصرفية الشتوي (+ جاكيت)" : "☀️ الصرفية الصيفي"} &nbsp;|&nbsp;
+          <strong>النطاق:</strong> ${isNewScope ? "🆕 تعيين جديد فقط" : "👥 كل النشطين"} &nbsp;|&nbsp;
+          <strong>العدد:</strong> ${list.length} &nbsp;|&nbsp;
+          <strong>المسجل لهم مقاسات:</strong> ${filled}
+        </div>${previewHtml}
+      `;
     }
     function openUniformCenterModal() {
+      switchUniformScopeTab(window._uniformScope || "all");
       switchUniformSeasonTab(window._uniformSeason || "summer");
       document.getElementById("uniformCenterModal").classList.remove("hidden");
     }
@@ -22053,7 +22154,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function exportUniformAdminExcel() {
       const season = window._uniformSeason === "winter" ? "winter" : "summer";
       const isWinter = season === "winter";
-      const seasonTitle = isWinter ? "الصرفية الشتوي" : "الصرفية الصيفي";
+      const isNewScope = window._uniformScope === "new_hires";
+      const targetDrivers = getUniformTargetDrivers();
+      const seasonTitle = (isWinter ? "الصرفية الشتوي" : "الصرفية الصيفي") + (isNewScope ? " — تعيين جديد" : "");
       const tSizes = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
       const pSizes = ["32", "34", "36", "38", "40", "42", "44", "46", "48"];
       const sSizes = ["40", "41", "42", "43", "44", "45", "46", "47"];
@@ -22064,7 +22167,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const cntS = Object.fromEntries(sSizes.map(s => [s, 0]));
       const cntJ = Object.fromEntries(jSizes.map(s => [s, 0]));
 
-      const rowsHtml = state.drivers.map((d, idx) => {
+      const rowsHtml = targetDrivers.map((d, idx) => {
         const u = getDriverUniformSeason(d, season);
         const t = String(u.tshirt || "").toUpperCase();
         const p = String(u.pants || "");
@@ -22075,7 +22178,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (cntS[s] !== undefined) cntS[s] += 1;
         if (isWinter && cntJ[j] !== undefined) cntJ[j] += 1;
         return `<tr>
-          <td>${idx + 1}</td><td>${escHtml(d.code)}</td><td style="text-align:right;">${escHtml(d.name)}</td>
+          <td>${idx + 1}</td><td>${escHtml(d.code)}</td><td style="text-align:center;">${escHtml(d.name)}</td>
           <td>${escHtml(t)}</td><td>${escHtml(p)}</td><td>${escHtml(s)}</td>${isWinter ? `<td>${escHtml(j)}</td>` : ""}
         </tr>`;
       }).join("");
@@ -22092,7 +22195,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /></head><body dir="rtl">
         <h3>إدارة التوزيع — موجه إلى: إدارة الشؤون الإدارية</h3>
-        <p>كشف مقاسات اليونيفورم (${seasonTitle}) للسائقين النشطين (${state.drivers.length} سائق) — تاريخ: ${escHtml(getTodayIso())}</p>
+        <p>كشف مقاسات اليونيفورم (${seasonTitle}) (${targetDrivers.length} سائق) — تاريخ: ‎${escHtml(formatDateDMY(getTodayIso()))}‎</p>
         <table border="1" style="border-collapse:collapse;">
           <thead>
             <tr>
@@ -22106,7 +22209,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         ${makeSumTable("إحصاء مقاسات الكوتشي (40 → 47)", sSizes, cntS, false)}
         ${isWinter ? makeSumTable("إحصاء مقاسات الجاكيت (S → 5XL)", jSizes, cntJ, false) : ""}
       </body></html>`;
-      downloadHtmlTableAsXlsx(doc, `كشف_اليونيفورم_${isWinter ? "الشتوي" : "الصيفي"}_${getTodayIso()}.xls`);
+      downloadHtmlTableAsXlsx(doc, `كشف_اليونيفورم_${isWinter ? "الشتوي" : "الصيفي"}${isNewScope ? "_تعيين_جديد" : ""}_${getTodayIso()}.xls`);
       toast(`✓ تم تصدير كشف اليونيفورم (${seasonTitle}) للشؤون الإدارية`);
     }
 
@@ -22179,7 +22282,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </tr>`;
       }).join("");
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style></head><body dir="rtl">
-        <h3>كشف المؤثرات الشهري للسائقين (HR) — شركة العبد للأغذية (الدورة: ${escHtml(startIso)} ← ${escHtml(endIso)})</h3>
+        <h3>كشف المؤثرات الشهري للسائقين (HR) — شركة العبد للأغذية (الفترة: من ‎${escHtml(formatDateDMY(startIso))}‎ إلى ‎${escHtml(formatDateDMY(endIso))}‎)</h3>
         <table border="1" style="border-collapse:collapse;">
           <thead><tr>
             <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
@@ -22188,7 +22291,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </table>
       </body></html>`;
       downloadHtmlTableAsXlsx(doc, `كشف_المؤثرات_HR_${startIso}_to_${endIso}.xls`);
-      toast(`✓ تم تصدير كشف المؤثرات الشهري للـ HR (${startIso} ← ${endIso})`);
+      toast(`✓ تم تصدير كشف المؤثرات الشهري للـ HR (${formatDateDMY(startIso)} ← ${formatDateDMY(endIso)})`);
     }
 
     /* === كشف البيانات الناقصة === */
@@ -23466,7 +23569,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
     function formatDateYMD_Slash(iso) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
-      return m ? `${m[1]}/${m[2]}/${m[3]}` : String(iso || "");
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || "");
     }
 
     function collectTravelAllowanceRows(overrideFrom, overrideTo) {
@@ -23800,17 +23903,17 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   <borders count="5">
     <border><left/><right/><top/><bottom/><diagonal/></border>
     <border>
-      <left style="thin"><color rgb="FFD9C39A"/></left>
-      <right style="thin"><color rgb="FFD9C39A"/></right>
-      <top style="thin"><color rgb="FFD9C39A"/></top>
-      <bottom style="medium"><color rgb="FFA6424A"/></bottom>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
       <diagonal/>
     </border>
     <border>
-      <left style="thin"><color rgb="FFD9C39A"/></left>
-      <right style="thin"><color rgb="FFD9C39A"/></right>
-      <top style="thin"><color rgb="FFD9C39A"/></top>
-      <bottom style="thin"><color rgb="FFD9C39A"/></bottom>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
       <diagonal/>
     </border>
     <border>
@@ -23831,12 +23934,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
   <cellXfs count="9">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
-    <xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" readingOrder="2"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
     <xf numFmtId="0" fontId="3" fillId="6" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
     <xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
   </cellXfs>
@@ -24369,14 +24472,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <tr>
           <td style="text-align:center;">${i + 1}</td>
           <td style="text-align:center;">${escHtml(r.code)}</td>
-          <td style="text-align:right; padding:4px 10px;">${escHtml(formatDriverShortName(r.name, r.code))}</td>
+          <td style="text-align:center; padding:4px 10px;">${escHtml(formatDriverShortName(r.name, r.code))}</td>
           <td style="text-align:center;">${escHtml(r.dest)}</td>
           <td style="text-align:center;">${escHtml(formatDateYMD_Slash(r.date))}</td>
           <td style="text-align:center;">${Number(r.amount) || 0}</td>
           <td style="text-align:center;">${escHtml(r.supervisor)}</td>
         </tr>
       `).join("");
-      const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #475569;padding:5px 10px;text-align:center;white-space:nowrap;}</style></head><body dir="rtl">
+      const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 portrait;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #475569;padding:5px 10px;text-align:center;white-space:nowrap;}</style></head><body dir="rtl">
         <table border="1" style="border-collapse:collapse;">
           <thead>
             <tr><th colspan="7" style="background:#f8fafc;color:#1e293b;font-family:Calibri,sans-serif;font-size:11pt;padding:8px;">سفر السائقين عن الفترة مابين ${escHtml(formatDateYMD_Slash(startIso))} وحتي ${escHtml(formatDateYMD_Slash(endIso))}</th></tr>
@@ -24601,7 +24704,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return `<tr>
           <td style="text-align:center;">${idx + 1}</td>
           <td style="text-align:center;">${escHtml(d.code)}</td>
-          <td style="text-align:right; padding:4px 10px;">${escHtml(formatDriverShortName(d.name, d.code))}</td>
+          <td style="text-align:center; padding:4px 10px;">${escHtml(formatDriverShortName(d.name, d.code))}</td>
           <td style="text-align:center;">${workedHrs.toFixed(2)}</td>
           <td style="text-align:center;">${nightDays}</td>
           <td style="text-align:center; font-weight:bold;">${otHrs.toFixed(2)}</td>
@@ -24611,9 +24714,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /><style>@page{size:A4 landscape;margin:10mm;}table{border-collapse:collapse;font-family:Calibri,sans-serif;font-size:11pt;} th,td{border:1px solid #94a3b8;padding:5px 10px;text-align:center;white-space:nowrap;}</style></head><body dir="rtl">
         <table border="1" style="border-collapse:collapse;">
           <thead>
-            <tr><th colspan="6" style="background:#f8fafc;color:#1e293b;font-family:Calibri,sans-serif;font-size:11pt;padding:8px;">كشف ساعات الإضافي للسائقين — شركة العبد للأغذية (الدورة: ${escHtml(formatDateDMY(startIso))} ← ${escHtml(formatDateDMY(endIso))})</th></tr>
+            <tr><th colspan="6" style="background:#f8fafc;color:#1e293b;font-family:Calibri,sans-serif;font-size:11pt;padding:8px;">كشف ساعات الإضافي للسائقين — شركة العبد للأغذية (الفترة: من \u200E${escHtml(formatDateDMY(startIso))}\u200E إلى \u200E${escHtml(formatDateDMY(endIso))}\u200E)</th></tr>
             <tr>
-              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">اسم السائق</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات العمل</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام السهر (≥ 3 س)</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات الإضافي (16←15)</th>
+              <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #cbd5e1;padding:6px;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #cbd5e1;padding:6px;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #cbd5e1;padding:6px;text-align:center;">اسم السائق</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات العمل</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">أيام السهر (≥ 3 س)</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;">إجمالي ساعات الإضافي (16←15)</th>
             </tr>
           </thead>
           <tbody>
@@ -24626,7 +24729,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         </table>
       </body></html>`;
       downloadHtmlTableAsXlsx(doc, `كشف_الاضافي_${startIso}_الى_${endIso}.xls`);
-      toast(`✓ تم تصدير شيت الإضافي (${startIso} ← ${endIso}) — الإجمالي ${grandOt.toFixed(2)} ساعة`);
+      toast(`✓ تم تصدير شيت الإضافي (${formatDateDMY(startIso)} ← ${formatDateDMY(endIso)}) — الإجمالي ${grandOt.toFixed(2)} ساعة`);
     }
 
 
@@ -25347,6 +25450,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const _kmTgt = getMonthKmTarget(mStr);
         let updated = 0;
         let noHours = 0;
+        let skippedInvalid = 0;
 
         for (let r = hdrIdx + 1; r < rows.length; r++) {
           const row = rows[r];
@@ -25354,7 +25458,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const rawKm = String(row[kmCol] ?? "").trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/,/g, "");
           if (rawKm === "") continue;
           const kmVal = Number(rawKm);
-          if (!Number.isFinite(kmVal) || kmVal < 0) continue;
+          if (!Number.isFinite(kmVal) || kmVal < 0) { skippedInvalid++; continue; }
 
           let drv = null;
           if (codeCol !== -1 && String(row[codeCol] ?? "").trim() !== "") {
@@ -25365,7 +25469,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             const nStr = String(row[nameCol]).trim();
             drv = drivers.find(d => String(d.name || "").trim() === nStr);
           }
-          if (!drv) continue;
+          if (!drv) { skippedInvalid++; continue; }
 
           const mk = getMonthKpi(drv.code, mStr);
           const workedHrs = (typeof calculateCalendarMonthWorkedHours === "function")
@@ -25385,7 +25489,14 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         if (typeof renderCard === "function" && activeCode) renderCard();
         if (typeof renderExecDashboardIfOpen === "function") renderExecDashboardIfOpen();
         if (typeof renderOpsAnalyticsIfOpen === "function") renderOpsAnalyticsIfOpen();
-        alert(`✅ تم استيراد كيلومترات شهر ${mStr} وتفعيل وضع الكيلومتر لبند 2 لعدد ${updated} سائق.` + (noHours > 0 ? `\n⚠️ تنبيه: ${noHours} سائق بدون ساعات عمل مسجلة لهذا الشهر.` : ""));
+        if (updated === 0) {
+          toast(`⚠️ لم يتم استيراد أي كيلومترات — تم رفض ${skippedInvalid} صف غير صالح`, 4500);
+          alert(`⚠️ لم يتم العثور على أي صفوف كيلومترات صالحة مطابقة لسائقي النظام في شهر ${mStr}.` + (skippedInvalid > 0 ? `\nتم تجاهل ${skippedInvalid} صف غير صالح أو بكود غير مطابق.` : ""));
+        } else {
+          if (skippedInvalid > 0) toast(`⚠️ تم استيراد ${updated} سائق وتجاهل ${skippedInvalid} صف غير صالح`, 4500);
+          else toast(`✓ تم استيراد كيلومترات ${updated} سائق بنجاح`);
+          alert(`✅ تم استيراد كيلومترات شهر ${mStr} وتفعيل وضع الكيلومتر لبند 2 لعدد ${updated} سائق.` + (noHours > 0 ? `\n⚠️ تنبيه: ${noHours} سائق بدون ساعات عمل مسجلة لهذا الشهر.` : "") + (skippedInvalid > 0 ? `\n⚠️ تم تجاهل ${skippedInvalid} صف غير صالح أو غير مطابق.` : ""));
+        }
       } catch (err) {
         alert("⚠️ تعذر قراءة شيت الكيلومتر: " + (err?.message || err));
       }
@@ -25408,6 +25519,141 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function isDriverUnderSixMonths(drv, refIso) {
       const m = getDriverServiceMonths(drv, refIso);
       return m !== null && m < 6;
+    }
+
+    function addMonthsClampedIso(isoStr, months) {
+      const d = parseIsoDateLocal(isoStr);
+      if (!d) return "";
+      const y = d.getFullYear();
+      const m = d.getMonth() + months;
+      const day = d.getDate();
+      const target = new Date(y, m, 1);
+      const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+      target.setDate(Math.min(day, lastDay));
+      const yy = target.getFullYear();
+      const mm = String(target.getMonth() + 1).padStart(2, "0");
+      const dd = String(target.getDate()).padStart(2, "0");
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    function getDriverProbation3mStatus(drv, refIso) {
+      const empty = { status: "unknown", hireIso: "", evalIso: "", alertStartIso: "", daysLeft: null, isAlert: false, isNewHire: false };
+      if (!drv || !drv.hireDate) return empty;
+      let hIso = String(drv.hireDate).trim();
+      if (hIso.includes("/")) {
+        const parsed = typeof parseFlexibleDateInput === "function" ? parseFlexibleDateInput(hIso) : "";
+        if (parsed) hIso = parsed;
+      }
+      const hDate = parseIsoDateLocal(hIso);
+      if (!hDate) return empty;
+      const evalIso = addMonthsClampedIso(hIso, 3);
+      const eDate = parseIsoDateLocal(evalIso);
+      const todayIso = refIso || getTodayIso();
+      const rDate = parseIsoDateLocal(todayIso) || new Date();
+      const alertStartDate = new Date(eDate.getFullYear(), eDate.getMonth(), eDate.getDate() - 14);
+      const alertStartIso = `${alertStartDate.getFullYear()}-${String(alertStartDate.getMonth() + 1).padStart(2, "0")}-${String(alertStartDate.getDate()).padStart(2, "0")}`;
+      const msPerDay = 24 * 3600 * 1000;
+      const daysLeft = Math.round((eDate.getTime() - rDate.getTime()) / msPerDay);
+      if (drv.probation3mEvaluated) {
+        return { status: "evaluated", hireIso: hIso, evalIso, alertStartIso, daysLeft, isAlert: false, isNewHire: false, evalDate: drv.probation3mEvalDate || "" };
+      }
+      if (daysLeft < 0) {
+        return { status: "overdue", hireIso: hIso, evalIso, alertStartIso, daysLeft, isAlert: true, isNewHire: true };
+      }
+      if (daysLeft <= 14) {
+        return { status: "due_soon", hireIso: hIso, evalIso, alertStartIso, daysLeft, isAlert: true, isNewHire: true };
+      }
+      return { status: "in_probation", hireIso: hIso, evalIso, alertStartIso, daysLeft, isAlert: false, isNewHire: true };
+    }
+
+    window._probationEvalTab = "due";
+    function switchProbationEvalTab(tab) {
+      window._probationEvalTab = ["due", "all_new", "done"].includes(tab) ? tab : "due";
+      renderProbationEvalModal();
+    }
+    function openProbationEvalModal() {
+      renderProbationEvalModal();
+      const m = document.getElementById("probationEvalModal");
+      if (m) m.classList.remove("hidden");
+    }
+    function closeProbationEvalModal() {
+      const m = document.getElementById("probationEvalModal");
+      if (m) m.classList.add("hidden");
+    }
+    function toggleDriverProbation3mEvaluated(code, val) {
+      const drv = findDriverByCode(code);
+      if (!drv) return;
+      drv.probation3mEvaluated = !!val;
+      drv.probation3mEvalDate = val ? getTodayIso() : "";
+      saveStore();
+      updateHeaderBadges();
+      if (typeof elabdUpdateAlertsBadge === "function") elabdUpdateAlertsBadge();
+      renderProbationEvalModal();
+      renderDriversGrid();
+      toast(val ? `✓ تم تسجيل إتمام تقييم 3 شهور للسائق ${drv.name}` : `↺ تم إعادة فتح حالة التقييم للسائق ${drv.name}`);
+    }
+    function renderProbationEvalModal() {
+      const tab = window._probationEvalTab || "due";
+      const dueBtn = document.getElementById("probTabDueBtn");
+      const allBtn = document.getElementById("probTabAllNewBtn");
+      const doneBtn = document.getElementById("probTabDoneBtn");
+      if (dueBtn) dueBtn.className = tab === "due" ? "btn btn-primary" : "btn btn-soft";
+      if (allBtn) allBtn.className = tab === "all_new" ? "btn btn-primary" : "btn btn-soft";
+      if (doneBtn) doneBtn.className = tab === "done" ? "btn btn-primary" : "btn btn-soft";
+
+      const items = (state.drivers || []).map(d => ({ d, p: getDriverProbation3mStatus(d) })).filter(x => x.p.status !== "unknown");
+      const dueList = items.filter(x => x.p.isAlert).sort((a, b) => a.p.daysLeft - b.p.daysLeft);
+      const allNewList = items.filter(x => x.p.isNewHire).sort((a, b) => a.p.daysLeft - b.p.daysLeft);
+      const doneList = items.filter(x => x.p.status === "evaluated").sort((a, b) => (b.p.evalDate || "").localeCompare(a.p.evalDate || ""));
+
+      const dc = document.getElementById("probTabDueCnt");
+      const ac = document.getElementById("probTabAllNewCnt");
+      const nc = document.getElementById("probTabDoneCnt");
+      if (dc) dc.textContent = dueList.length;
+      if (ac) ac.textContent = allNewList.length;
+      if (nc) nc.textContent = doneList.length;
+
+      const list = tab === "all_new" ? allNewList : (tab === "done" ? doneList : dueList);
+      const body = document.getElementById("probationEvalBody");
+      if (!body) return;
+      if (!list.length) {
+        body.innerHTML = `<p style="color:#15803d; font-weight:800; padding:12px; background:#f0fdf4; border-radius:8px; margin:0;">${tab === "due" ? "✓ لا يوجد سائقون مستحقون لتقييم 3 شهور خلال الـ 14 يوم القادمة." : tab === "all_new" ? "لا يوجد سائقون في فترة التعيين الجديد حالياً." : "لم يتم تسجيل تقييمات 3 شهور بعد."}</p>`;
+        return;
+      }
+      const rows = list.map(({ d, p }) => {
+        let statusHtml = "";
+        if (p.status === "overdue") {
+          statusHtml = `<span style="color:#b91c1c; font-weight:800;">🚨 متأخر ${Math.abs(p.daysLeft)} يوم</span>`;
+        } else if (p.status === "due_soon") {
+          statusHtml = `<span style="color:#b45309; font-weight:800;">⚠️ باقي ${p.daysLeft === 0 ? "اليوم" : p.daysLeft + " يوم"}</span>`;
+        } else if (p.status === "evaluated") {
+          statusHtml = `<span style="color:#15803d; font-weight:800;">✓ تم التقييم${p.evalDate ? " (" + formatDateDMY(p.evalDate) + ")" : ""}</span>`;
+        } else {
+          statusHtml = `<span style="color:#475569; font-weight:700;">باقي ${p.daysLeft} يوم (تنبيه من ${formatDateDMY(p.alertStartIso)})</span>`;
+        }
+        const actionHtml = p.status === "evaluated"
+          ? `<button type="button" class="quick-renew-btn" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', false)">↺ إلغاء</button>`
+          : `<button type="button" class="quick-renew-btn" style="background:#dcfce7;color:#166534;border-color:#86efac;" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', true)">✓ تم التقييم</button>`;
+        return `<tr>
+          <td style="text-align:center;font-weight:800;">${escHtml(d.code)}</td>
+          <td style="text-align:right;font-weight:800;">${escHtml(d.name)}</td>
+          <td style="text-align:center;">${escHtml(formatDateDMY(p.hireIso))}</td>
+          <td style="text-align:center;font-weight:800;">${escHtml(formatDateDMY(p.evalIso))}</td>
+          <td style="text-align:center;">${statusHtml}</td>
+          <td style="text-align:center;"><div class="row-flex" style="gap:4px;justify-content:center;">${actionHtml}<button type="button" class="quick-renew-btn" onclick="closeProbationEvalModal(); openDriver('${escAttr(d.code)}')">البطاقة</button></div></td>
+        </tr>`;
+      }).join("");
+      body.innerHTML = `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+        <thead><tr style="background:#8e2f36;color:#fff;">
+          <th style="padding:7px;border:1px solid #d9c39a;">الكود</th>
+          <th style="padding:7px;border:1px solid #d9c39a;">الاسم</th>
+          <th style="padding:7px;border:1px solid #d9c39a;">تاريخ التعيين</th>
+          <th style="padding:7px;border:1px solid #d9c39a;">موعد التقييم (3 شهور)</th>
+          <th style="padding:7px;border:1px solid #d9c39a;">المتبقي / الحالة</th>
+          <th style="padding:7px;border:1px solid #d9c39a;">إجراء</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>`;
     }
   </script>
 
@@ -26090,18 +26336,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         // Sheet 1: Summary (Groups + 9 Items) with متوسط إضافي اليوم
         const fmtOtLbl = (lbl) => lbl === "غير مصنف" ? "غير مصنف (وردية ليلية)" : lbl;
         const calcOtAvg = (hrs, days) => (Number(days) > 0 ? Math.round((Number(hrs || 0) / Number(days)) * 100) / 100 : 0);
-        const grpStartRow = 5; // 1-based Excel row for first group data row (after title, meta, blank, header)
+        const grpStartRow = 4; // 1-based Excel row for first group data row (title, section, header, data...)
         const grpEndRow = grpStartRow + bd.groups.length - 1;
         const grpTotRow = grpEndRow + 1;
+        const fmtDmyRtl = (iso) => `\u200E${formatDateDMY(iso)}\u200E`;
         const s1 = [
-          [`تحليل توزيع ساعات الإضافي حسب الجهة التشغيلية — الفترة: ${r.startIso} إلى ${r.endIso} | الإجمالي: ${bd.totalHours} س`],
+          [`تحليل توزيع ساعات الإضافي حسب الجهة التشغيلية — الفترة: من ${fmtDmyRtl(r.startIso)} إلى ${fmtDmyRtl(r.endIso)} | الإجمالي: ${bd.totalHours} س`],
           ["ملخص المجموعات الرئيسية"],
-          [],
           ["المجموعة الرئيسية", "الساعات", "النسبة %", "عدد الأيام المسجلة", "متوسط إضافي اليوم"],
           ...bd.groups.map(g => [fmtOtLbl(g.label), g.hours, g.pct, g.days, calcOtAvg(g.hours, g.days)]),
           ["الإجمالي", { t: "n", f: `SUM(B${grpStartRow}:B${grpEndRow})` }, { t: "n", f: `SUM(C${grpStartRow}:C${grpEndRow})` }, { t: "n", f: `SUM(D${grpStartRow}:D${grpEndRow})` }, { t: "n", f: `IF(D${grpTotRow}>0,ROUND(B${grpTotRow}/D${grpTotRow},2),0)` }],
           [],
-          ["التفصيل الكامل (الـ 9 بنود)"],
+          ["التفصيل الكامل"],
           ["البند / الجهة", "المجموعة", "الساعات", "النسبة %", "عدد الأيام", "متوسط إضافي اليوم"],
           ...bd.groups.flatMap(g => bd.items.filter(it => it.group === g.group).sort((a, b) => b.hours - a.hours).map(it => [fmtOtLbl(it.label), fmtOtLbl(it.groupLabel), it.hours, it.pct, it.days, calcOtAvg(it.hours, it.days)]))
         ];
@@ -26109,9 +26355,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         ws1["!merges"] = [
           { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
           { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
-          { s: { r: 6 + bd.groups.length, c: 0 }, e: { r: 6 + bd.groups.length, c: 5 } }
+          { s: { r: 5 + bd.groups.length, c: 0 }, e: { r: 5 + bd.groups.length, c: 5 } }
         ];
-        ws1["!cols"] = [{ wch: 32 }, { wch: 22 }, { wch: 13 }, { wch: 14 }, { wch: 16 }, { wch: 18 }];
+        ws1["!cols"] = [{ wch: 30 }, { wch: 20 }, { wch: 13 }, { wch: 14 }, { wch: 16 }, { wch: 18 }];
         ws1["!views"] = [{ rightToLeft: true }];
 
         // Sheet 2: Daily breakdown
@@ -26126,7 +26372,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             if (!(calc.overtimeHours > 0)) return;
             const cid = normalizeOtCatInput(rec.otCategory || "");
             const meta = cid ? OT_DEST_MAP[cid] : null;
-            s2.push([dt, Number(d.code) || d.code, d.name, rec.checkIn || "", rec.checkOut || "", Math.round(calc.overtimeHours * 100) / 100, cid ? Number(cid) : "", meta ? meta.label : "غير مصنف (وردية ليلية)", meta ? meta.groupLabel : "غير مصنف (وردية ليلية)"]);
+            s2.push([formatDateDMY(dt), Number(d.code) || d.code, d.name, rec.checkIn || "", rec.checkOut || "", Math.round(calc.overtimeHours * 100) / 100, cid ? Number(cid) : "", meta ? meta.label : "غير مصنف (وردية ليلية)", meta ? meta.groupLabel : "غير مصنف (وردية ليلية)"]);
           });
         });
         const ws2 = XLSX.utils.aoa_to_sheet(s2);
@@ -33843,7 +34089,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           tr:nth-child(even) td { background: #faf5f4; }
         </style></head><body>
         <h2>شركة العبد للأغذية — ${escHtml(data.title)}</h2>
-        <div class="sub">تاريخ الاستخراج: ${escHtml(getTodayIso())} • عدد السائقين: ${data.rows.length}</div>
+        <div class="sub">تاريخ الاستخراج: ‎${escHtml(formatDateDMY(getTodayIso()))}‎ • عدد السائقين: ${data.rows.length}</div>
         <table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>
       </body></html>`;
       const prevFrame = document.getElementById("__dirPrintIframe");
@@ -34510,7 +34756,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     }
     function elabdUpdateAlertsBadge() {
       try {
-        var ids = ['chipLicAlertCount', 'chipHcAlertCount', 'chipAbsOnlyCount', 'chipPenOnlyCount', 'chipSickMonthCount', 'chipOtAlarmCount'];
+        var ids = ['chipLicAlertCount', 'chipHcAlertCount', 'chipProbation3mCount', 'chipAbsOnlyCount', 'chipPenOnlyCount', 'chipSickMonthCount', 'chipOtAlarmCount'];
         var total = 0;
         ids.forEach(function (id) {
           var el = document.getElementById(id);
