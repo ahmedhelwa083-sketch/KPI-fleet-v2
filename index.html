@@ -5678,7 +5678,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
         </button>
         <input type="url" id="cloudSyncUrlInput" class="hidden" aria-hidden="true" tabindex="-1" onchange="saveCloudSyncUrl(this.value)">
         <div class="adv-cloud-pair">
-          <button type="button" class="btn adv-cloud-btn adv-cloud-push" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.push(false) : cloudPushNow(true))">☁️ حفظ على السحابة</button>
+          <button type="button" class="btn adv-cloud-btn adv-cloud-push" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.push(false, true) : cloudPushNow(true))">☁️ حفظ على السحابة</button>
           <button type="button" class="btn adv-cloud-btn adv-cloud-pull" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.pull(false) : cloudPullNow(true))">⬇️ سحب من السحابة</button>
         </div>
         <button type="button" class="btn btn-soft mobile-only-intro-btn" style="padding:7px 12px; font-size:0.78rem; font-weight:800; grid-column:1 / -1; width:100%;" onclick="openPresentationModal()">📖 مقدمة وشرح المنظومة</button>
@@ -19325,7 +19325,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const __tryFsAutoPull = () => {
           if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && window.firebase && firebase.firestore) {
             window.ElAbdFirestore.pull(true).catch(() => {});
-          } else if (__fsTries < 15) {
+          } else if (__fsTries < 75) {
             __fsTries++;
             setTimeout(__tryFsAutoPull, 200);
           } else if (!__rtFallbackFired && state.cloudSyncUrl && !(typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits)) {
@@ -19334,6 +19334,21 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           }
         };
         __tryFsAutoPull();
+        if (!window.__elabdVisPullAttached) {
+          window.__elabdVisPullAttached = true;
+          let _lastVisPullAt = 0;
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState !== "visible") return;
+            const now = Date.now();
+            if (now - _lastVisPullAt < 10000) return;
+            if (typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits) return;
+            if (navigator.onLine === false) return;
+            if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && window.firebase && firebase.firestore) {
+              _lastVisPullAt = now;
+              window.ElAbdFirestore.pull(true).catch(() => {});
+            }
+          });
+        }
       }, 600);
     }
 
@@ -28163,7 +28178,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   }
 
 let _fsActivePushPromise = null;
-  async function pushToFirestore(forceAll = false) {
+  async function pushToFirestore(forceAll = false, isManual = false) {
     if (_fsBusy && _fsActivePushPromise) {
       if (forceAll) showFsToast('⏳ فيه عملية رفع شغالة حالياً — استنى لحظة...', '#b45309');
       return _fsActivePushPromise;
@@ -28237,16 +28252,17 @@ let _fsActivePushPromise = null;
               window._lastFsMetaUpdatedAt = remoteUpdatedAt;
               try { localStorage.setItem('elabd_last_fs_updated_at', String(remoteUpdatedAt)); } catch (_) {}
             } else if (_knownPushFsAt > 0 && (remoteUpdatedAt - _knownPushFsAt) > 1500) {
-              const msgNewer = '⚠️ توجد نسخة أحدث مرفوعة على Firestore من جهاز آخر — اسحب من السحابة أولاً لحماية التعديلات.';
-              if (!forceAll) {
+              const _fmtTs = (ms) => { try { return ms ? new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—'; } catch (_) { return '—'; } };
+              const msgNewer = `⚠️ توجد نسخة على السحابة بتوقيت مختلف\nالسحابة: ${_fmtTs(remoteUpdatedAt)}  |  جهازك: ${_fmtTs(_knownPushFsAt)}`;
+              if (!forceAll && !isManual) {
                 clearTimeout(safetyTimer);
                 _fsBusy = false;
                 _fsActivePushPromise = null;
                 setFsBusy(false, 'محمي');
-                showFsToast(msgNewer, '#b45309');
+                showFsToast('⚠️ توجد نسخة أحدث على السحابة — افتح «حفظ على السحابة» لاختيار الإجراء', '#b45309');
                 return false;
               }
-              const okNewer = confirm(msgNewer + '\nهل تريد الكتابة فوق النسخة الأحدث؟ (اضغط Cancel للسحب أولاً)');
+              const okNewer = confirm(msgNewer + '\n\nOK = ارفع نسختي الحالية فوق السحابة\nCancel = إلغاء (لسحب نسخة السحابة أولاً)');
               if (!okNewer) {
                 clearTimeout(safetyTimer);
                 _fsBusy = false;
@@ -28531,11 +28547,13 @@ if ('serviceWorker' in navigator) {
         } catch (_) {}
       };
       window.__fmtTimeEn = function(val) {
+        const raw = String(val || "");
+        if (!/[\d٠-٩]/.test(raw)) return raw;
         const map = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
-        let out = String(val || "")
+        let out = raw
           .replace(/[٠-٩]/g, ch => map[ch] || ch)
-          .replace(/\s*ص(?=$|\s|\))/g, " AM")
-          .replace(/\s*م(?=$|\s|\))/g, " PM")
+          .replace(/(\d{1,2}:\d{2})\s*ص(?=$|\s|\))/g, "$1 AM")
+          .replace(/(\d{1,2}:\d{2})\s*م(?=$|\s|\))/g, "$1 PM")
           .replace(/\b0([1-9]):/g, "$1:");
         // Extract just the time token for compact lamp beside Save button
         const tm = out.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i);
