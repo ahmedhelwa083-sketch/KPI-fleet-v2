@@ -11715,11 +11715,13 @@ function doPost(e) {
           dotEl.style.background = "#f59e0b";
           dotEl.style.boxShadow = "0 0 8px #f59e0b";
           txtEl.setAttribute("dir", "rtl");
+          txtEl.style.unicodeBidi = "";
           txtEl.textContent = "جارٍ...";
         } else if (saveOk && saveOk !== "pending") {
           dotEl.style.background = "#22c55e";
           dotEl.style.boxShadow = "0 0 8px #22c55e";
           txtEl.setAttribute("dir", "ltr");
+          txtEl.style.unicodeBidi = "";
           let rawT = customTimeStr || "";
           if (!rawT && typeof state !== "undefined" && state && state.lastSavedAt) {
             rawT = String(state.lastSavedAt);
@@ -11758,6 +11760,8 @@ function doPost(e) {
       }
       const hdrCnt = document.getElementById("hdrDriversCount");
       if (hdrCnt) hdrCnt.textContent = state.drivers.length;
+      const fldCnt = document.getElementById("folderDriversCount");
+      if (fldCnt) fldCnt.textContent = state.drivers.length;
       const chipAll = document.getElementById("chipAllCount");
       if (chipAll) chipAll.textContent = state.drivers.length;
       const archCnt = Array.isArray(state.archivedDrivers) ? state.archivedDrivers.length : 0;
@@ -17306,7 +17310,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           try {
             const _dev = /Mobi|Android|iPhone/i.test(navigator.userAgent || '') ? 'موبايل' : 'PC';
             localStorage.setItem('elabd_last_cloud_verified_meta', JSON.stringify({ at: _lastSyncedCloudEpoch, dev: _dev, count: state.drivers.length }));
-            localStorage.setItem('elabd_last_fs_updated_at', String(_lastSyncedCloudEpoch));
+            localStorage.setItem('elabd_last_rtdb_updated_at', String(_lastSyncedCloudEpoch));
           } catch (_) {}
           _hasLocalUnpushedEdits = false;
           if (showToastMsg) {
@@ -17494,7 +17498,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
         const saved = state;
         let removedCount = 0;
-        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty", "elabd_pre_push_meta_backup", "elabd_pre_push_meta_at", "elabd_last_fs_updated_at", "elabd_last_fs_sigs", "elabd_last_fs_pending_at", "elabd_last_cloud_verified_meta"]);
+        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty", "elabd_pre_push_meta_backup", "elabd_pre_push_meta_at", "elabd_last_fs_updated_at", "elabd_last_rtdb_updated_at", "elabd_last_fs_sigs", "elabd_last_fs_pending_at", "elabd_last_cloud_verified_meta"]);
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
           if (!k || keepKeys.has(k)) continue;
@@ -20141,7 +20145,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             const val = ann.hasQuota ? String(ann.quota) : "";
             return `<tr>
               <td><strong>${escHtml(d.code)}</strong></td>
-              <td style="text-align:right;">${escHtml(d.name)}</td>
+              <td style="text-align:center;">${escHtml(d.name)}</td>
               <td><input type="number" step="0.5" min="0" max="120" class="input bulk-quota-inp" data-code="${escAttr(d.code)}" value="${escAttr(val)}" placeholder="غير محدد" style="width:92px; padding:3px 6px; text-align:center;"></td>
               <td style="font-weight:800; color:#1e40af;">${ann.compOffRemaining}</td>
               <td style="font-weight:800;">${ann.used}</td>
@@ -22353,7 +22357,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const penCount = getDriverBehavioralLogs(d.code).filter(b => b.type === "penalty" && String(b.date || "") >= startIso && String(b.date || "") <= endIso).length;
         const ot = calculateMonthOvertime(d.code, mStr).monthOtHours;
         return `<tr>
-          <td style="text-align:center;">${idx + 1}</td><td style="text-align:center;">${escHtml(d.code)}</td><td style="text-align:right; padding:4px 10px;">${escHtml(formatDriverShortName(d.name, d.code))}</td>
+          <td style="text-align:center;">${idx + 1}</td><td style="text-align:center;">${escHtml(d.code)}</td><td style="text-align:center; padding:4px 10px;">${escHtml(formatDriverShortName(d.name, d.code))}</td>
           <td style="text-align:center;">${abs}</td><td style="text-align:center;">${sick}</td><td style="text-align:center;">${unpaid}</td><td style="text-align:center;">${susp}</td><td style="text-align:center;">${penCount}</td><td style="text-align:center;">${ot.toFixed(2)}</td>
         </tr>`;
       }).join("");
@@ -25714,16 +25718,18 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           ? `<button type="button" class="quick-renew-btn" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', false)">↺ إلغاء</button>`
           : `<button type="button" class="quick-renew-btn" style="background:#dcfce7;color:#166534;border-color:#86efac;" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', true)">✓ تم التقييم</button>`;
         return `<tr style="cursor:pointer;" onclick="closeProbationEvalModal(); openDriver('${escAttr(d.code)}')">
-          <td style="text-align:center;font-weight:700;white-space:nowrap;">${escHtml(d.code)}</td>
-          <td style="text-align:right;font-weight:600;white-space:nowrap;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td>
-          <td style="text-align:center;font-weight:700;white-space:nowrap;direction:ltr;">${escHtml(formatDateDMY(p.evalIso))}</td>
+          <td style="text-align:center;font-weight:700;white-space:nowrap;padding:6px 4px;">${escHtml(d.code)}</td>
+          <td style="text-align:right;font-weight:600;white-space:nowrap;padding:6px 6px;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td>
+          <td style="text-align:center;font-weight:700;white-space:nowrap;direction:ltr;padding:6px 4px;">${escHtml(formatDateDMY(p.evalIso))}</td>
+          <td style="text-align:center;white-space:nowrap;padding:4px;" onclick="event.stopPropagation();">${actionHtml}</td>
         </tr>`;
       }).join("");
       body.innerHTML = `<div style="overflow-x:auto;"><table class="prob-eval-tbl" style="width:100%;border-collapse:collapse;font-size:0.78rem;">
         <thead><tr style="background:#8e2f36;color:#fff;">
-          <th style="padding:7px 8px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">الكود</th>
-          <th style="padding:7px 10px;border:1px solid #d9c39a;text-align:right;white-space:nowrap;">اسم السائق</th>
-          <th style="padding:7px 8px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">تاريخ التقييم</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">الكود</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:right;white-space:nowrap;">اسم السائق</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">التقييم</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">إجراء</th>
         </tr></thead>
         <tbody>${rows}</tbody>
       </table></div>`;
@@ -25836,12 +25842,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       const prevLastDay = new Date(Date.UTC(prevY, prevM, 0)).getUTCDate();
       if (cycleKey === "cal") {
         const curLastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-        return { startIso: `${ymCur}-01`, endIso: `${ymCur}-${String(curLastDay).padStart(2,"0")}`, label: `01/${String(m).padStart(2,"0")} ← ${String(curLastDay).padStart(2,"0")}/${String(m).padStart(2,"0")}` };
+        return { startIso: `${ymCur}-01`, endIso: `${ymCur}-${String(curLastDay).padStart(2,"0")}`, label: `\u200E01/${String(m).padStart(2,"0")}\u200E ← \u200E${String(curLastDay).padStart(2,"0")}/${String(m).padStart(2,"0")}\u200E` };
       }
-      if (cycleKey === "p1") return { startIso: `${ymPrev}-16`, endIso: `${ymPrev}-25`, label: `16/${String(prevM).padStart(2,"0")} ← 25/${String(prevM).padStart(2,"0")}` };
-      if (cycleKey === "p2") return { startIso: `${ymPrev}-26`, endIso: `${ymCur}-05`, label: `26/${String(prevM).padStart(2,"0")} ← 05/${String(m).padStart(2,"0")}` };
-      if (cycleKey === "p3") return { startIso: `${ymCur}-06`, endIso: `${ymCur}-15`, label: `06/${String(m).padStart(2,"0")} ← 15/${String(m).padStart(2,"0")}` };
-      return { startIso: `${ymPrev}-16`, endIso: `${ymCur}-15`, label: `16/${String(prevM).padStart(2,"0")} ← 15/${String(m).padStart(2,"0")}` };
+      if (cycleKey === "p1") return { startIso: `${ymPrev}-16`, endIso: `${ymPrev}-25`, label: `\u200E16/${String(prevM).padStart(2,"0")}\u200E ← \u200E25/${String(prevM).padStart(2,"0")}\u200E` };
+      if (cycleKey === "p2") return { startIso: `${ymPrev}-26`, endIso: `${ymCur}-05`, label: `\u200E26/${String(prevM).padStart(2,"0")}\u200E ← \u200E05/${String(m).padStart(2,"0")}\u200E` };
+      if (cycleKey === "p3") return { startIso: `${ymCur}-06`, endIso: `${ymCur}-15`, label: `\u200E06/${String(m).padStart(2,"0")}\u200E ← \u200E15/${String(m).padStart(2,"0")}\u200E` };
+      return { startIso: `${ymPrev}-16`, endIso: `${ymCur}-15`, label: `\u200E16/${String(prevM).padStart(2,"0")}\u200E ← \u200E15/${String(m).padStart(2,"0")}\u200E` };
     }
 
     function computeOpsPeriodSnapshot(monthStr, cycleKey, plannedOtPerDriver, kmTarget) {
@@ -28217,7 +28223,7 @@ let _fsActivePushPromise = null;
       try {
         const metaSnap = await Promise.race([
           db.collection('fleet_v2').doc('meta').get(),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('guard-timeout')), 3500))
+          new Promise((_, rej) => setTimeout(() => rej(new Error('guard-timeout')), 10000))
         ]);
         if (metaSnap && metaSnap.exists) {
           _remoteMetaDocData = metaSnap.data() || null;
@@ -35680,5 +35686,98 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     }
   }
 </style>
+
+
+<style id="v60FinalAuditFixes">
+  /* P1: Larger touch-friendly date stepper buttons on mobile (28x19px inside 44px pill) */
+  @media (max-width: 900px) {
+    html body #dailyReadinessBar .rd-date-pill {
+      height: 44px !important;
+      min-height: 44px !important;
+      max-height: 44px !important;
+      padding: 0 4px !important;
+      gap: 3px !important;
+    }
+    html body #dailyReadinessBar #readinessDateLbl {
+      height: 42px !important;
+      min-height: 42px !important;
+      max-height: 42px !important;
+      line-height: 42px !important;
+      font-size: 0.84rem !important;
+      padding: 0 6px !important;
+    }
+    html body #dailyReadinessBar .rd-date-pill .date-stepper-col,
+    html body .home-search-dock .global-date-pill .date-stepper-col,
+    html body .home-search-dock .date-stepper-col {
+      height: 40px !important;
+      min-height: 40px !important;
+      max-height: 40px !important;
+      width: 28px !important;
+      gap: 2px !important;
+    }
+    html body #dailyReadinessBar .rd-date-pill .date-step-btn,
+    html body .home-search-dock .global-date-pill .date-step-btn,
+    html body .home-search-dock .date-step-btn {
+      width: 28px !important;
+      min-width: 28px !important;
+      max-width: 28px !important;
+      height: 19px !important;
+      min-height: 19px !important;
+      max-height: 19px !important;
+      flex: 0 0 19px !important;
+      font-size: 0.68rem !important;
+      border-radius: 4px !important;
+    }
+
+    /* P2: Prevent 'منتهية' badge clipping on mobile in lic_alert & hc_alert tables */
+    html body .isp-table-alert col.isp-col-name {
+      width: 52% !important;
+    }
+    html body .isp-table-alert col.isp-col-date {
+      width: 25% !important;
+    }
+    html body .isp-table-alert col.isp-col-status {
+      width: 23% !important;
+    }
+    html body .isp-table-alert td .isp-badge {
+      font-size: 0.62rem !important;
+      padding: 2px 5px !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      white-space: nowrap !important;
+      display: inline-block !important;
+    }
+
+    /* Extra: Prevent 'الفترة' select text clipping in Ops Analytics on mobile */
+    html body #opsAnalyticsModal select {
+      font-size: 0.72rem !important;
+      padding-left: 18px !important;
+      padding-right: 6px !important;
+    }
+  }
+</style>
+<script id="v60BootSyncFix">
+  (function () {
+    function syncV60Boot() {
+      try {
+        var inp = document.getElementById("globalDateTextInput");
+        if (inp && !String(inp.value || "").trim()) {
+          var iso = (typeof activeDay !== "undefined" && activeDay) ? activeDay : (typeof getTodayIso === "function" ? getTodayIso() : "");
+          if (iso && typeof formatDateDMY === "function") inp.value = formatDateDMY(iso);
+        }
+        var fld = document.getElementById("folderDriversCount");
+        if (fld && typeof state !== "undefined" && Array.isArray(state.drivers)) {
+          fld.textContent = state.drivers.length;
+        }
+      } catch (_) {}
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () { setTimeout(syncV60Boot, 150); });
+    } else {
+      setTimeout(syncV60Boot, 150);
+    }
+    window.addEventListener("load", function () { setTimeout(syncV60Boot, 400); });
+  })();
+</script>
 
 </body></html>
