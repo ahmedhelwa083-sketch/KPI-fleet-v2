@@ -4854,11 +4854,31 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
   function getWords(s) {
     return String(s || '').trim().split(/\s+/).filter(Boolean);
   }
+  const COMPOUND_PREFIX_RE = /^(عبد|ابو|ابن|بن|بنت|ال)$/;
+  function getNameParts(s) {
+    const raw = getWords(s);
+    const parts = [];
+    for (let i = 0; i < raw.length; i++) {
+      const w = raw[i];
+      const nw = normPart(w);
+      if (i + 1 < raw.length && (nw === 'عبد' || nw === 'ابو' || nw === 'ابن' || nw === 'بن' || nw === 'بنت' || nw === 'ال')) {
+        // Avoid merging standalone 'ال' unless followed by a name word; always merge compound prefixes like عبد / أبو / ابن
+        if (nw !== 'ال' || w === 'آل') {
+          parts.push(w + ' ' + raw[i + 1]);
+          i++;
+          continue;
+        }
+      }
+      parts.push(w);
+    }
+    return parts;
+  }
+  window.getCompoundNameParts = getNameParts;
   window.formatDriverShortName = function(rawName, driverCode, omitCode) {
     const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
     if (!clean) return '';
-    const words = getWords(clean);
-    if (words.length <= 3) return clean;
+    const words = getNameParts(clean);
+    if (words.length <= 3) return words.join(' ');
     const triRaw = words.slice(0, 3).join(' ');
     const triNorm = normPart(triRaw);
     const codeStr = String(driverCode || '').trim();
@@ -4870,7 +4890,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
       if (pool.length > 0) {
         const matches = pool.filter(d => {
           if (!d || !d.name) return false;
-          const dw = getWords(d.name);
+          const dw = getNameParts(d.name);
           if (dw.length < 3) return false;
           return normPart(dw.slice(0, 3).join(' ')) === triNorm;
         });
@@ -4878,7 +4898,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
           const triAlt = words[0] + ' ' + words[1] + ' ' + words[words.length - 1];
           const triAltNorm = normPart(triAlt);
           const altMatches = matches.filter(d => {
-            const dw = getWords(d.name);
+            const dw = getNameParts(d.name);
             return dw.length >= 3 && normPart(dw[0] + ' ' + dw[1] + ' ' + dw[dw.length - 1]) === triAltNorm;
           });
           if (altMatches.length <= 1) return triAlt;
@@ -5658,7 +5678,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
         </button>
         <input type="url" id="cloudSyncUrlInput" class="hidden" aria-hidden="true" tabindex="-1" onchange="saveCloudSyncUrl(this.value)">
         <div class="adv-cloud-pair">
-          <button type="button" class="btn adv-cloud-btn adv-cloud-push" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.push(true) : cloudPushNow(true))">☁️ حفظ على السحابة</button>
+          <button type="button" class="btn adv-cloud-btn adv-cloud-push" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.push(false) : cloudPushNow(true))">☁️ حفظ على السحابة</button>
           <button type="button" class="btn adv-cloud-btn adv-cloud-pull" onclick="(window.ElAbdFirestore ? window.ElAbdFirestore.pull(false) : cloudPullNow(true))">⬇️ سحب من السحابة</button>
         </div>
         <button type="button" class="btn btn-soft mobile-only-intro-btn" style="padding:7px 12px; font-size:0.78rem; font-weight:800; grid-column:1 / -1; width:100%;" onclick="openPresentationModal()">📖 مقدمة وشرح المنظومة</button>
@@ -11728,6 +11748,7 @@ function doPost(e) {
           dotEl.style.background = "#ef4444";
           dotEl.style.boxShadow = "0 0 8px #ef4444";
           txtEl.setAttribute("dir", "rtl");
+          txtEl.style.unicodeBidi = "isolate";
           txtEl.textContent = "لم يُحفظ!";
         }
       }
@@ -13515,7 +13536,7 @@ function doPost(e) {
           rows.sort((a, b) => a.p.daysLeft - b.p.daysLeft || String(a.d.code).localeCompare(String(b.d.code)));
           const tbodyHtml = rows.length
             ? rows.map(({ d, p }) => {
-                return `<tr onclick="openDriver('${escAttr(d.code)}')"><td style="width:16%;text-align:center;">${escHtml(d.code)}</td><td class="isp-name" style="width:56%;white-space:normal !important;text-overflow:clip !important;overflow:visible !important;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td><td style="width:28%;text-align:center;font-weight:800;">${escHtml(formatDateDMY(p.evalIso))}</td></tr>`;
+                return `<tr onclick="openDriver('${escAttr(d.code)}')"><td style="width:16%;text-align:center;">${escHtml(d.code)}</td><td class="isp-name" style="width:56%;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td><td style="width:28%;text-align:center;font-weight:800;">${escHtml(formatDateDMY(p.evalIso))}</td></tr>`;
               }).join("")
             : `<tr><td colspan="3" class="isp-empty">لا يوجد سائقون مستحقون للتقييم حالياً.</td></tr>`;
           _issPanel.innerHTML = `
@@ -17284,8 +17305,17 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           if (tm2) clearTimeout(tm2);
           if (!res.ok) throw new Error("http " + res.status);
           _lastSyncedCloudEpoch = Number(state.savedAtEpoch) || Date.now();
+          try {
+            const _dev = /Mobi|Android|iPhone/i.test(navigator.userAgent || '') ? 'موبايل' : 'PC';
+            localStorage.setItem('elabd_last_cloud_verified_meta', JSON.stringify({ at: _lastSyncedCloudEpoch, dev: _dev, count: state.drivers.length }));
+            localStorage.setItem('elabd_last_fs_updated_at', String(_lastSyncedCloudEpoch));
+          } catch (_) {}
           _hasLocalUnpushedEdits = false;
-          if (showToastMsg) toast(`☁️✓ تم الحفظ على السحابة بنجاح (${state.drivers.length} سائق)`);
+          if (showToastMsg) {
+            const _devLbl = /Mobi|Android|iPhone/i.test(navigator.userAgent || '') ? 'موبايل' : 'PC';
+            const _t = new Date(_lastSyncedCloudEpoch).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            toast(`☁️✓ تم تأكيد الحفظ على السحابة (${_devLbl} • ${_t} • ${state.drivers.length} سائق)`);
+          }
           return true;
         }
         const ctrl2 = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -28160,7 +28190,7 @@ let _fsActivePushPromise = null;
       return;
     }
     _fsBusy = true;
-    const safetyTimer = setTimeout(() => { _fsBusy = false; _fsActivePushPromise = null; window._lastFsError = 'انتهت مهلة الاتصال'; setFsBusy(false, 'Firestore'); }, 36000);
+    const safetyTimer = setTimeout(() => { _fsBusy = false; _fsActivePushPromise = null; window._lastFsError = 'انتهت مهلة الاتصال'; setFsBusy(false, 'Firestore'); }, 95000);
     try {
       const localDriverCount = Array.isArray(state.drivers) ? state.drivers.length : 0;
       if (localDriverCount === 0) {
@@ -28201,7 +28231,12 @@ let _fsActivePushPromise = null;
               }
             }
             const _knownPushFsAt = Math.max(Number(window._lastFsMetaUpdatedAt || 0), Number((() => { try { return localStorage.getItem('elabd_last_fs_updated_at') || 0; } catch (_) { return 0; } })()));
-            if (_knownPushFsAt > 0 && remoteUpdatedAt > _knownPushFsAt) {
+            const _selfPendingFsAt = Math.max(Number(window._lastFsPendingPushAt || 0), Number((() => { try { return localStorage.getItem('elabd_last_fs_pending_at') || 0; } catch (_) { return 0; } })()));
+            const _isOwnTimedOutUpload = _selfPendingFsAt > 0 && Math.abs(remoteUpdatedAt - _selfPendingFsAt) <= 5000;
+            if (_isOwnTimedOutUpload) {
+              window._lastFsMetaUpdatedAt = remoteUpdatedAt;
+              try { localStorage.setItem('elabd_last_fs_updated_at', String(remoteUpdatedAt)); } catch (_) {}
+            } else if (_knownPushFsAt > 0 && (remoteUpdatedAt - _knownPushFsAt) > 1500) {
               const msgNewer = '⚠️ توجد نسخة أحدث مرفوعة على Firestore من جهاز آخر — اسحب من السحابة أولاً لحماية التعديلات.';
               if (!forceAll) {
                 clearTimeout(safetyTimer);
@@ -28276,11 +28311,12 @@ let _fsActivePushPromise = null;
 
       setFsBusy(true, 'جارٍ الحفظ...');
       if (forceAll) showFsToast(`⏳ جارٍ رفع البيانات (${opsCount} تحديث)...`, '#1d4ed8');
+      try { window._lastFsPendingPushAt = Number(_newPushUpdatedAt || 0); if (_newPushUpdatedAt) localStorage.setItem('elabd_last_fs_pending_at', String(_newPushUpdatedAt)); } catch (_) {}
       const _cp = batch.commit();
       _cp.catch(() => {});
       const _cpWithTimeout = Promise.race([
         _cp,
-        new Promise((_, rej) => setTimeout(() => rej(new Error('commit-timeout')), 30000))
+        new Promise((_, rej) => setTimeout(() => rej(new Error('commit-timeout')), 90000))
       ]);
       _fsActivePushPromise = _cpWithTimeout.then(() => true).catch(() => false);
       await _cpWithTimeout;
@@ -28293,7 +28329,7 @@ let _fsActivePushPromise = null;
           }).catch(() => {});
         } catch (_) {}
       }
-      if (_pendingMetaSig !== null) { _lastFsSigs.meta = _pendingMetaSig; window._lastFsMetaUpdatedAt = _newPushUpdatedAt; try { localStorage.setItem('elabd_last_fs_updated_at', String(_newPushUpdatedAt)); } catch (_) {} }
+      if (_pendingMetaSig !== null) { _lastFsSigs.meta = _pendingMetaSig; window._lastFsMetaUpdatedAt = _newPushUpdatedAt; try { if (typeof _lastSyncedCloudEpoch !== 'undefined') _lastSyncedCloudEpoch = Math.max(_lastSyncedCloudEpoch, _newPushUpdatedAt); localStorage.setItem('elabd_last_fs_updated_at', String(_newPushUpdatedAt)); const _dev = /Mobi|Android|iPhone/i.test(navigator.userAgent || '') ? 'موبايل' : 'PC'; localStorage.setItem('elabd_last_cloud_verified_meta', JSON.stringify({ at: _newPushUpdatedAt, dev: _dev, count: (typeof state !== 'undefined' && Array.isArray(state.drivers)) ? state.drivers.length : 0 })); } catch (_) {} }
       Object.assign(_lastFsSigs.kpi, _pendingKpiSigs);
       Object.assign(_lastFsSigs.logs, _pendingLogSigs);
       persistFsSigs();
