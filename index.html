@@ -5589,7 +5589,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     <!-- 6 تابات متساوية الحجم بأيقونات -->
     <div class="export-strip no-print" style="margin-top:0; margin-bottom:10px; background:transparent; border:none; padding:0; box-shadow:none;">
       <div class="main-nav-tabs">
-        <button type="button" id="mainTabBtn_save" class="main-nav-btn active" onclick="switchMainToolbarTab('save')">
+        <button type="button" id="mainTabBtn_save" class="main-nav-btn active" onclick="window.__goHomeResetAll ? window.__goHomeResetAll() : switchMainToolbarTab('save')">
           <span class="nav-ico-box"><svg class="ms-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span>
           <span>الرئيسية</span>
         </button>
@@ -10465,6 +10465,22 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <div class="admin-hub-col">
           <div class="admin-hub-col-title">👥 شؤون السائقين والبيانات</div>
           <div class="admin-hub-col-list">
+          <div id="monthlyHrMovementCard" class="admin-hub-card" style="cursor:default; pointer-events:auto; background:#fdf8f6; border:1px solid #d8bbb5;">
+            <div class="admin-hub-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <span>📈 حركة السائقين</span>
+              <span id="monthlyHrMonthLbl" style="font-size:0.74rem; font-weight:800; color:#8e2f36; direction:ltr;">--/--</span>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center;">
+              <div style="background:#ffffff; border:1px solid #bbf7d0; border-radius:8px; padding:6px 4px;">
+                <div style="font-size:0.68rem; font-weight:700; color:#166534;">المعينون</div>
+                <div id="monthlyHiresCount" style="font-size:1.15rem; font-weight:900; color:#15803d;">0</div>
+              </div>
+              <div style="background:#ffffff; border:1px solid #fecaca; border-radius:8px; padding:6px 4px;">
+                <div style="font-size:0.68rem; font-weight:700; color:#991b1b;">منتهيو الخدمة</div>
+                <div id="monthlyTermsCount" style="font-size:1.15rem; font-weight:900; color:#b91c1c;">0</div>
+              </div>
+            </div>
+          </div>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openNewDriverModal)">
           <div class="admin-hub-card-title">تعيين سائق جديد</div>
           <div class="admin-hub-card-desc">إضافة سائق جديد للمنظومة</div>
@@ -13655,10 +13671,10 @@ function doPost(e) {
           sickRows.sort((a, b) => b.sd - a.sd || String(a.d.code).localeCompare(String(b.d.code)));
           const sHtml = sickRows.length
             ? sickRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-val-sick">${r.sd} يوم</td></tr>`).join("")
-            : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي مسجّلة حتى ${escHtml(formatDateDMY(refIso))}.</td></tr>`;
+            : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي في شهر ${Number(mStr.slice(5, 7))}.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
-              <div class="isp-title">🏥 كشف المرضي لشهر ${escHtml(mStr)} حتى ${escHtml(formatDateDMY(refIso))} — إجمالي ${totalSickDays} يوم (${sickRows.length} سائق)</div>
+              <div class="isp-title">🏥 مرضي شهر ${Number(mStr.slice(5, 7))} — ${totalSickDays} يوم (${sickRows.length} سائق)</div>
               <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
             </div>
             <div class="isp-card isp-card-sick">
@@ -20187,7 +20203,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return `<tr>
           <td>${idx + 1}</td>
           <td>${escHtml(d.code)}</td>
-          <td style="text-align:right;">${escHtml(d.name)}</td>
+          <td style="text-align:center;">${escHtml(d.name)}</td>
           <td>${ann.hasQuota ? ann.quota : ""}</td>
           <td>${ann.compOffEarned}</td>
           <td>${ann.compOffRemaining}</td>
@@ -20562,13 +20578,11 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function getDriverMonthSickDays(code, dayIso) {
       const refIso = String(dayIso || activeDay || getTodayIso()).trim();
       const monthStr = refIso.slice(0, 7);
-      const maxDay = parseInt(refIso.slice(8, 10), 10) || 31;
       const dLogs = (state.logs && state.logs[String(code)]) || {};
       let cnt = 0;
       for (const dt of Object.keys(dLogs)) {
         if (!dt || !dt.startsWith(monthStr + "-")) continue;
-        const dd = parseInt(dt.slice(8, 10), 10) || 0;
-        if (dd >= 1 && dd <= maxDay && dLogs[dt] && dLogs[dt].dayStatus === "sick") cnt += 1;
+        if (dLogs[dt] && dLogs[dt].dayStatus === "sick") cnt += 1;
       }
       return cnt;
     }
@@ -25704,32 +25718,17 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return;
       }
       const rows = list.map(({ d, p }) => {
-        let statusHtml = "";
-        if (p.status === "overdue") {
-          statusHtml = `<span style="color:#b91c1c; font-weight:800;">🚨 متأخر ${Math.abs(p.daysLeft)} يوم</span>`;
-        } else if (p.status === "due_soon") {
-          statusHtml = `<span style="color:#b45309; font-weight:800;">⚠️ باقي ${p.daysLeft === 0 ? "اليوم" : p.daysLeft + " يوم"}</span>`;
-        } else if (p.status === "evaluated") {
-          statusHtml = `<span style="color:#15803d; font-weight:800;">✓ تم التقييم${p.evalDate ? " (" + formatDateDMY(p.evalDate) + ")" : ""}</span>`;
-        } else {
-          statusHtml = `<span style="color:#475569; font-weight:700;">باقي ${p.daysLeft} يوم (تنبيه من ${formatDateDMY(p.alertStartIso)})</span>`;
-        }
-        const actionHtml = p.status === "evaluated"
-          ? `<button type="button" class="quick-renew-btn" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', false)">↺ إلغاء</button>`
-          : `<button type="button" class="quick-renew-btn" style="background:#dcfce7;color:#166534;border-color:#86efac;" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', true)">✓ تم التقييم</button>`;
         return `<tr style="cursor:pointer;" onclick="closeProbationEvalModal(); openDriver('${escAttr(d.code)}')">
-          <td style="text-align:center;font-weight:700;white-space:nowrap;padding:6px 4px;">${escHtml(d.code)}</td>
-          <td style="text-align:right;font-weight:600;white-space:nowrap;padding:6px 6px;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td>
-          <td style="text-align:center;font-weight:700;white-space:nowrap;direction:ltr;padding:6px 4px;">${escHtml(formatDateDMY(p.evalIso))}</td>
-          <td style="text-align:center;white-space:nowrap;padding:4px;" onclick="event.stopPropagation();">${actionHtml}</td>
+          <td style="text-align:center;font-weight:700;white-space:nowrap;padding:7px 6px;">${escHtml(d.code)}</td>
+          <td style="text-align:right;font-weight:600;white-space:nowrap;padding:7px 8px;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td>
+          <td style="text-align:center;font-weight:700;white-space:nowrap;direction:ltr;padding:7px 6px;">${escHtml(formatDateDMY(p.evalIso))}</td>
         </tr>`;
       }).join("");
-      body.innerHTML = `<div style="overflow-x:auto;"><table class="prob-eval-tbl" style="width:100%;border-collapse:collapse;font-size:0.78rem;">
+      body.innerHTML = `<div style="overflow-x:auto;"><table class="prob-eval-tbl" style="width:100%;border-collapse:collapse;font-size:0.80rem;">
         <thead><tr style="background:#8e2f36;color:#fff;">
           <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">الكود</th>
-          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:right;white-space:nowrap;">اسم السائق</th>
-          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">التقييم</th>
-          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">إجراء</th>
+          <th style="padding:7px 8px;border:1px solid #d9c39a;text-align:right;white-space:nowrap;">اسم السائق</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">تاريخ التقييم</th>
         </tr></thead>
         <tbody>${rows}</tbody>
       </table></div>`;
@@ -35777,6 +35776,214 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       setTimeout(syncV60Boot, 150);
     }
     window.addEventListener("load", function () { setTimeout(syncV60Boot, 400); });
+  })();
+</script>
+
+
+<style id="v61UnifiedAuditFixes">
+  /* 1. Unified sleek 36px date pill & steppers inside BOTH top bar and تمام اليوم on mobile */
+  @media (max-width: 900px) {
+    html body #dailyReadinessBar .rd-date-pill,
+    html body .home-search-dock .global-date-pill {
+      height: 36px !important;
+      min-height: 36px !important;
+      max-height: 36px !important;
+      padding: 0 5px !important;
+      gap: 3px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+    html body #dailyReadinessBar #readinessDateLbl {
+      height: 34px !important;
+      min-height: 34px !important;
+      max-height: 34px !important;
+      line-height: 34px !important;
+      font-size: 0.82rem !important;
+      padding: 0 5px !important;
+    }
+    html body #dailyReadinessBar .rd-date-pill .date-stepper-col,
+    html body .home-search-dock .global-date-pill .date-stepper-col,
+    html body .home-search-dock .date-stepper-col {
+      height: 30px !important;
+      min-height: 30px !important;
+      max-height: 30px !important;
+      width: 24px !important;
+      gap: 2px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      flex-shrink: 0 !important;
+    }
+    html body #dailyReadinessBar .rd-date-pill .date-step-btn,
+    html body .home-search-dock .global-date-pill .date-step-btn,
+    html body .home-search-dock .date-step-btn {
+      width: 24px !important;
+      min-width: 24px !important;
+      max-width: 24px !important;
+      height: 14px !important;
+      min-height: 14px !important;
+      max-height: 14px !important;
+      flex: 0 0 14px !important;
+      font-size: 0.56rem !important;
+      line-height: 1 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-radius: 3px !important;
+      border: 1px solid #d8bbb5 !important;
+      background: #fdf8f6 !important;
+      box-sizing: border-box !important;
+    }
+    html body #dailyReadinessBar .readiness-head {
+      min-height: 36px !important;
+      align-items: center !important;
+    }
+    /* 2. Driver card daily date row: single row nowrap + hide duplicate stepper arrows */
+    html body #driverCardBox .date-box .row-flex:first-of-type {
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 5px !important;
+    }
+    html body #driverCardBox .date-box .row-flex:first-of-type .step-btn {
+      flex: 0 0 34px !important;
+      width: 34px !important;
+      min-width: 34px !important;
+      height: 36px !important;
+      padding: 0 !important;
+    }
+    html body #driverCardBox .date-box .u-date-stepper-col,
+    html body #driverCardBox .date-box .u-date-step-btn,
+    html body #driverCardBox .date-box .date-stepper-col {
+      display: none !important;
+    }
+  }
+  /* 3. Scroll clearance under fixed header for driver card */
+  #driverCardBox, #driverView, #driverCardModal {
+    scroll-margin-top: 155px !important;
+  }
+  /* 4. Desktop driver card tabs fit without clipping */
+  @media (min-width: 901px) {
+    html body #driverCardBox .driver-tabs,
+    html body #driverCardBox .tabs-row,
+    html body #driverCardBox .d-tabs {
+      flex-wrap: wrap !important;
+      overflow-x: visible !important;
+      gap: 6px !important;
+    }
+  }
+</style>
+<script id="v61LogicAndHooks">
+  (function () {
+    // A. Monthly HR hires & terminations counter (01 -> end of month)
+    window.__updateMonthlyHrCounters = function () {
+      try {
+        var refIso = (typeof activeDay !== "undefined" && activeDay) ? String(activeDay).trim() : (typeof getTodayIso === "function" ? getTodayIso() : "");
+        var mStr = refIso.slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(mStr)) return;
+        var lbl = document.getElementById("monthlyHrMonthLbl");
+        var hEl = document.getElementById("monthlyHiresCount");
+        var tEl = document.getElementById("monthlyTermsCount");
+        if (lbl) lbl.textContent = mStr.slice(5, 7) + "/" + mStr.slice(0, 4);
+        var hires = 0, terms = 0;
+        if (typeof state !== "undefined" && state) {
+          (state.drivers || []).forEach(function (d) {
+            var hd = String((d && d.hireDate) || "").trim().slice(0, 7);
+            if (hd === mStr) hires++;
+          });
+          (state.archivedDrivers || []).forEach(function (d) {
+            var hd = String((d && d.hireDate) || "").trim().slice(0, 7);
+            if (hd === mStr) hires++;
+            var ad = String((d && (d.archivedAt || d.terminationDate || d.exitDate)) || "").trim().slice(0, 7);
+            if (ad === mStr) terms++;
+          });
+        }
+        if (hEl) hEl.textContent = String(hires);
+        if (tEl) tEl.textContent = String(terms);
+      } catch (_) {}
+    };
+
+    // B. Home button closes ALL modals, cards, drawers, overlays and returns straight to Home
+    window.__goHomeResetAll = function () {
+      try {
+        document.querySelectorAll(".modal-bg").forEach(function (m) {
+          m.classList.add("hidden");
+        });
+        if (typeof closeDriver === "function") {
+          try { closeDriver(); } catch (_) {}
+        }
+        var dBox = document.getElementById("driverCardBox");
+        if (dBox) dBox.classList.add("hidden");
+        if (typeof closeAdminToolsHub === "function") {
+          try { closeAdminToolsHub(); } catch (_) {}
+        }
+        if (typeof closeProbationEvalModal === "function") {
+          try { closeProbationEvalModal(); } catch (_) {}
+        }
+        if (typeof closeOpsAnalyticsModal === "function") {
+          try { closeOpsAnalyticsModal(); } catch (_) {}
+        }
+        if (typeof closeExecutiveDashboardModal === "function") {
+          try { closeExecutiveDashboardModal(); } catch (_) {}
+        }
+        var alCard = document.getElementById("elabdAlertsBody");
+        if (alCard && !alCard.classList.contains("hidden")) {
+          if (typeof elabdToggleAlertsBody === "function") {
+            try { elabdToggleAlertsBody(false); } catch (_) {}
+          }
+        }
+        if (typeof switchMainToolbarTab === "function") switchMainToolbarTab("save");
+        document.querySelectorAll("#elabdBottomNav .ebn-btn").forEach(function (b) {
+          b.classList.toggle("active", (b.textContent || "").indexOf("الرئيسية") !== -1);
+        });
+        window.scrollTo({ top: 0, behavior: "auto" });
+      } catch (_) {}
+    };
+
+    function wireV61Hooks() {
+      try {
+        document.querySelectorAll("#elabdBottomNav button, .ebn-btn").forEach(function (btn) {
+          if ((btn.textContent || "").indexOf("الرئيسية") !== -1 && !btn.dataset.v61HomeBound) {
+            btn.dataset.v61HomeBound = "1";
+            btn.addEventListener("click", function (ev) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              window.__goHomeResetAll();
+            }, true);
+          }
+        });
+        if (typeof openAdminToolsHub === "function" && !openAdminToolsHub.__v61Wrapped) {
+          var _origOpenHub = openAdminToolsHub;
+          openAdminToolsHub = function () {
+            var r = _origOpenHub.apply(this, arguments);
+            window.__updateMonthlyHrCounters();
+            return r;
+          };
+          openAdminToolsHub.__v61Wrapped = true;
+        }
+        if (typeof updateHeaderBadges === "function" && !updateHeaderBadges.__v61Wrapped) {
+          var _origBadges = updateHeaderBadges;
+          updateHeaderBadges = function () {
+            var r = _origBadges.apply(this, arguments);
+            window.__updateMonthlyHrCounters();
+            return r;
+          };
+          updateHeaderBadges.__v61Wrapped = true;
+        }
+        // Remove any duplicate outer stepper created by universal date enhancer inside driver card date-box
+        var obs = new MutationObserver(function () {
+          document.querySelectorAll("#driverCardBox .date-box .u-date-stepper-col").forEach(function (el) { el.remove(); });
+        });
+        var dc = document.getElementById("driverCardBox");
+        if (dc) obs.observe(dc, { childList: true, subtree: true });
+
+        window.__updateMonthlyHrCounters();
+      } catch (_) {}
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () { setTimeout(wireV61Hooks, 200); });
+    } else {
+      setTimeout(wireV61Hooks, 200);
+    }
+    window.addEventListener("load", function () { setTimeout(wireV61Hooks, 500); });
   })();
 </script>
 
