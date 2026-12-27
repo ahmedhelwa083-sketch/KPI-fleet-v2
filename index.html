@@ -13596,7 +13596,7 @@ function doPost(e) {
             : `<tr><td colspan="3" class="isp-empty">لا توجد تنبيهات شهادة صحية حالياً.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
-              <div class="isp-title">🏥 تنبيهات الشهادة الصحية (${rows.length} سائق)</div>
+              <div class="isp-title" style="white-space:nowrap;">🏥 تنبيهات الصحية (${rows.length})</div>
               <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
             </div>
             <div class="isp-card isp-card-sick">
@@ -17497,7 +17497,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         }
         const saved = state;
         let removedCount = 0;
-        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty", "elabd_pre_push_meta_backup", "elabd_pre_push_meta_at", "elabd_last_fs_updated_at"]);
+        const keepKeys = new Set([STORE_KEY, "elabd_app_schema_version", "elabd_readiness_collapsed", "elabd_cloud_dirty", "elabd_pre_push_meta_backup", "elabd_pre_push_meta_at", "elabd_last_fs_updated_at", "elabd_last_fs_sigs", "elabd_last_fs_pending_at", "elabd_last_cloud_verified_meta"]);
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
           if (!k || keepKeys.has(k)) continue;
@@ -17523,7 +17523,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const pushAttempt = (window.ElAbdFirestore && typeof window.ElAbdFirestore.push === "function")
           ? Promise.race([
               Promise.resolve(window.ElAbdFirestore.push(false, true)).catch(() => false),
-              new Promise(res => setTimeout(() => { _fsTimedOut = true; res("__TIMEOUT__"); }, 32000))
+              new Promise(res => setTimeout(() => { _fsTimedOut = true; res("__TIMEOUT__"); }, 95000))
             ])
           : Promise.resolve(false);
 
@@ -28392,9 +28392,12 @@ let _fsActivePushPromise = null;
       return false;
     }
     if (typeof _hasLocalUnpushedEdits !== 'undefined' && _hasLocalUnpushedEdits) {
-      if (silent && window._elabdEditedInSession) return false;
-      const _okPull = confirm('⚠️ توجد تعديلات محلية لم تُرفع بعد إلى السحابة.\nالسحب اليدوي سيستبدل البيانات المحلية بنسخة السحابة. هل تريد المتابعة؟');
-      if (!_okPull) return false;
+      if (silent) {
+        if (window._elabdEditedInSession) return false;
+      } else {
+        const _okPull = confirm('⚠️ توجد تعديلات محلية لم تُرفع بعد إلى السحابة.\nالسحب اليدوي سيستبدل البيانات المحلية بنسخة السحابة. هل تريد المتابعة؟');
+        if (!_okPull) return false;
+      }
     }
     _fsBusy = true;
     setFsBusy(true, 'جارٍ السحب...');
@@ -35437,22 +35440,60 @@ border: 1.5px solid var(--elabd-gold-border) !important;
   </style>
 
 <style id="elabdDateStepperFixV56">
-  /* === V56: Larger touch-friendly date stepper arrows on mobile & crisp on PC === */
-  #dailyReadinessBar .date-stepper-col,
-  .home-search-dock .date-stepper-col {
+  /* === V58: Clean flush date steppers (both top dock & readiness bar) + wide alert name col on mobile === */
+  #dailyReadinessBar #readinessDateLbl {
+    height: 32px !important;
+    line-height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+  #dailyReadinessBar .date-stepper-col {
     display: inline-flex !important;
     flex-direction: column !important;
+    justify-content: center !important;
     gap: 2px !important;
+    height: 32px !important;
+    max-height: 32px !important;
     flex-shrink: 0 !important;
     position: relative !important;
     z-index: 4 !important;
   }
-  #dailyReadinessBar .date-step-btn,
-  .home-search-dock .date-step-btn {
+  #dailyReadinessBar .date-step-btn {
     min-width: 24px !important;
-    min-height: 15px !important;
     width: 24px !important;
+    min-height: 15px !important;
     height: 15px !important;
+    max-height: 15px !important;
+    flex: 0 0 15px !important;
+    padding: 0 !important;
+    font-size: 0.60rem !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+    border-radius: 4px !important;
+  }
+  .home-search-dock .date-stepper-col {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    height: 34px !important;
+    max-height: 34px !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    z-index: 4 !important;
+  }
+  .home-search-dock .date-step-btn {
+    min-width: 26px !important;
+    width: 26px !important;
+    min-height: 16px !important;
+    height: 16px !important;
+    max-height: 16px !important;
+    flex: 0 0 16px !important;
     padding: 0 !important;
     font-size: 0.62rem !important;
     line-height: 1 !important;
@@ -35461,24 +35502,63 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     justify-content: center !important;
     cursor: pointer !important;
     touch-action: manipulation !important;
+    border-radius: 4px !important;
   }
   @media (max-width: 900px) {
-    html body #dailyReadinessBar .date-stepper-col,
-    html body .home-search-dock .date-stepper-col {
-      gap: 3px !important;
-      height: auto !important;
-      max-height: none !important;
+    html body #dailyReadinessBar .date-stepper-col {
+      gap: 2px !important;
+      height: 32px !important;
+      max-height: 32px !important;
     }
-    html body #dailyReadinessBar .date-step-btn,
+    html body #dailyReadinessBar .date-step-btn {
+      min-width: 26px !important;
+      width: 26px !important;
+      min-height: 15px !important;
+      height: 15px !important;
+      max-height: 15px !important;
+      flex: 0 0 15px !important;
+      font-size: 0.62rem !important;
+      border-radius: 4px !important;
+    }
+    html body .home-search-dock .date-stepper-col {
+      gap: 2px !important;
+      height: 36px !important;
+      max-height: 36px !important;
+    }
     html body .home-search-dock .date-step-btn {
       min-width: 28px !important;
-      min-height: 19px !important;
       width: 28px !important;
-      height: 19px !important;
-      max-height: none !important;
-      font-size: 0.70rem !important;
-      border-radius: 5px !important;
-      flex: 0 0 19px !important;
+      min-height: 17px !important;
+      height: 17px !important;
+      max-height: 17px !important;
+      flex: 0 0 17px !important;
+      font-size: 0.64rem !important;
+      border-radius: 4px !important;
+    }
+    html body .isp-table-alert {
+      table-layout: fixed !important;
+      width: 100% !important;
+    }
+    html body .isp-table-alert col.isp-col-name {
+      width: 57% !important;
+    }
+    html body .isp-table-alert col.isp-col-date {
+      width: 26% !important;
+    }
+    html body .isp-table-alert col.isp-col-status {
+      width: 17% !important;
+    }
+    html body .isp-table-alert th,
+    html body .isp-table-alert td {
+      padding: 5px 3px !important;
+      font-size: 0.66rem !important;
+      white-space: nowrap !important;
+    }
+    html body .isp-table-alert td.isp-name {
+      font-size: 0.66rem !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
   }
 </style>
