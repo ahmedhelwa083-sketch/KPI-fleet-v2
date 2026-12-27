@@ -13504,6 +13504,34 @@ function doPost(e) {
           _issPanel.style.display = "block";
           if (grid) grid.style.display = "none";
           return;
+        } else if (activeFilter === "probation_3m") {
+          const rows = [];
+          state.drivers.forEach(d => {
+            if (q && !normArSearch(d.name || "").includes(q) && !String(d.code || "").includes(q)) return;
+            const p = typeof getDriverProbation3mStatus === "function" ? getDriverProbation3mStatus(d) : { isAlert: false };
+            if (!p.isAlert) return;
+            rows.push({ d, p });
+          });
+          rows.sort((a, b) => a.p.daysLeft - b.p.daysLeft || String(a.d.code).localeCompare(String(b.d.code)));
+          const tbodyHtml = rows.length
+            ? rows.map(({ d, p }) => {
+                return `<tr onclick="openDriver('${escAttr(d.code)}')"><td style="width:16%;text-align:center;">${escHtml(d.code)}</td><td class="isp-name" style="width:56%;white-space:normal !important;text-overflow:clip !important;overflow:visible !important;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td><td style="width:28%;text-align:center;font-weight:800;">${escHtml(formatDateDMY(p.evalIso))}</td></tr>`;
+              }).join("")
+            : `<tr><td colspan="3" class="isp-empty">لا يوجد سائقون مستحقون للتقييم حالياً.</td></tr>`;
+          _issPanel.innerHTML = `
+            <div class="isp-topbar">
+              <div class="isp-title" style="white-space:nowrap;">📋 تقييم اختبار السائق 3 شهور (${rows.length})</div>
+              <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
+            </div>
+            <div class="isp-card isp-card-pen">
+              <table class="isp-table" style="table-layout:fixed;width:100%;">
+                <thead><tr><th style="width:16%;text-align:center;">الكود</th><th style="width:56%;text-align:right;">اسم السائق</th><th style="width:28%;text-align:center;">تاريخ التقييم</th></tr></thead>
+                <tbody>${tbodyHtml}</tbody>
+              </table>
+            </div>`;
+          _issPanel.style.display = "block";
+          if (grid) grid.style.display = "none";
+          return;
         } else if (activeFilter === "lic_alert") {
           const rows = [];
           state.drivers.forEach(d => {
