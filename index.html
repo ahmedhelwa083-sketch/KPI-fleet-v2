@@ -35936,15 +35936,23 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           var alBtn = document.getElementById("elabdAlertsToggleBtn");
           if (alBtn) alBtn.textContent = "عرض التنبيهات ▼";
         }
-        // Collapse «دليل وبطاقات السائقين»
-        if (typeof toggleDriversDirectory === "function") {
-          try { toggleDriversDirectory(false); } catch (_) {}
-        } else {
-          var fBtn = document.getElementById("driversFolderToggleBtn");
-          if (fBtn) fBtn.textContent = "▼ فتح الدليل";
+        // Clear active alert filter & hide #issueSummaryPanel (e.g., تقييم 3 شهور / مرضي / غياب / رخص / صحية / جزاءات)
+        if (typeof setFilter === "function") {
+          try { setFilter("all"); } catch (_) {}
         }
+        var isp = document.getElementById("issueSummaryPanel");
+        if (isp) isp.style.display = "none";
+        // Collapse «دليل وبطاقات السائقين» (correct function name + clear manualOpen flag)
+        window._driversFolderManualOpen = false;
+        if (typeof toggleDriversDirectoryFolder === "function") {
+          try { toggleDriversDirectoryFolder(false); } catch (_) {}
+        }
+        var dFolder = document.getElementById("driversDirectoryFolder");
+        if (dFolder) dFolder.classList.add("is-collapsed");
+        var fBtn = document.getElementById("driversFolderToggleBtn");
+        if (fBtn) fBtn.textContent = "▼ فتح الدليل";
         if (typeof switchMainToolbarTab === "function") switchMainToolbarTab("save");
-        document.querySelectorAll("#elabdBottomNav .ebn-btn").forEach(function (b) {
+        document.querySelectorAll("#elabdBottomNavV33 .ebn-btn, #elabdBottomNav .ebn-btn").forEach(function (b) {
           b.classList.toggle("active", (b.textContent || "").indexOf("الرئيسية") !== -1);
         });
         window.scrollTo({ top: 0, behavior: "auto" });
@@ -35953,7 +35961,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
 
     function wireV61Hooks() {
       try {
-        document.querySelectorAll("#elabdBottomNav button, .ebn-btn").forEach(function (btn) {
+        document.querySelectorAll("#elabdBottomNavV33 button, #elabdBottomNav button, .ebn-btn").forEach(function (btn) {
           if ((btn.textContent || "").indexOf("الرئيسية") !== -1 && !btn.dataset.v61HomeBound) {
             btn.dataset.v61HomeBound = "1";
             btn.addEventListener("click", function (ev) {
@@ -35963,6 +35971,14 @@ border: 1.5px solid var(--elabd-gold-border) !important;
             }, true);
           }
         });
+        if (typeof elabdBottomNavGo === "function" && !elabdBottomNavGo.__v61Wrapped) {
+          var _origBng = elabdBottomNavGo;
+          elabdBottomNavGo = function (key) {
+            if (key === "save") { window.__goHomeResetAll(); return; }
+            return _origBng.apply(this, arguments);
+          };
+          elabdBottomNavGo.__v61Wrapped = true;
+        }
         if (typeof openAdminToolsHub === "function" && !openAdminToolsHub.__v61Wrapped) {
           var _origOpenHub = openAdminToolsHub;
           openAdminToolsHub = function () {
