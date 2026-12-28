@@ -12595,9 +12595,7 @@ function doPost(e) {
     function calculateMonthOvertime(code, monthStr, upToDay = null) {
       const dayMap = state.logs[code] || {};
       const isFullMonthCutoff = !upToDay || upToDay.endsWith("-99");
-      const periodRef = (!isFullMonthCutoff && upToDay && String(upToDay).length === 10)
-        ? String(upToDay)
-        : `${monthStr}-15`;
+      const periodRef = `${monthStr}-15`;
       const period = getHrOvertimePeriod(periodRef);
       const maxDay = (!isFullMonthCutoff && upToDay < period.endIso) ? upToDay : period.endIso;
       let monthOtHours = 0;
@@ -17721,7 +17719,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       });
 
       // Include OT hours for ANY active driver missed by month filter (e.g. newly hired before day 15) + archived drivers who worked during the 16->15 HR cycle
-      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod((cutoff && cutoff.length === 10 && !cutoff.endsWith("-99")) ? cutoff : `${monthStr}-15`) : null;
+      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod(`${monthStr}-15`) : null;
       const maxOtCap = Number(state.maxMonthlyOvertime) || 60;
       (Array.isArray(state.drivers) ? state.drivers : []).forEach(d => {
         if (!d || !d.code || seenOtCodes.has(String(d.code))) return;
