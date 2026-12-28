@@ -35921,11 +35921,27 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         if (typeof closeExecutiveDashboardModal === "function") {
           try { closeExecutiveDashboardModal(); } catch (_) {}
         }
-        var alCard = document.getElementById("elabdAlertsBody");
-        if (alCard && !alCard.classList.contains("hidden")) {
-          if (typeof elabdToggleAlertsBody === "function") {
-            try { elabdToggleAlertsBody(false); } catch (_) {}
-          }
+        // Collapse «تمام اليوم» (including توزيع الورديات)
+        var rdBar = document.getElementById("dailyReadinessBar");
+        if (rdBar) {
+          rdBar.classList.add("is-collapsed");
+          var rdBtn = document.getElementById("readinessToggleBtn");
+          if (rdBtn) rdBtn.textContent = "▼ التفاصيل";
+          try { localStorage.setItem("elabd_readiness_collapsed", "1"); } catch (_) {}
+        }
+        // Collapse «التنبيهات والفلاتر»
+        var alCard = document.getElementById("elabdAlertsToggleCard");
+        if (alCard) {
+          alCard.classList.add("collapsed");
+          var alBtn = document.getElementById("elabdAlertsToggleBtn");
+          if (alBtn) alBtn.textContent = "عرض التنبيهات ▼";
+        }
+        // Collapse «دليل وبطاقات السائقين»
+        if (typeof toggleDriversDirectory === "function") {
+          try { toggleDriversDirectory(false); } catch (_) {}
+        } else {
+          var fBtn = document.getElementById("driversFolderToggleBtn");
+          if (fBtn) fBtn.textContent = "▼ فتح الدليل";
         }
         if (typeof switchMainToolbarTab === "function") switchMainToolbarTab("save");
         document.querySelectorAll("#elabdBottomNav .ebn-btn").forEach(function (b) {
