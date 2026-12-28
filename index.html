@@ -5589,7 +5589,7 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     <!-- 6 تابات متساوية الحجم بأيقونات -->
     <div class="export-strip no-print" style="margin-top:0; margin-bottom:10px; background:transparent; border:none; padding:0; box-shadow:none;">
       <div class="main-nav-tabs">
-        <button type="button" id="mainTabBtn_save" class="main-nav-btn active" onclick="window.__goHomeResetAll ? window.__goHomeResetAll() : switchMainToolbarTab('save')">
+        <button type="button" id="mainTabBtn_save" class="main-nav-btn active" onclick="switchMainToolbarTab('save')">
           <span class="nav-ico-box"><svg class="ms-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span>
           <span>الرئيسية</span>
         </button>
@@ -10465,22 +10465,6 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <div class="admin-hub-col">
           <div class="admin-hub-col-title">👥 شؤون السائقين والبيانات</div>
           <div class="admin-hub-col-list">
-          <div id="monthlyHrMovementCard" class="admin-hub-card" style="cursor:default; pointer-events:auto; background:#fdf8f6; border:1px solid #d8bbb5;">
-            <div class="admin-hub-card-title" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-              <span>📈 حركة السائقين</span>
-              <span id="monthlyHrMonthLbl" style="font-size:0.74rem; font-weight:800; color:#8e2f36; direction:ltr;">--/--</span>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center;">
-              <button type="button" id="monthlyHiresBtn" onclick="openFromAdminHub(function(){ window.__openMonthlyHrListModal && window.__openMonthlyHrListModal('hires'); })" style="background:#ffffff; border:1px solid #bbf7d0; border-radius:8px; padding:6px 4px; cursor:pointer; width:100%; font-family:inherit; transition:background 0.15s ease;">
-                <div style="font-size:0.68rem; font-weight:700; color:#166534;">المعينون</div>
-                <div id="monthlyHiresCount" style="font-size:1.15rem; font-weight:900; color:#15803d;">0</div>
-              </button>
-              <button type="button" id="monthlyTermsBtn" onclick="openFromAdminHub(function(){ window.__openMonthlyHrListModal && window.__openMonthlyHrListModal('terms'); })" style="background:#ffffff; border:1px solid #fecaca; border-radius:8px; padding:6px 4px; cursor:pointer; width:100%; font-family:inherit; transition:background 0.15s ease;">
-                <div style="font-size:0.68rem; font-weight:700; color:#991b1b;">منتهيو الخدمة</div>
-                <div id="monthlyTermsCount" style="font-size:1.15rem; font-weight:900; color:#b91c1c;">0</div>
-              </button>
-            </div>
-          </div>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openNewDriverModal)">
           <div class="admin-hub-card-title">تعيين سائق جديد</div>
           <div class="admin-hub-card-desc">إضافة سائق جديد للمنظومة</div>
@@ -12595,7 +12579,9 @@ function doPost(e) {
     function calculateMonthOvertime(code, monthStr, upToDay = null) {
       const dayMap = state.logs[code] || {};
       const isFullMonthCutoff = !upToDay || upToDay.endsWith("-99");
-      const periodRef = `${monthStr}-15`;
+      const periodRef = (!isFullMonthCutoff && upToDay && String(upToDay).length === 10)
+        ? String(upToDay)
+        : `${monthStr}-15`;
       const period = getHrOvertimePeriod(periodRef);
       const maxDay = (!isFullMonthCutoff && upToDay < period.endIso) ? upToDay : period.endIso;
       let monthOtHours = 0;
@@ -13669,10 +13655,10 @@ function doPost(e) {
           sickRows.sort((a, b) => b.sd - a.sd || String(a.d.code).localeCompare(String(b.d.code)));
           const sHtml = sickRows.length
             ? sickRows.map(r => `<tr onclick="openDriver('${escAttr(r.d.code)}')"><td>${escHtml(r.d.code)}</td><td class="isp-name">${escHtml(formatDriverShortName(r.d.name, r.d.code, true))}</td><td class="isp-val isp-val-sick">${r.sd} يوم</td></tr>`).join("")
-            : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي في شهر ${Number(mStr.slice(5, 7))}.</td></tr>`;
+            : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي مسجّلة حتى ${escHtml(formatDateDMY(refIso))}.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
-              <div class="isp-title">🏥 مرضي شهر ${Number(mStr.slice(5, 7))} — ${totalSickDays} يوم (${sickRows.length} سائق)</div>
+              <div class="isp-title">🏥 كشف المرضي لشهر ${escHtml(mStr)} حتى ${escHtml(formatDateDMY(refIso))} — إجمالي ${totalSickDays} يوم (${sickRows.length} سائق)</div>
               <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
             </div>
             <div class="isp-card isp-card-sick">
@@ -14861,7 +14847,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return `<tr>
           <td style="text-align:center;">${idx + 1}</td>
           <td style="text-align:center;">${escHtml(drv.code)}</td>
-          <td style="text-align:center; padding:4px 10px;">${escHtml(drv.name || "")}</td>
+          <td style="text-align:right; padding:4px 10px;">${escHtml(drv.name || "")}</td>
           <td style="text-align:center;">${escHtml(mStr)}</td>
           <td style="text-align:center;">${wd}</td>
           <td style="text-align:center; background:#fffbeb; font-weight:bold;">${trips}</td>
@@ -16999,9 +16985,13 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
       state.drivers = validDrivers;
       state.archivedDrivers = Array.isArray(obj.archivedDrivers) ? obj.archivedDrivers : [];
-      state.logs = (obj.logs && typeof obj.logs === "object" && !Array.isArray(obj.logs)) ? obj.logs : {};
+      if (obj.logs && typeof obj.logs === "object" && !Array.isArray(obj.logs) && (Object.keys(obj.logs).length > 0 || !state.logs || Object.keys(state.logs).length === 0)) {
+        state.logs = obj.logs;
+      }
       normalizeLegacyLogNotes(state.logs);
-      state.kpi = (obj.kpi && typeof obj.kpi === "object" && !Array.isArray(obj.kpi)) ? obj.kpi : {};
+      if (obj.kpi && typeof obj.kpi === "object" && !Array.isArray(obj.kpi) && (Object.keys(obj.kpi).length > 0 || !state.kpi || Object.keys(state.kpi).length === 0)) {
+        state.kpi = obj.kpi;
+      }
       const _rates = obj.monthFleetRates || obj.fleetMonthRates;
       state.monthFleetRates = (_rates && typeof _rates === "object" && !Array.isArray(_rates)) ? _rates : {};
       // Preserve & merge travelManualTrips so a cloud pull lacking travelManualTrips never wipes them
@@ -17719,7 +17709,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       });
 
       // Include OT hours for ANY active driver missed by month filter (e.g. newly hired before day 15) + archived drivers who worked during the 16->15 HR cycle
-      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod(`${monthStr}-15`) : null;
+      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod((cutoff && cutoff.length === 10 && !cutoff.endsWith("-99")) ? cutoff : `${monthStr}-15`) : null;
       const maxOtCap = Number(state.maxMonthlyOvertime) || 60;
       (Array.isArray(state.drivers) ? state.drivers : []).forEach(d => {
         if (!d || !d.code || seenOtCodes.has(String(d.code))) return;
@@ -20201,7 +20191,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return `<tr>
           <td>${idx + 1}</td>
           <td>${escHtml(d.code)}</td>
-          <td style="text-align:center;">${escHtml(d.name)}</td>
+          <td style="text-align:right;">${escHtml(d.name)}</td>
           <td>${ann.hasQuota ? ann.quota : ""}</td>
           <td>${ann.compOffEarned}</td>
           <td>${ann.compOffRemaining}</td>
@@ -20576,22 +20566,39 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     function getDriverMonthSickDays(code, dayIso) {
       const refIso = String(dayIso || activeDay || getTodayIso()).trim();
       const monthStr = refIso.slice(0, 7);
+      const maxDay = parseInt(refIso.slice(8, 10), 10) || 31;
       const dLogs = (state.logs && state.logs[String(code)]) || {};
       let cnt = 0;
       for (const dt of Object.keys(dLogs)) {
         if (!dt || !dt.startsWith(monthStr + "-")) continue;
-        if (dLogs[dt] && dLogs[dt].dayStatus === "sick") cnt += 1;
+        const dd = parseInt(dt.slice(8, 10), 10) || 0;
+        if (dd >= 1 && dd <= maxDay && dLogs[dt] && dLogs[dt].dayStatus === "sick") cnt += 1;
       }
       return cnt;
+    }
+
+    function _normalizeHireDateIso(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+      m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+      return "";
+    }
+    function isDriverHiredByDay(d, dayIso) {
+      const refIso = String(dayIso || activeDay || getTodayIso()).slice(0, 10);
+      const hdIso = _normalizeHireDateIso(d && d.hireDate);
+      if (hdIso && hdIso > refIso) return false;
+      return true;
     }
 
     function computeDailyReadinessStats(dayIso) {
       const refIso = String(dayIso || activeDay || getTodayIso()).slice(0, 10);
       const counts = { total: 0, present: 0, absent: 0, rest: 0, annual: 0, sick: 0, unpaid: 0, suspended: 0, bereavement: 0, marriage: 0 };
       state.drivers.forEach(d => {
-        const hd = String((d && d.hireDate) || "").trim().slice(0, 10);
         // لا يُحتسب السائق الجديد في تمام اليوم قبل تاريخ تعيينه الفعلي
-        if (/^\d{4}-\d{2}-\d{2}$/.test(hd) && hd > refIso) return;
+        if (!isDriverHiredByDay(d, refIso)) return;
         counts.total += 1;
         const k = getDriverDayStatusKey(d.code, refIso);
         if (counts[k] !== undefined) counts[k] += 1;
@@ -20681,6 +20688,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (mode === "shifts") {
         const countsMap = new Map();
         state.drivers.forEach(d => {
+          if (!isDriverHiredByDay(d, dayIso)) return;
           const rec = getDayLog(d.code, dayIso, false);
           if (isNonPresentDay(rec)) return;
           const ci = String(rec.checkIn || "").trim();
@@ -20731,6 +20739,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           const activeShiftTime = (typeof activeFilter === "string" && activeFilter.startsWith("shift_")) ? activeFilter.slice(6) : "";
           if (activeShiftTime) {
             const sList = (state.drivers || []).filter(d => {
+              if (!isDriverHiredByDay(d, dayIso)) return false;
               const rec = getDayLog(d.code, dayIso, false);
               if (isNonPresentDay(rec)) return false;
               return String(rec.checkIn || "").trim() === activeShiftTime;
@@ -20782,6 +20791,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (namesBox) {
         const byStatus = {};
         state.drivers.forEach(d => {
+          if (!isDriverHiredByDay(d, dayIso)) return;
           const k = getDriverDayStatusKey(d.code, dayIso);
           if (!byStatus[k]) byStatus[k] = [];
           byStatus[k].push(d);
@@ -22377,7 +22387,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <h3>كشف المؤثرات الشهري للسائقين (HR) — شركة العبد للأغذية (الفترة: من ‎${escHtml(formatDateDMY(startIso))}‎ إلى ‎${escHtml(formatDateDMY(endIso))}‎)</h3>
         <table border="1" style="border-collapse:collapse;">
           <thead><tr>
-            <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
+            <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -24026,12 +24036,12 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
   <cellXfs count="9">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
-    <xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
     <xf numFmtId="0" fontId="3" fillId="6" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
     <xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="1"/></xf>
   </cellXfs>
@@ -25716,17 +25726,32 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return;
       }
       const rows = list.map(({ d, p }) => {
+        let statusHtml = "";
+        if (p.status === "overdue") {
+          statusHtml = `<span style="color:#b91c1c; font-weight:800;">🚨 متأخر ${Math.abs(p.daysLeft)} يوم</span>`;
+        } else if (p.status === "due_soon") {
+          statusHtml = `<span style="color:#b45309; font-weight:800;">⚠️ باقي ${p.daysLeft === 0 ? "اليوم" : p.daysLeft + " يوم"}</span>`;
+        } else if (p.status === "evaluated") {
+          statusHtml = `<span style="color:#15803d; font-weight:800;">✓ تم التقييم${p.evalDate ? " (" + formatDateDMY(p.evalDate) + ")" : ""}</span>`;
+        } else {
+          statusHtml = `<span style="color:#475569; font-weight:700;">باقي ${p.daysLeft} يوم (تنبيه من ${formatDateDMY(p.alertStartIso)})</span>`;
+        }
+        const actionHtml = p.status === "evaluated"
+          ? `<button type="button" class="quick-renew-btn" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', false)">↺ إلغاء</button>`
+          : `<button type="button" class="quick-renew-btn" style="background:#dcfce7;color:#166534;border-color:#86efac;" onclick="toggleDriverProbation3mEvaluated('${escAttr(d.code)}', true)">✓ تم التقييم</button>`;
         return `<tr style="cursor:pointer;" onclick="closeProbationEvalModal(); openDriver('${escAttr(d.code)}')">
-          <td style="text-align:center;font-weight:700;white-space:nowrap;padding:7px 6px;">${escHtml(d.code)}</td>
-          <td style="text-align:right;font-weight:600;white-space:nowrap;padding:7px 8px;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td>
-          <td style="text-align:center;font-weight:700;white-space:nowrap;direction:ltr;padding:7px 6px;">${escHtml(formatDateDMY(p.evalIso))}</td>
+          <td style="text-align:center;font-weight:700;white-space:nowrap;padding:6px 4px;">${escHtml(d.code)}</td>
+          <td style="text-align:right;font-weight:600;white-space:nowrap;padding:6px 6px;">${escHtml(formatDriverShortName(d.name, d.code, true))}</td>
+          <td style="text-align:center;font-weight:700;white-space:nowrap;direction:ltr;padding:6px 4px;">${escHtml(formatDateDMY(p.evalIso))}</td>
+          <td style="text-align:center;white-space:nowrap;padding:4px;" onclick="event.stopPropagation();">${actionHtml}</td>
         </tr>`;
       }).join("");
-      body.innerHTML = `<div style="overflow-x:auto;"><table class="prob-eval-tbl" style="width:100%;border-collapse:collapse;font-size:0.80rem;">
+      body.innerHTML = `<div style="overflow-x:auto;"><table class="prob-eval-tbl" style="width:100%;border-collapse:collapse;font-size:0.78rem;">
         <thead><tr style="background:#8e2f36;color:#fff;">
           <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">الكود</th>
-          <th style="padding:7px 8px;border:1px solid #d9c39a;text-align:right;white-space:nowrap;">اسم السائق</th>
-          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">تاريخ التقييم</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:right;white-space:nowrap;">اسم السائق</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">التقييم</th>
+          <th style="padding:7px 6px;border:1px solid #d9c39a;text-align:center;white-space:nowrap;">إجراء</th>
         </tr></thead>
         <tbody>${rows}</tbody>
       </table></div>`;
@@ -28385,9 +28410,12 @@ let _fsActivePushPromise = null;
       if (!silent) showFsToast('افتح البرنامج بالرمز أولاً', '#b45309');
       return false;
     }
-    if (typeof _hasLocalUnpushedEdits !== 'undefined' && _hasLocalUnpushedEdits) {
+    const _persistedDirty = (() => { try { return localStorage.getItem('elabd_cloud_dirty') === '1'; } catch (_) { return false; } })();
+    const _hasAnyLocalEdits = (typeof _hasLocalUnpushedEdits !== 'undefined' && _hasLocalUnpushedEdits) || _persistedDirty || !!window._elabdEditedInSession;
+    if (_hasAnyLocalEdits) {
       if (silent) {
-        if (window._elabdEditedInSession) return false;
+        showFsToast('⚠️ توجد تعديلات محلية لم تُرفع — اضغط «حفظ البيانات» قبل السحب', '#b45309');
+        return false;
       } else {
         const _okPull = confirm('⚠️ توجد تعديلات محلية لم تُرفع بعد إلى السحابة.\nالسحب اليدوي سيستبدل البيانات المحلية بنسخة السحابة. هل تريد المتابعة؟');
         if (!_okPull) return false;
@@ -28460,6 +28488,16 @@ let _fsActivePushPromise = null;
           Object.assign(logs[code], dlogs);
         }
       });
+      const _localLogsCnt = (typeof state !== 'undefined' && state && state.logs && typeof state.logs === 'object') ? Object.keys(state.logs).length : 0;
+      const _localKpiCnt = (typeof state !== 'undefined' && state && state.kpi && typeof state.kpi === 'object') ? Object.keys(state.kpi).length : 0;
+      const _pulledLogsCnt = Object.keys(logs).length;
+      const _pulledKpiCnt = Object.keys(kpi).length;
+      if ((_localLogsCnt > 0 && _pulledLogsCnt === 0) || (_localKpiCnt > 0 && _pulledKpiCnt === 0)) {
+        _fsBusy = false;
+        setFsBusy(false, 'محمي');
+        showFsToast('⚠️ تم إيقاف السحب لحماية بياناتك: السجلات القادمة من السحابة ناقصة أو فارغة', '#b91c1c');
+        return false;
+      }
       persistFsSigs();
 
       const merged = Object.assign({}, meta, { kpi, logs });
@@ -33780,7 +33818,6 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       function hasNearbyStepper(el) {
         if (!el || !el.parentElement) return true;
         if (el.dataset.autoStepper === "1") return true;
-        if (el.closest && el.closest("#driverCardBox .date-box")) return true;
         const p = el.parentElement;
         if (p.querySelector && p.querySelector(".date-stepper-col")) return true;
         // Handle .dmy-date-wrap wrapper around date inputs
@@ -34118,7 +34155,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         const r = [idx + 1, String(d.code || ""), String(d.name || "")];
         cols.forEach(k => {
           if (k === "uniform") r.push(__formatUniformValue(d.uniform));
-          else if (k === "licenseExpiry" || k === "healthCertExpiry" || k === "hireDate") r.push(String(d[k] || ""));
+          else if (k === "licenseExpiry" || k === "healthCertExpiry" || k === "hireDate") r.push(d[k] ? "\u200E" + formatDateDMY(d[k]) + "\u200E" : "");
           else r.push(String(d[k] || ""));
         });
         if (addLicStatus) r.push(__getDirExpiryStatus(d.licenseExpiry));
@@ -34143,7 +34180,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         return;
       }
       const aoa = [
-        [data.title + " — " + getTodayIso()],
+        [data.title + " — \u200E" + formatDateDMY(getTodayIso()) + "\u200E"],
         [],
         data.headers,
         ...data.rows
@@ -35479,23 +35516,20 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     display: inline-flex !important;
     flex-direction: column !important;
     justify-content: center !important;
-    align-self: center !important;
     gap: 2px !important;
-    height: 28px !important;
-    max-height: 28px !important;
-    box-sizing: border-box !important;
+    height: 34px !important;
+    max-height: 34px !important;
     flex-shrink: 0 !important;
     position: relative !important;
     z-index: 4 !important;
   }
   .home-search-dock .date-step-btn {
-    min-width: 24px !important;
-    width: 24px !important;
-    min-height: 13px !important;
-    height: 13px !important;
-    max-height: 13px !important;
-    flex: 0 0 13px !important;
-    box-sizing: border-box !important;
+    min-width: 26px !important;
+    width: 26px !important;
+    min-height: 16px !important;
+    height: 16px !important;
+    max-height: 16px !important;
+    flex: 0 0 16px !important;
     padding: 0 !important;
     font-size: 0.62rem !important;
     line-height: 1 !important;
@@ -35778,383 +35812,6 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       setTimeout(syncV60Boot, 150);
     }
     window.addEventListener("load", function () { setTimeout(syncV60Boot, 400); });
-  })();
-</script>
-
-
-<style id="v61UnifiedAuditFixes">
-  /* 1. Unified sleek 36px date pill & steppers inside BOTH top bar and تمام اليوم on mobile */
-  @media (max-width: 900px) {
-    html body #dailyReadinessBar .rd-date-pill,
-    html body .home-search-dock .global-date-pill {
-      height: 36px !important;
-      min-height: 36px !important;
-      max-height: 36px !important;
-      padding: 0 5px !important;
-      gap: 3px !important;
-      box-sizing: border-box !important;
-      overflow: hidden !important;
-    }
-    html body #dailyReadinessBar #readinessDateLbl {
-      height: 34px !important;
-      min-height: 34px !important;
-      max-height: 34px !important;
-      line-height: 34px !important;
-      font-size: 0.82rem !important;
-      padding: 0 5px !important;
-    }
-    html body #dailyReadinessBar .rd-date-pill .date-stepper-col,
-    html body .home-search-dock .global-date-pill .date-stepper-col,
-    html body .home-search-dock .date-stepper-col {
-      height: 28px !important;
-      min-height: 28px !important;
-      max-height: 28px !important;
-      width: 24px !important;
-      gap: 2px !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      box-sizing: border-box !important;
-      justify-content: center !important;
-      align-self: center !important;
-      flex-shrink: 0 !important;
-    }
-    html body #dailyReadinessBar .rd-date-pill .date-step-btn,
-    html body .home-search-dock .global-date-pill .date-step-btn,
-    html body .home-search-dock .date-step-btn {
-      width: 24px !important;
-      min-width: 24px !important;
-      max-width: 24px !important;
-      height: 13px !important;
-      min-height: 13px !important;
-      max-height: 13px !important;
-      flex: 0 0 13px !important;
-      font-size: 0.56rem !important;
-      line-height: 1 !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      border-radius: 3px !important;
-      border: 1px solid #d8bbb5 !important;
-      background: #fdf8f6 !important;
-      box-sizing: border-box !important;
-    }
-    html body #dailyReadinessBar .readiness-head {
-      min-height: 36px !important;
-      align-items: center !important;
-    }
-    /* 2. Driver card daily date row: single row nowrap + hide duplicate stepper arrows */
-    html body #driverCardBox .date-box .row-flex:first-of-type {
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      gap: 5px !important;
-    }
-    html body #driverCardBox .date-box .row-flex:first-of-type .step-btn {
-      flex: 0 0 34px !important;
-      width: 34px !important;
-      min-width: 34px !important;
-      height: 36px !important;
-      padding: 0 !important;
-    }
-    html body #driverCardBox .date-box .u-date-stepper-col,
-    html body #driverCardBox .date-box .u-date-step-btn,
-    html body #driverCardBox .date-box .date-stepper-col {
-      display: none !important;
-    }
-  }
-  /* 2b. Driver card daily date row: hide duplicate stepper arrows on ALL viewports (desktop + mobile) */
-  html body #driverCardBox .date-box .u-date-stepper-col,
-  html body #driverCardBox .date-box .u-date-step-btn,
-  html body #driverCardBox .date-box .date-stepper-col,
-  html body #driverCardBox .date-box .date-step-btn,
-  html body #driverCardBox .date-box .auto-date-stepper-wrap .date-stepper-col {
-    display: none !important;
-  }
-  /* 3. Scroll clearance under fixed header for driver card */
-  #driverCardBox, #driverView, #driverCardModal {
-    scroll-margin-top: 155px !important;
-  }
-  /* 4. Desktop driver card tabs fit without clipping */
-  @media (min-width: 901px) {
-    html body #driverCardBox .driver-tabs,
-    html body #driverCardBox .tabs-row,
-    html body #driverCardBox .d-tabs {
-      flex-wrap: wrap !important;
-      overflow-x: visible !important;
-      gap: 6px !important;
-    }
-  }
-</style>
-<script id="v61LogicAndHooks">
-  (function () {
-    // A. Monthly HR hires & terminations counter (01 -> end of month)
-    window.__updateMonthlyHrCounters = function () {
-      try {
-        var refIso = (typeof activeDay !== "undefined" && activeDay) ? String(activeDay).trim() : (typeof getTodayIso === "function" ? getTodayIso() : "");
-        var mStr = refIso.slice(0, 7);
-        if (!/^\d{4}-\d{2}$/.test(mStr)) return;
-        var lbl = document.getElementById("monthlyHrMonthLbl");
-        var hEl = document.getElementById("monthlyHiresCount");
-        var tEl = document.getElementById("monthlyTermsCount");
-        if (lbl) lbl.textContent = mStr.slice(5, 7) + "/" + mStr.slice(0, 4);
-        var hires = 0, terms = 0;
-        if (typeof state !== "undefined" && state) {
-          (state.drivers || []).forEach(function (d) {
-            var hd = String((d && d.hireDate) || "").trim().slice(0, 7);
-            if (hd === mStr) hires++;
-          });
-          (state.archivedDrivers || []).forEach(function (d) {
-            var hd = String((d && d.hireDate) || "").trim().slice(0, 7);
-            if (hd === mStr) hires++;
-            var ad = String((d && (d.archivedAt || d.terminationDate || d.exitDate)) || "").trim().slice(0, 7);
-            if (ad === mStr) terms++;
-          });
-        }
-        if (hEl) hEl.textContent = String(hires);
-        if (tEl) tEl.textContent = String(terms);
-      } catch (_) {}
-    };
-
-    window.__openMonthlyHrListModal = function (mode) {
-      try {
-        var refIso = (typeof activeDay !== "undefined" && activeDay) ? String(activeDay).trim() : (typeof getTodayIso === "function" ? getTodayIso() : "");
-        var mStr = refIso.slice(0, 7);
-        if (!/^\d{4}-\d{2}$/.test(mStr)) mStr = (new Date()).toISOString().slice(0, 7);
-        var mLbl = mStr.slice(5, 7) + "/" + mStr.slice(0, 4);
-        var isHires = (mode !== "terms");
-
-        var m = document.getElementById("monthlyHrListModal");
-        if (!m) {
-          m = document.createElement("div");
-          m.id = "monthlyHrListModal";
-          m.className = "modal-bg hidden";
-          m.style.zIndex = "1500";
-          m.innerHTML =
-            '<div class="modal-box" style="max-width:680px; width:95%; max-height:88vh; overflow-y:auto; direction:rtl; padding:16px;">' +
-              '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">' +
-                '<div id="monthlyHrListTitle" style="font-size:1rem; font-weight:900; color:#4a1620;"></div>' +
-                '<button type="button" class="btn btn-soft" style="padding:6px 12px; font-weight:800; white-space:nowrap;" onclick="window.__closeMonthlyHrListModal()">→ رجوع</button>' +
-              '</div>' +
-              '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">' +
-                '<button type="button" id="mhlTabHires" class="btn" style="padding:7px 10px; font-weight:800;" onclick="window.__openMonthlyHrListModal(\'hires\')"></button>' +
-                '<button type="button" id="mhlTabTerms" class="btn" style="padding:7px 10px; font-weight:800;" onclick="window.__openMonthlyHrListModal(\'terms\')"></button>' +
-              '</div>' +
-              '<div id="monthlyHrListBody" style="overflow-x:auto;"></div>' +
-            '</div>';
-          m.addEventListener("click", function (ev) {
-            if (ev.target === m) window.__closeMonthlyHrListModal();
-          });
-          document.body.appendChild(m);
-        }
-
-        window.__closeMonthlyHrListModal = function () {
-          var el = document.getElementById("monthlyHrListModal");
-          if (el) el.classList.add("hidden");
-          if (typeof openAdminToolsHub === "function" && window._adminHubReturnPending) {
-            window._adminHubReturnPending = false;
-            openAdminToolsHub();
-          }
-        };
-
-        var hiresList = [];
-        var termsList = [];
-        if (typeof state !== "undefined" && state) {
-          (state.drivers || []).forEach(function (d) {
-            var hd = String((d && d.hireDate) || "").trim();
-            if (hd.slice(0, 7) === mStr) {
-              hiresList.push({ code: d.code, name: d.name, date: hd, active: true });
-            }
-          });
-          (state.archivedDrivers || []).forEach(function (d) {
-            var hd = String((d && d.hireDate) || "").trim();
-            if (hd.slice(0, 7) === mStr) {
-              hiresList.push({ code: d.code, name: d.name, date: hd, active: false });
-            }
-            var ad = String((d && (d.archivedAt || d.terminationDate || d.exitDate)) || "").trim();
-            if (ad.slice(0, 7) === mStr) {
-              termsList.push({ code: d.code, name: d.name, date: ad, active: false, reason: d.archiveReason || d.terminationReason || "" });
-            }
-          });
-        }
-
-        var fmtDate = function (iso) {
-          return (typeof formatDateDMY === "function") ? formatDateDMY(iso) : (iso || "—");
-        };
-        var fmtName = function (nm, cd) {
-          return (typeof formatDriverShortName === "function") ? formatDriverShortName(nm, cd, true) : (nm || "—");
-        };
-        var esc = function (v) {
-          return (typeof escHtml === "function") ? escHtml(String(v || "")) : String(v || "").replace(/[<>&"]/g, "");
-        };
-
-        var tEl = document.getElementById("monthlyHrListTitle");
-        var thEl = document.getElementById("mhlTabHires");
-        var ttEl = document.getElementById("mhlTabTerms");
-        if (tEl) tEl.textContent = (isHires ? "👥 المعينون الجدد" : "📤 منتهيو الخدمة") + " — شهر " + mLbl;
-        if (thEl) {
-          thEl.textContent = "المعينون (" + hiresList.length + ")";
-          thEl.style.background = isHires ? "#8e2f36" : "#fff";
-          thEl.style.color = isHires ? "#ffffff" : "#4a1620";
-          thEl.style.border = isHires ? "1px solid #8e2f36" : "1px solid #d8bbb5";
-        }
-        if (ttEl) {
-          ttEl.textContent = "منتهيو الخدمة (" + termsList.length + ")";
-          ttEl.style.background = !isHires ? "#8e2f36" : "#fff";
-          ttEl.style.color = !isHires ? "#ffffff" : "#4a1620";
-          ttEl.style.border = !isHires ? "1px solid #8e2f36" : "1px solid #d8bbb5";
-        }
-
-        var list = isHires ? hiresList : termsList;
-        var dateHdr = isHires ? "تاريخ التعيين" : "تاريخ انتهاء الخدمة";
-        var bodyEl = document.getElementById("monthlyHrListBody");
-        if (bodyEl) {
-          if (!list.length) {
-            bodyEl.innerHTML =
-              '<div style="padding:24px 12px; text-align:center; color:#6b7280; font-weight:700; background:#fdf8f6; border:1px dashed #d8bbb5; border-radius:10px;">' +
-                (isHires ? "لا يوجد تعيينات جديدة خلال شهر " : "لا يوجد منتهيو خدمة خلال شهر ") + esc(mLbl) +
-              '</div>';
-          } else {
-            var rows = list.map(function (it) {
-              var clickAttr = it.active
-                ? ' style="cursor:pointer;" onclick="window._adminHubReturnPending=false; document.getElementById(\'monthlyHrListModal\').classList.add(\'hidden\'); if(typeof openDriver===\'function\') openDriver(\'' + esc(it.code) + '\');"'
-                : '';
-              return '<tr' + clickAttr + '>' +
-                '<td style="text-align:center; font-weight:800; padding:8px 6px; border:1px solid #e7d6d2; white-space:nowrap;">' + esc(it.code) + '</td>' +
-                '<td style="text-align:center; font-weight:700; padding:8px 8px; border:1px solid #e7d6d2; white-space:nowrap;">' + esc(fmtName(it.name, it.code)) + '</td>' +
-                '<td style="text-align:center; font-weight:700; padding:8px 6px; border:1px solid #e7d6d2; direction:ltr; white-space:nowrap;">' + esc(fmtDate(it.date)) + '</td>' +
-              '</tr>';
-            }).join("");
-            bodyEl.innerHTML =
-              '<table style="width:100%; border-collapse:collapse; font-size:0.86rem;">' +
-                '<thead><tr style="background:#8e2f36; color:#ffffff;">' +
-                  '<th style="padding:8px 6px; border:1px solid #8e2f36; text-align:center;">الكود</th>' +
-                  '<th style="padding:8px 8px; border:1px solid #8e2f36; text-align:center;">اسم السائق</th>' +
-                  '<th style="padding:8px 6px; border:1px solid #8e2f36; text-align:center;">' + dateHdr + '</th>' +
-                '</tr></thead>' +
-                '<tbody>' + rows + '</tbody>' +
-              '</table>';
-          }
-        }
-        m.classList.remove("hidden");
-      } catch (err) {
-        console.error("openMonthlyHrListModal:", err);
-      }
-    };
-
-    // B. Home button closes ALL modals, cards, drawers, overlays and returns straight to Home
-    window.__goHomeResetAll = function () {
-      try {
-        document.querySelectorAll(".modal-bg").forEach(function (m) {
-          m.classList.add("hidden");
-        });
-        if (typeof closeDriver === "function") {
-          try { closeDriver(); } catch (_) {}
-        }
-        var dBox = document.getElementById("driverCardBox");
-        if (dBox) dBox.classList.add("hidden");
-        if (typeof closeAdminToolsHub === "function") {
-          try { closeAdminToolsHub(); } catch (_) {}
-        }
-        if (typeof closeProbationEvalModal === "function") {
-          try { closeProbationEvalModal(); } catch (_) {}
-        }
-        if (typeof closeOpsAnalyticsModal === "function") {
-          try { closeOpsAnalyticsModal(); } catch (_) {}
-        }
-        if (typeof closeExecutiveDashboardModal === "function") {
-          try { closeExecutiveDashboardModal(); } catch (_) {}
-        }
-        // Collapse «تمام اليوم» (including توزيع الورديات)
-        var rdBar = document.getElementById("dailyReadinessBar");
-        if (rdBar) {
-          rdBar.classList.add("is-collapsed");
-          var rdBtn = document.getElementById("readinessToggleBtn");
-          if (rdBtn) rdBtn.textContent = "▼ التفاصيل";
-          try { localStorage.setItem("elabd_readiness_collapsed", "1"); } catch (_) {}
-        }
-        // Collapse «التنبيهات والفلاتر»
-        var alCard = document.getElementById("elabdAlertsToggleCard");
-        if (alCard) {
-          alCard.classList.add("collapsed");
-          var alBtn = document.getElementById("elabdAlertsToggleBtn");
-          if (alBtn) alBtn.textContent = "عرض التنبيهات ▼";
-        }
-        // Clear active alert filter & hide #issueSummaryPanel (e.g., تقييم 3 شهور / مرضي / غياب / رخص / صحية / جزاءات)
-        if (typeof setFilter === "function") {
-          try { setFilter("all"); } catch (_) {}
-        }
-        var isp = document.getElementById("issueSummaryPanel");
-        if (isp) isp.style.display = "none";
-        // Collapse «دليل وبطاقات السائقين» (correct function name + clear manualOpen flag)
-        window._driversFolderManualOpen = false;
-        if (typeof toggleDriversDirectoryFolder === "function") {
-          try { toggleDriversDirectoryFolder(false); } catch (_) {}
-        }
-        var dFolder = document.getElementById("driversDirectoryFolder");
-        if (dFolder) dFolder.classList.add("is-collapsed");
-        var fBtn = document.getElementById("driversFolderToggleBtn");
-        if (fBtn) fBtn.textContent = "▼ فتح الدليل";
-        if (typeof switchMainToolbarTab === "function") switchMainToolbarTab("save");
-        document.querySelectorAll("#elabdBottomNavV33 .ebn-btn, #elabdBottomNav .ebn-btn").forEach(function (b) {
-          b.classList.toggle("active", (b.textContent || "").indexOf("الرئيسية") !== -1);
-        });
-        window.scrollTo({ top: 0, behavior: "auto" });
-      } catch (_) {}
-    };
-
-    function wireV61Hooks() {
-      try {
-        document.querySelectorAll("#elabdBottomNavV33 button, #elabdBottomNav button, .ebn-btn").forEach(function (btn) {
-          if ((btn.textContent || "").indexOf("الرئيسية") !== -1 && !btn.dataset.v61HomeBound) {
-            btn.dataset.v61HomeBound = "1";
-            btn.addEventListener("click", function (ev) {
-              ev.preventDefault();
-              ev.stopImmediatePropagation();
-              window.__goHomeResetAll();
-            }, true);
-          }
-        });
-        if (typeof elabdBottomNavGo === "function" && !elabdBottomNavGo.__v61Wrapped) {
-          var _origBng = elabdBottomNavGo;
-          elabdBottomNavGo = function (key) {
-            if (key === "save") { window.__goHomeResetAll(); return; }
-            return _origBng.apply(this, arguments);
-          };
-          elabdBottomNavGo.__v61Wrapped = true;
-        }
-        if (typeof openAdminToolsHub === "function" && !openAdminToolsHub.__v61Wrapped) {
-          var _origOpenHub = openAdminToolsHub;
-          openAdminToolsHub = function () {
-            var r = _origOpenHub.apply(this, arguments);
-            window.__updateMonthlyHrCounters();
-            return r;
-          };
-          openAdminToolsHub.__v61Wrapped = true;
-        }
-        if (typeof updateHeaderBadges === "function" && !updateHeaderBadges.__v61Wrapped) {
-          var _origBadges = updateHeaderBadges;
-          updateHeaderBadges = function () {
-            var r = _origBadges.apply(this, arguments);
-            window.__updateMonthlyHrCounters();
-            return r;
-          };
-          updateHeaderBadges.__v61Wrapped = true;
-        }
-        // Remove any duplicate outer stepper created by universal date enhancer inside driver card date-box
-        var obs = new MutationObserver(function () {
-          document.querySelectorAll("#driverCardBox .date-box .u-date-stepper-col").forEach(function (el) { el.remove(); });
-        });
-        var dc = document.getElementById("driverCardBox");
-        if (dc) obs.observe(dc, { childList: true, subtree: true });
-
-        window.__updateMonthlyHrCounters();
-      } catch (_) {}
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", function () { setTimeout(wireV61Hooks, 200); });
-    } else {
-      setTimeout(wireV61Hooks, 200);
-    }
-    window.addEventListener("load", function () { setTimeout(wireV61Hooks, 500); });
   })();
 </script>
 
