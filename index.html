@@ -10471,14 +10471,14 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
               <span id="monthlyHrMonthLbl" style="font-size:0.74rem; font-weight:800; color:#8e2f36; direction:ltr;">--/--</span>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center;">
-              <div style="background:#ffffff; border:1px solid #bbf7d0; border-radius:8px; padding:6px 4px;">
+              <button type="button" id="monthlyHiresBtn" onclick="openFromAdminHub(function(){ window.__openMonthlyHrListModal && window.__openMonthlyHrListModal('hires'); })" style="background:#ffffff; border:1px solid #bbf7d0; border-radius:8px; padding:6px 4px; cursor:pointer; width:100%; font-family:inherit; transition:background 0.15s ease;">
                 <div style="font-size:0.68rem; font-weight:700; color:#166534;">المعينون</div>
                 <div id="monthlyHiresCount" style="font-size:1.15rem; font-weight:900; color:#15803d;">0</div>
-              </div>
-              <div style="background:#ffffff; border:1px solid #fecaca; border-radius:8px; padding:6px 4px;">
+              </button>
+              <button type="button" id="monthlyTermsBtn" onclick="openFromAdminHub(function(){ window.__openMonthlyHrListModal && window.__openMonthlyHrListModal('terms'); })" style="background:#ffffff; border:1px solid #fecaca; border-radius:8px; padding:6px 4px; cursor:pointer; width:100%; font-family:inherit; transition:background 0.15s ease;">
                 <div style="font-size:0.68rem; font-weight:700; color:#991b1b;">منتهيو الخدمة</div>
                 <div id="monthlyTermsCount" style="font-size:1.15rem; font-weight:900; color:#b91c1c;">0</div>
-              </div>
+              </button>
             </div>
           </div>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openNewDriverModal)">
@@ -14861,7 +14861,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         return `<tr>
           <td style="text-align:center;">${idx + 1}</td>
           <td style="text-align:center;">${escHtml(drv.code)}</td>
-          <td style="text-align:right; padding:4px 10px;">${escHtml(drv.name || "")}</td>
+          <td style="text-align:center; padding:4px 10px;">${escHtml(drv.name || "")}</td>
           <td style="text-align:center;">${escHtml(mStr)}</td>
           <td style="text-align:center;">${wd}</td>
           <td style="text-align:center; background:#fffbeb; font-weight:bold;">${trips}</td>
@@ -22377,7 +22377,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         <h3>كشف المؤثرات الشهري للسائقين (HR) — شركة العبد للأغذية (الفترة: من ‎${escHtml(formatDateDMY(startIso))}‎ إلى ‎${escHtml(formatDateDMY(endIso))}‎)</h3>
         <table border="1" style="border-collapse:collapse;">
           <thead><tr>
-            <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:right;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
+            <th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">م</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الكود</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">الاسم</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">غياب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">مرضي</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">على الحساب</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إيقاف</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">إشعارات الجزاء</th><th style="background:#a6424a;color:#ffffff;font-weight:bold;border:1px solid #d9c39a;padding:6px;text-align:center;">ساعات الإضافي (16←15)</th>
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
@@ -33780,6 +33780,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       function hasNearbyStepper(el) {
         if (!el || !el.parentElement) return true;
         if (el.dataset.autoStepper === "1") return true;
+        if (el.closest && el.closest("#driverCardBox .date-box")) return true;
         const p = el.parentElement;
         if (p.querySelector && p.querySelector(".date-stepper-col")) return true;
         // Handle .dmy-date-wrap wrapper around date inputs
@@ -35478,20 +35479,23 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     display: inline-flex !important;
     flex-direction: column !important;
     justify-content: center !important;
+    align-self: center !important;
     gap: 2px !important;
-    height: 34px !important;
-    max-height: 34px !important;
+    height: 28px !important;
+    max-height: 28px !important;
+    box-sizing: border-box !important;
     flex-shrink: 0 !important;
     position: relative !important;
     z-index: 4 !important;
   }
   .home-search-dock .date-step-btn {
-    min-width: 26px !important;
-    width: 26px !important;
-    min-height: 16px !important;
-    height: 16px !important;
-    max-height: 16px !important;
-    flex: 0 0 16px !important;
+    min-width: 24px !important;
+    width: 24px !important;
+    min-height: 13px !important;
+    height: 13px !important;
+    max-height: 13px !important;
+    flex: 0 0 13px !important;
+    box-sizing: border-box !important;
     padding: 0 !important;
     font-size: 0.62rem !important;
     line-height: 1 !important;
@@ -35802,13 +35806,16 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     html body #dailyReadinessBar .rd-date-pill .date-stepper-col,
     html body .home-search-dock .global-date-pill .date-stepper-col,
     html body .home-search-dock .date-stepper-col {
-      height: 30px !important;
-      min-height: 30px !important;
-      max-height: 30px !important;
+      height: 28px !important;
+      min-height: 28px !important;
+      max-height: 28px !important;
       width: 24px !important;
       gap: 2px !important;
       margin: 0 !important;
       padding: 0 !important;
+      box-sizing: border-box !important;
+      justify-content: center !important;
+      align-self: center !important;
       flex-shrink: 0 !important;
     }
     html body #dailyReadinessBar .rd-date-pill .date-step-btn,
@@ -35817,10 +35824,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       width: 24px !important;
       min-width: 24px !important;
       max-width: 24px !important;
-      height: 14px !important;
-      min-height: 14px !important;
-      max-height: 14px !important;
-      flex: 0 0 14px !important;
+      height: 13px !important;
+      min-height: 13px !important;
+      max-height: 13px !important;
+      flex: 0 0 13px !important;
       font-size: 0.56rem !important;
       line-height: 1 !important;
       padding: 0 !important;
@@ -35852,6 +35859,14 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     html body #driverCardBox .date-box .date-stepper-col {
       display: none !important;
     }
+  }
+  /* 2b. Driver card daily date row: hide duplicate stepper arrows on ALL viewports (desktop + mobile) */
+  html body #driverCardBox .date-box .u-date-stepper-col,
+  html body #driverCardBox .date-box .u-date-step-btn,
+  html body #driverCardBox .date-box .date-stepper-col,
+  html body #driverCardBox .date-box .date-step-btn,
+  html body #driverCardBox .date-box .auto-date-stepper-wrap .date-stepper-col {
+    display: none !important;
   }
   /* 3. Scroll clearance under fixed header for driver card */
   #driverCardBox, #driverView, #driverCardModal {
@@ -35896,6 +35911,132 @@ border: 1.5px solid var(--elabd-gold-border) !important;
         if (hEl) hEl.textContent = String(hires);
         if (tEl) tEl.textContent = String(terms);
       } catch (_) {}
+    };
+
+    window.__openMonthlyHrListModal = function (mode) {
+      try {
+        var refIso = (typeof activeDay !== "undefined" && activeDay) ? String(activeDay).trim() : (typeof getTodayIso === "function" ? getTodayIso() : "");
+        var mStr = refIso.slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(mStr)) mStr = (new Date()).toISOString().slice(0, 7);
+        var mLbl = mStr.slice(5, 7) + "/" + mStr.slice(0, 4);
+        var isHires = (mode !== "terms");
+
+        var m = document.getElementById("monthlyHrListModal");
+        if (!m) {
+          m = document.createElement("div");
+          m.id = "monthlyHrListModal";
+          m.className = "modal-bg hidden";
+          m.style.zIndex = "1500";
+          m.innerHTML =
+            '<div class="modal-box" style="max-width:680px; width:95%; max-height:88vh; overflow-y:auto; direction:rtl; padding:16px;">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">' +
+                '<div id="monthlyHrListTitle" style="font-size:1rem; font-weight:900; color:#4a1620;"></div>' +
+                '<button type="button" class="btn btn-soft" style="padding:6px 12px; font-weight:800; white-space:nowrap;" onclick="window.__closeMonthlyHrListModal()">→ رجوع</button>' +
+              '</div>' +
+              '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">' +
+                '<button type="button" id="mhlTabHires" class="btn" style="padding:7px 10px; font-weight:800;" onclick="window.__openMonthlyHrListModal(\'hires\')"></button>' +
+                '<button type="button" id="mhlTabTerms" class="btn" style="padding:7px 10px; font-weight:800;" onclick="window.__openMonthlyHrListModal(\'terms\')"></button>' +
+              '</div>' +
+              '<div id="monthlyHrListBody" style="overflow-x:auto;"></div>' +
+            '</div>';
+          m.addEventListener("click", function (ev) {
+            if (ev.target === m) window.__closeMonthlyHrListModal();
+          });
+          document.body.appendChild(m);
+        }
+
+        window.__closeMonthlyHrListModal = function () {
+          var el = document.getElementById("monthlyHrListModal");
+          if (el) el.classList.add("hidden");
+          if (typeof openAdminToolsHub === "function" && window._adminHubReturnPending) {
+            window._adminHubReturnPending = false;
+            openAdminToolsHub();
+          }
+        };
+
+        var hiresList = [];
+        var termsList = [];
+        if (typeof state !== "undefined" && state) {
+          (state.drivers || []).forEach(function (d) {
+            var hd = String((d && d.hireDate) || "").trim();
+            if (hd.slice(0, 7) === mStr) {
+              hiresList.push({ code: d.code, name: d.name, date: hd, active: true });
+            }
+          });
+          (state.archivedDrivers || []).forEach(function (d) {
+            var hd = String((d && d.hireDate) || "").trim();
+            if (hd.slice(0, 7) === mStr) {
+              hiresList.push({ code: d.code, name: d.name, date: hd, active: false });
+            }
+            var ad = String((d && (d.archivedAt || d.terminationDate || d.exitDate)) || "").trim();
+            if (ad.slice(0, 7) === mStr) {
+              termsList.push({ code: d.code, name: d.name, date: ad, active: false, reason: d.archiveReason || d.terminationReason || "" });
+            }
+          });
+        }
+
+        var fmtDate = function (iso) {
+          return (typeof formatDateDMY === "function") ? formatDateDMY(iso) : (iso || "—");
+        };
+        var fmtName = function (nm, cd) {
+          return (typeof formatDriverShortName === "function") ? formatDriverShortName(nm, cd, true) : (nm || "—");
+        };
+        var esc = function (v) {
+          return (typeof escHtml === "function") ? escHtml(String(v || "")) : String(v || "").replace(/[<>&"]/g, "");
+        };
+
+        var tEl = document.getElementById("monthlyHrListTitle");
+        var thEl = document.getElementById("mhlTabHires");
+        var ttEl = document.getElementById("mhlTabTerms");
+        if (tEl) tEl.textContent = (isHires ? "👥 المعينون الجدد" : "📤 منتهيو الخدمة") + " — شهر " + mLbl;
+        if (thEl) {
+          thEl.textContent = "المعينون (" + hiresList.length + ")";
+          thEl.style.background = isHires ? "#8e2f36" : "#fff";
+          thEl.style.color = isHires ? "#ffffff" : "#4a1620";
+          thEl.style.border = isHires ? "1px solid #8e2f36" : "1px solid #d8bbb5";
+        }
+        if (ttEl) {
+          ttEl.textContent = "منتهيو الخدمة (" + termsList.length + ")";
+          ttEl.style.background = !isHires ? "#8e2f36" : "#fff";
+          ttEl.style.color = !isHires ? "#ffffff" : "#4a1620";
+          ttEl.style.border = !isHires ? "1px solid #8e2f36" : "1px solid #d8bbb5";
+        }
+
+        var list = isHires ? hiresList : termsList;
+        var dateHdr = isHires ? "تاريخ التعيين" : "تاريخ انتهاء الخدمة";
+        var bodyEl = document.getElementById("monthlyHrListBody");
+        if (bodyEl) {
+          if (!list.length) {
+            bodyEl.innerHTML =
+              '<div style="padding:24px 12px; text-align:center; color:#6b7280; font-weight:700; background:#fdf8f6; border:1px dashed #d8bbb5; border-radius:10px;">' +
+                (isHires ? "لا يوجد تعيينات جديدة خلال شهر " : "لا يوجد منتهيو خدمة خلال شهر ") + esc(mLbl) +
+              '</div>';
+          } else {
+            var rows = list.map(function (it) {
+              var clickAttr = it.active
+                ? ' style="cursor:pointer;" onclick="window._adminHubReturnPending=false; document.getElementById(\'monthlyHrListModal\').classList.add(\'hidden\'); if(typeof openDriver===\'function\') openDriver(\'' + esc(it.code) + '\');"'
+                : '';
+              return '<tr' + clickAttr + '>' +
+                '<td style="text-align:center; font-weight:800; padding:8px 6px; border:1px solid #e7d6d2; white-space:nowrap;">' + esc(it.code) + '</td>' +
+                '<td style="text-align:center; font-weight:700; padding:8px 8px; border:1px solid #e7d6d2; white-space:nowrap;">' + esc(fmtName(it.name, it.code)) + '</td>' +
+                '<td style="text-align:center; font-weight:700; padding:8px 6px; border:1px solid #e7d6d2; direction:ltr; white-space:nowrap;">' + esc(fmtDate(it.date)) + '</td>' +
+              '</tr>';
+            }).join("");
+            bodyEl.innerHTML =
+              '<table style="width:100%; border-collapse:collapse; font-size:0.86rem;">' +
+                '<thead><tr style="background:#8e2f36; color:#ffffff;">' +
+                  '<th style="padding:8px 6px; border:1px solid #8e2f36; text-align:center;">الكود</th>' +
+                  '<th style="padding:8px 8px; border:1px solid #8e2f36; text-align:center;">اسم السائق</th>' +
+                  '<th style="padding:8px 6px; border:1px solid #8e2f36; text-align:center;">' + dateHdr + '</th>' +
+                '</tr></thead>' +
+                '<tbody>' + rows + '</tbody>' +
+              '</table>';
+          }
+        }
+        m.classList.remove("hidden");
+      } catch (err) {
+        console.error("openMonthlyHrListModal:", err);
+      }
     };
 
     // B. Home button closes ALL modals, cards, drawers, overlays and returns straight to Home
