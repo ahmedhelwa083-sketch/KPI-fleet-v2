@@ -5520,6 +5520,36 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     }
   }
 </style>
+
+<style id="adminHubBalancedV3">
+  @media (min-width: 1100px) {
+    html body #adminToolsHubModal .admin-hub-shell { max-width: min(1380px, 97vw) !important; width: min(1380px, 97vw) !important; }
+    html body #adminToolsHubModal .admin-hub-grid.admin-hub-cols-5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      align-items: stretch !important;
+    }
+    #adminToolsHubModal .admin-hub-col-list {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+    }
+  }
+  @media (min-width: 769px) and (max-width: 1099px) {
+    #adminToolsHubModal .admin-hub-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+  @media (max-width: 768px) {
+    #adminToolsHubModal .admin-hub-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+  /* Day on the right for date pills even with English digits */
+  #globalDateDisplay, #readinessDateLbl, .date-pill-display {
+    direction: rtl !important;
+    unicode-bidi: plaintext !important;
+  }
+</style>
 </head>
 <body>
 
@@ -10418,7 +10448,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
         <h3 style="margin:0; font-size:1.15rem; font-weight:900; color:#0f172a;">العمليات والأدوات الإدارية</h3>
         <button type="button" class="btn btn-primary" style="padding:7px 16px; font-size:0.86rem;" onclick="closeAdminToolsHub()">→ العودة للرئيسية</button>
       </div>
-      <div class="admin-hub-grid admin-hub-cols-4">
+      <div class="admin-hub-grid admin-hub-cols-5">
         <div class="admin-hub-col">
           <div class="admin-hub-col-title">🚚 التشغيل اليومي والمتابعة</div>
           <div class="admin-hub-col-list">
@@ -10483,7 +10513,7 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           </div>
         </div>
         <div class="admin-hub-col">
-          <div class="admin-hub-col-title">👥 شؤون السائقين والبيانات</div>
+          <div class="admin-hub-col-title">👥 التعيين والأرشيف</div>
           <div class="admin-hub-col-list">
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openNewDriverModal)">
           <div class="admin-hub-card-title">تعيين سائق جديد</div>
@@ -10493,6 +10523,19 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <div class="admin-hub-card-title" style="white-space:nowrap;">📋 تقييم 3 شهور (<span id="probationAlertCountHub">0</span>)</div>
           <div class="admin-hub-card-desc">تنبيه قبل إتمام 3 شهور بأسبوعين (14 يوم) لقرار الاستمرار أو عدمه.</div>
         </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTerminateDriverModal)">
+          <div class="admin-hub-card-title">أرشفة منتهي خدمة</div>
+          <div class="admin-hub-card-desc">نقل السائق إلى الأرشيف</div>
+        </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openArchiveModal)">
+          <div class="admin-hub-card-title">الأرشيف (<span id="archivedCountBadgeHub">0</span>)</div>
+          <div class="admin-hub-card-desc">سجل السائقين المؤرشفين</div>
+        </button>
+          </div>
+        </div>
+        <div class="admin-hub-col">
+          <div class="admin-hub-col-title">📋 الكشوف والبيانات</div>
+          <div class="admin-hub-col-list">
         <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openImportDeptNamesModal)">
           <div class="admin-hub-card-title">📥 استيراد أسماء القسم</div>
         </button>
@@ -10506,14 +10549,6 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openUniformCenterModal)">
           <div class="admin-hub-card-title">👕 كشف اليونيفورم (الشؤون الإدارية)</div>
           <div class="admin-hub-card-desc">استيراد الشيت الحالي وتصدير كشف إكسيل مفتوح وقابل للتعديل بـ 4 جداول إحصاء للمقاسات.</div>
-        </button>
-          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTerminateDriverModal)">
-          <div class="admin-hub-card-title">أرشفة منتهي خدمة</div>
-          <div class="admin-hub-card-desc">نقل السائق إلى الأرشيف</div>
-        </button>
-          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openArchiveModal)">
-          <div class="admin-hub-card-title">الأرشيف (<span id="archivedCountBadgeHub">0</span>)</div>
-          <div class="admin-hub-card-desc">سجل السائقين المؤرشفين</div>
         </button>
           </div>
         </div>
@@ -11179,6 +11214,10 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
               <button type="button" class="date-step-btn" onclick="window.__stepExecMonth && window.__stepExecMonth(-1)" aria-label="الشهر السابق" style="color:#111827;background:#fff;border-radius:3px;">▼</button>
             </span>
           </div>
+          <select id="execCycleSelect" onchange="if(typeof renderExecutiveDashboard==='function') renderExecutiveDashboard();" aria-label="فترة الإضافي" style="padding:6px 10px; font-size:0.78rem; font-weight:800; border-radius:9px; background:#fdf9f8; color:#8e2f36; border:1px solid #e2cac5; cursor:pointer;">
+            <option value="full" selected>إضافي (16←15)</option>
+            <option value="cal">ميلادي (1←آخره)</option>
+          </select>
           <button type="button" class="btn" style="padding:7px 13px; font-size:0.78rem; font-weight:800; border-radius:9px; background:#fdf9f8; color:#8e2f36; border:1px solid #e2cac5;" onclick="printWeeklyFollowupPdf()">تقرير المتابعة PDF</button>
           <button type="button" class="btn" style="padding:6px 12px; font-size:0.88rem; font-weight:900; border-radius:9px; background:rgba(255,255,255,0.18); color:#ffffff; border:1px solid rgba(255,255,255,0.35);" onclick="history.back(); setTimeout(()=>{ if(document.getElementById('executiveDashboardModal') && !document.getElementById('executiveDashboardModal').classList.contains('hidden')) closeExecutiveDashboard(); }, 40);">↩ رجوع</button>
         </div>
@@ -17674,7 +17713,23 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       return hasTechData || loggedDaysCount >= 10;
     }
 
-    function computeFleetMonthStats(monthStr) {
+    function computeFleetMonthStats(monthStr, cycleOverride) {
+      const _execCycleMode = cycleOverride || ((document.getElementById("execCycleSelect") || {}).value) || "full";
+      const _useCalForOt = (_execCycleMode === "cal");
+      const _execCalRange = (typeof getOpsCycleRange === "function") ? getOpsCycleRange(monthStr, "cal") : null;
+      const _execFullRange = (typeof getOpsCycleRange === "function") ? getOpsCycleRange(monthStr, "full") : null;
+      const _execOtRange = _useCalForOt ? _execCalRange : _execFullRange;
+      function _calcExecDriverOt(code) {
+        if (!_execOtRange) return (Number(calculateMonthOvertime(code, monthStr, `${monthStr}-99`)?.monthOtHours) || 0);
+        const dayMap = state.logs[code] || {};
+        let h = 0;
+        Object.keys(dayMap).forEach(dt => {
+          if (dt < _execOtRange.startIso || dt > _execOtRange.endIso) return;
+          const c = calculateDayOvertime(code, dt, dayMap[dt]);
+          h += Number(c && c.overtimeHours) || 0;
+        });
+        return Math.round(h * 100) / 100;
+      }
       const todayIso = getTodayIso(); const cutoff = monthStr === todayIso.slice(0, 7) ? todayIso : `${monthStr}-99`;
       let totalScoreSum = 0;
       let totalAbs = 0;
@@ -17718,9 +17773,10 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const vioCount = Math.max(0, s.roll.issuesSum - s.roll.absDays);
         totalAbs += s.roll.absDays;
         totalVio += vioCount;
+        const _drvOtHrs = _calcExecDriverOt(d.code);
         seenOtCodes.add(String(d.code));
-        totalOt += s.monthOt.monthOtHours;
-        if (s.monthOt.monthOtHours > 0) otCycleDriversCnt += 1;
+        totalOt += _drvOtHrs;
+        if (_drvOtHrs > 0) otCycleDriversCnt += 1;
 
         if (drvHasData) {
           scoredDriversCount += 1;
@@ -17736,50 +17792,19 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
           else gradeCounts.E += 1;
         }
 
-        rows.push({ code: d.code, name: d.name, totalScore: execScore, absDays: s.roll.absDays, vioCount, otHours: s.monthOt.monthOtHours, hasData: drvHasData, eligibleTop: isEligibleForTopDriver(d, monthStr, s.roll.loggedDaysCount) });
-
-        if (s.monthOt.monthOtHours >= 45) {
-          const isRed = s.monthOt.monthOtHours >= s.otAlarm.maxH;
-          otAlertList.push({ code: d.code, name: d.name, isRed, otHours: s.monthOt.monthOtHours, detail: `${s.monthOt.monthOtHours.toFixed(1)} / ${s.otAlarm.maxH} س (${isRed ? "تجاوز السقف" : "45س+"})` });
+        rows.push({ code: d.code, name: d.name, totalScore: execScore, absDays: s.roll.absDays, vioCount, otHours: _drvOtHrs, hasData: drvHasData, eligibleTop: isEligibleForTopDriver(d, monthStr, s.roll.loggedDaysCount) });
+        if (_drvOtHrs >= 45) {
+          const isRed = _drvOtHrs >= s.otAlarm.maxH;
+          otAlertList.push({ code: d.code, name: d.name, isRed, otHours: _drvOtHrs, detail: `${_drvOtHrs.toFixed(1)} / ${s.otAlarm.maxH} س (${isRed ? "تجاوز السقف" : "45س+"})` });
         }
         if (s.roll.absDays > 0 || vioCount > 0) {
           absVioList.push({ code: d.code, name: d.name, detail: `غياب: ${s.roll.absDays} • مخالفات: ${vioCount} • التقييم الفني: ${execScore}% / 70%` });
         }
       });
 
-      // Include OT hours for ANY active driver missed by month filter (e.g. newly hired before day 15) + archived drivers who worked during the 16->15 HR cycle
-      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod(`${monthStr}-15`) : null;
-      const maxOtCap = Number(state.maxMonthlyOvertime) || 60;
-      (Array.isArray(state.drivers) ? state.drivers : []).forEach(d => {
-        if (!d || !d.code || seenOtCodes.has(String(d.code))) return;
-        const extraOt = calculateMonthOvertime(d.code, monthStr, cutoff);
-        const h = Number(extraOt && extraOt.monthOtHours) || 0;
-        if (h > 0) {
-          seenOtCodes.add(String(d.code));
-          totalOt += h;
-          otCycleDriversCnt += 1;
-          if (h >= 45) {
-            const isRed = h >= maxOtCap;
-            otAlertList.push({ code: d.code, name: d.name, isRed, otHours: h, detail: `${h.toFixed(1)} / ${maxOtCap} س (${isRed ? "تجاوز السقف" : "45س+"})` });
-          }
-        }
-      });
-      (Array.isArray(state.archivedDrivers) ? state.archivedDrivers : []).forEach(d => {
-        if (!d || !d.code || seenOtCodes.has(String(d.code))) return;
-        const archOt = calculateMonthOvertime(d.code, monthStr, cutoff);
-        const h = Number(archOt && archOt.monthOtHours) || 0;
-        if (h > 0) {
-          seenOtCodes.add(String(d.code));
-          totalOt += h;
-          otCycleDriversCnt += 1;
-          archivedOtDriversCnt += 1;
-          archivedOtIncludedHrs += h;
-          if (h >= 45) {
-            const isRed = h >= maxOtCap;
-            otAlertList.push({ code: d.code, name: `${d.name} (مؤرشف)`, isRed, otHours: h, detail: `${h.toFixed(1)} / ${maxOtCap} س (${isRed ? "تجاوز السقف" : "45س+"})` });
-          }
-        }
-      });
+      // Strictly active drivers only (archived drivers excluded to match Operational Analytics 100%)
+      const hrCyclePeriod = _execOtRange || ((typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod(`${monthStr}-15`) : null);
+      totalOt = Math.round(totalOt * 100) / 100;
 
       const count = scoredDriversCount || 1;
       const avgScore = scoredDriversCount ? Math.round((totalScoreSum / count) * 10) / 10 : 0;
@@ -18036,8 +18061,9 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       if (!body) return;
       const m = monthStr || activeDay.slice(0, 7);
       const prevM = getPrevMonthStr(m);
-      const cur = computeFleetMonthStats(m);
-      const prev = computeFleetMonthStats(prevM);
+      const _execSelCycle = (document.getElementById("execCycleSelect") || {}).value || "full";
+      const cur = computeFleetMonthStats(m, _execSelCycle);
+      const prev = computeFleetMonthStats(prevM, _execSelCycle);
       const diffScore = Math.round((cur.avgScore - prev.avgScore) * 10) / 10;
       const diffAbs = cur.totalAbs - prev.totalAbs;
       const diffVio = cur.totalVio - prev.totalVio;
@@ -18157,7 +18183,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <div style="font-size:0.72rem; font-weight:700; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif;">Overtime Hours</div>
             </div>
             <div style="font-size:2.05rem; font-weight:900; color:#8e2f36; line-height:1.15;">${cur.totalOt} <span style="font-size:0.88rem; color:#6e4e47;">س</span></div>
-            <div style="font-size:0.8rem; color:#8e2f36;">تخطي/قرب السقف: <strong>${cur.otAlertList.length}</strong> • ${deltaBadge(diffOt, " س", true)}${cur.otCycleDriversCnt > 0 ? `<div style="font-size:0.72rem; color:#6e4e47; margin-top:2px;">فعلي الدورة: <strong>${cur.otCycleDriversCnt}</strong> سائق${cur.archivedOtDriversCnt > 0 ? ` (منهم <strong>${cur.archivedOtDriversCnt}</strong> مؤرشف — ${cur.archivedOtIncludedHrs} س)` : ""}</div>` : ""}</div>
+            <div style="font-size:0.8rem; color:#8e2f36;">تخطي/قرب السقف: <strong>${cur.otAlertList.length}</strong> • ${deltaBadge(diffOt, " س", true)}</div>
           </div>
         </div>
 
@@ -27038,7 +27064,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <div style="font-size:0.72rem; font-weight:700; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif;">FTE Hiring Gap</div>
             </div>
             <div style="font-size:1.85rem; font-weight:900; color:#8e2f36; line-height:1.15;">${cur.hiringGap} <span style="font-size:0.88rem; color:#6e4e47;">سائق</span></div>
-            <div style="font-size:0.76rem; color:#8e2f36; line-height:1.4;">إضافي: <strong>${cur.otGap}</strong> • غياب: <strong>${cur.lostGap}</strong> • سنوي: <strong>${cur.leaveGap}</strong><div dir="ltr" style="font-size:0.59rem; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif; margin-top:4px; line-height:1.35; text-align:center; overflow-wrap:break-word;">(ΔOT÷208)+(Lost÷26)+(${cur.totalAnnualRemaining}÷312)</div></div>
+            <div style="font-size:0.76rem; color:#8e2f36; line-height:1.4;">إضافي: <strong>${cur.otGap}</strong> • غياب: <strong>${cur.lostGap}</strong> • سنوي: <strong>${cur.leaveGap}</strong></div>
           </div>
 
           <div style="background:#fbf3f1; border-radius:11px; padding:13px; border:1px solid #e2cac5; border-top:4px solid #2c6e91; display:flex; flex-direction:column; justify-content:space-between; gap:5px;">
@@ -34186,10 +34212,10 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       const addLicStatus = cols.includes("licenseExpiry");
       const addHcStatus = cols.includes("healthCertExpiry");
 
-      const headers = ["م", "الكود", "الاسم"];
+      const headers = ["No.", "Code", "Driver Name"];
       cols.forEach(k => headers.push(__DIR_COL_LABELS[k] || k));
-      if (addLicStatus) headers.push("حالة الرخصة");
-      if (addHcStatus) headers.push("حالة الشهادة الصحية");
+      if (addLicStatus) headers.push("License Status");
+      if (addHcStatus) headers.push("Health Cert Status");
 
       const rows = drivers.map((d, idx) => {
         const r = [idx + 1, String(d.code || ""), String(d.name || "")];
@@ -34229,7 +34255,27 @@ border: 1.5px solid var(--elabd-gold-border) !important;
       ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: data.headers.length - 1 } }];
       const wb = XLSX.utils.book_new();
       wb.Workbook = { Views: [{ RTL: true }] };
-      XLSX.utils.book_append_sheet(wb, ws, "كشف البيانات");
+      try {
+        const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
+        const widths = [];
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+          let maxW = 10;
+          for (let R = range.s.r; R <= range.e.r; ++R) {
+            const addr = XLSX.utils.encode_cell({ r: R, c: C });
+            const cell = ws[addr];
+            if (!cell) continue;
+            if (typeof cell.v === "string") {
+              cell.v = cell.v.replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]);
+            }
+            cell.s = Object.assign({}, cell.s, { alignment: { horizontal: "center", vertical: "center", wrapText: true } });
+            const len = String(cell.v ?? "").length;
+            if (R > 0 && len + 4 > maxW) maxW = Math.min(40, len + 4);
+          }
+          widths.push({ wch: maxW });
+        }
+        ws["!cols"] = widths;
+      } catch (_) {}
+      XLSX.utils.book_append_sheet(wb, ws, "Drivers Data");
       if (typeof applyA4PageSetupToWorkbook === "function") {
         try { applyA4PageSetupToWorkbook(wb); } catch (e) {}
       }
@@ -35855,4 +35901,201 @@ border: 1.5px solid var(--elabd-gold-border) !important;
   })();
 </script>
 
+
+<script id="trueResetToHomeV3">
+  (function() {
+    function _toLatinDigits(s) {
+      return String(s == null ? "" : s).replace(/[٠-٩]/g, function(d) {
+        return "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)];
+      });
+    }
+    window.__elabdToLatinDigits = _toLatinDigits;
+
+    window.__elabdResetToHome = function() {
+      // 1) Close ALL open modals/overlays (never touch #appLockOverlay!)
+      try {
+        document.querySelectorAll('.modal-bg, .modal-overlay, [id$="Modal"]').forEach(function(el) {
+          if (!el || el.id === 'appLockOverlay') return;
+          if (!el.classList.contains('hidden')) el.classList.add('hidden');
+        });
+      } catch (_) {}
+
+      // 2) Exit open driver card back to directory
+      try {
+        if (typeof activeCode !== 'undefined' && activeCode && typeof backToList === 'function') {
+          backToList();
+        }
+      } catch (_) {}
+
+      // 3) Collapse Alerts & Filters bar
+      try {
+        var ac = document.getElementById('elabdAlertsToggleCard');
+        var ab = document.getElementById('elabdAlertsToggleBtn');
+        if (ac) ac.classList.add('collapsed');
+        if (ab) ab.textContent = 'عرض التنبيهات ▼';
+      } catch (_) {}
+
+      // 4) Collapse Daily Readiness ('تمام اليوم') bar
+      try {
+        var rb = document.getElementById('dailyReadinessBar');
+        var rBtn = document.getElementById('readinessToggleBtn');
+        if (rb) rb.classList.add('is-collapsed');
+        if (rBtn) rBtn.textContent = '▼ التفاصيل';
+        try { localStorage.setItem('elabd_readiness_collapsed', '1'); } catch (_) {}
+      } catch (_) {}
+
+      // 5) Collapse Drivers Directory folder
+      try {
+        if (typeof toggleDriversDirectoryFolder === 'function') {
+          toggleDriversDirectoryFolder(false);
+        } else {
+          var df = document.getElementById('driversDirectoryFolder');
+          var db = document.getElementById('driversFolderToggleBtn');
+          if (df) df.classList.add('is-collapsed');
+          if (db) db.textContent = '▼ فتح الدليل';
+        }
+      } catch (_) {}
+
+      // 6) Scroll cleanly to top & sync bottom nav
+      try {
+        if (typeof elabdSyncBottomNav === 'function') elabdSyncBottomNav('save');
+      } catch (_) {}
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { window.scrollTo(0, 0); }
+    };
+
+    // Wire Home button clicks on Desktop (#mainTabBtn_save) and Mobile (elabdBottomNavGo('save'))
+    function _bindHomeBtn() {
+      var origNavGo = window.elabdBottomNavGo;
+      if (typeof origNavGo === 'function' && !origNavGo.__v3HomeWrapped) {
+        var w = function(key) {
+          if (key === 'save') {
+            if (typeof window.switchMainToolbarTab === 'function') window.switchMainToolbarTab('save');
+            window.__elabdResetToHome();
+            return;
+          }
+          return origNavGo.apply(this, arguments);
+        };
+        w.__v3HomeWrapped = true;
+        window.elabdBottomNavGo = w;
+      }
+
+      var homeBtn = document.getElementById('mainTabBtn_save');
+      if (homeBtn && !homeBtn.__v3HomeBound) {
+        homeBtn.__v3HomeBound = true;
+        homeBtn.addEventListener('click', function() {
+          setTimeout(window.__elabdResetToHome, 10);
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', _bindHomeBtn);
+    } else {
+      _bindHomeBtn();
+    }
+    setTimeout(_bindHomeBtn, 500);
+  })();
+</script>
+
+<script id="globalExcelStyleV4">
+  (function() {
+    function toLatinDigits(val) {
+      return String(val).replace(/[٠-٩]/g, function(d) {
+        return "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)];
+      });
+    }
+    var THIN_BORDER = {
+      top: { style: "thin", color: { rgb: "D1D5DB" } },
+      bottom: { style: "thin", color: { rgb: "D1D5DB" } },
+      left: { style: "thin", color: { rgb: "D1D5DB" } },
+      right: { style: "thin", color: { rgb: "D1D5DB" } }
+    };
+    function styleWorkbook(wb) {
+      if (!wb || !Array.isArray(wb.SheetNames) || !wb.Sheets || !window.XLSX || !XLSX.utils) return;
+      wb.SheetNames.forEach(function(name) {
+        var ws = wb.Sheets[name];
+        if (!ws || !ws["!ref"]) return;
+        var range;
+        try { range = XLSX.utils.decode_range(ws["!ref"]); } catch (_) { return; }
+        var colWidths = [];
+        var merges = Array.isArray(ws["!merges"]) ? ws["!merges"] : [];
+        // Detect likely header row (first non-empty row with >= 2 filled cells, skipping merged title row)
+        var headerRow = -1;
+        for (var r = range.s.r; r <= Math.min(range.e.r, 6); r++) {
+          var isMergedTitle = merges.some(function(mg) { return mg.s.r === r && mg.e.c > mg.s.c; });
+          if (isMergedTitle) continue;
+          var nonEmpty = 0;
+          for (var c = range.s.c; c <= range.e.c; c++) {
+            var a = XLSX.utils.encode_cell({ r: r, c: c });
+            if (ws[a] && ws[a].v !== undefined && ws[a].v !== null && String(ws[a].v).trim() !== "") nonEmpty++;
+          }
+          if (nonEmpty >= 2) { headerRow = r; break; }
+        }
+        for (var C = range.s.c; C <= range.e.c; C++) {
+          var maxW = 10;
+          for (var R = range.s.r; R <= range.e.r; R++) {
+            var addr = XLSX.utils.encode_cell({ r: R, c: C });
+            var cell = ws[addr];
+            if (!cell) continue;
+            if (typeof cell.v === "string") {
+              cell.v = toLatinDigits(cell.v);
+            }
+            var isTitleRow = merges.some(function(mg) { return mg.s.r === R && mg.e.r === R && mg.e.c > mg.s.c; });
+            var isHdr = (R === headerRow);
+            var existingStyle = (cell.s && typeof cell.s === "object") ? cell.s : {};
+            if (isTitleRow) {
+              cell.s = Object.assign({}, existingStyle, {
+                font: { name: "Cairo", sz: 13, bold: true, color: { rgb: "8E2F36" } },
+                fill: { patternType: "solid", fgColor: { rgb: "FDF9F8" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true }
+              });
+            } else if (isHdr) {
+              cell.s = Object.assign({}, existingStyle, {
+                font: { name: "Cairo", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+                fill: { patternType: "solid", fgColor: { rgb: "8E2F36" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: THIN_BORDER
+              });
+            } else {
+              cell.s = Object.assign({}, existingStyle, {
+                font: Object.assign({ name: "Cairo", sz: 10, color: { rgb: "1F2937" } }, existingStyle.font || {}),
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: THIN_BORDER
+              });
+            }
+            var strLen = String(cell.v == null ? "" : cell.v).length;
+            if (!isTitleRow && strLen + 4 > maxW) maxW = Math.min(42, strLen + 4);
+          }
+          colWidths.push({ wch: maxW });
+        }
+        if (!Array.isArray(ws["!cols"]) || ws["!cols"].length < colWidths.length) {
+          ws["!cols"] = colWidths;
+        }
+      });
+    }
+    window.__elabdStyleWorkbook = styleWorkbook;
+    function hookXlsx() {
+      if (!window.XLSX || window.XLSX.__elabdStyleHooked) return;
+      window.XLSX.__elabdStyleHooked = true;
+      var origWrite = window.XLSX.write;
+      var origWriteFile = window.XLSX.writeFile;
+      if (typeof origWrite === "function") {
+        window.XLSX.write = function(wb, opts) {
+          try { if (!opts || !opts.bookType || opts.bookType === "xlsx") styleWorkbook(wb); } catch (_) {}
+          return origWrite.apply(this, arguments);
+        };
+      }
+      if (typeof origWriteFile === "function") {
+        window.XLSX.writeFile = function(wb, filename, opts) {
+          try { styleWorkbook(wb); } catch (_) {}
+          return origWriteFile.apply(this, arguments);
+        };
+      }
+    }
+    hookXlsx();
+    document.addEventListener("DOMContentLoaded", hookXlsx);
+    setTimeout(hookXlsx, 400);
+    setTimeout(hookXlsx, 1200);
+  })();
+</script>
 </body></html>
