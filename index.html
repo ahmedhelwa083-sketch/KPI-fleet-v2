@@ -13944,7 +13944,7 @@ function doPost(e) {
             : `<tr><td colspan="3" class="isp-empty">لا توجد إجازات مرضي مسجّلة حتى ${escHtml(formatDateDMY(refIso))}.</td></tr>`;
           _issPanel.innerHTML = `
             <div class="isp-topbar">
-              <div class="isp-title">🏥 كشف المرضي لشهر ${escHtml(mStr)} حتى ${escHtml(formatDateDMY(refIso))} — إجمالي ${totalSickDays} يوم (${sickRows.length} سائق)</div>
+              <div class="isp-title">🏥 كشف المرضي لشهر ${escHtml(mStr)} حتى ${escHtml(formatDateDMY((typeof getMonthLastUploadedDateIso === "function" && getMonthLastUploadedDateIso(mStr)) || refIso))} — إجمالي ${totalSickDays} يوم (${sickRows.length} سائق)</div>
               <button type="button" class="isp-close-btn" onclick="setFilter('all')">✕ عرض الكل</button>
             </div>
             <div class="isp-card isp-card-sick">
@@ -20837,10 +20837,29 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     }
 
     /* === لوحة الجاهزية اليومية + نسخ ملخص الواتساب === */
+    function getMonthLastUploadedDateIso(monthStr) {
+      const ms = String(monthStr || "").slice(0, 7);
+      if (!ms || !state || !state.logs) return "";
+      const prefix = ms + "-";
+      let maxDt = "";
+      Object.keys(state.logs).forEach(code => {
+        const dLogs = state.logs[code];
+        if (!dLogs) return;
+        Object.keys(dLogs).forEach(dt => {
+          if (dt && dt.startsWith(prefix) && dt.length >= 10) {
+            const iso = dt.slice(0, 10);
+            if (iso > maxDt) maxDt = iso;
+          }
+        });
+      });
+      return maxDt;
+    }
+
     function getDriverMonthSickDays(code, dayIso) {
       const refIso = String(dayIso || activeDay || getTodayIso()).trim();
       const monthStr = refIso.slice(0, 7);
-      const maxDay = parseInt(refIso.slice(8, 10), 10) || 31;
+      const lastIso = getMonthLastUploadedDateIso(monthStr);
+      const maxDay = lastIso ? (parseInt(lastIso.slice(8, 10), 10) || 31) : 31;
       const dLogs = (state.logs && state.logs[String(code)]) || {};
       let cnt = 0;
       for (const dt of Object.keys(dLogs)) {
