@@ -5550,6 +5550,180 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     unicode-bidi: plaintext !important;
   }
 </style>
+
+<style id="monthlyMovementStyles">
+  #monthlyMovementModal .mm-shell {
+    max-width: 980px;
+    width: min(980px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 18px 20px;
+    border-radius: 16px;
+  }
+  #monthlyMovementModal .mm-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+  }
+  #monthlyMovementModal .mm-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  #monthlyMovementModal .mm-month-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #monthlyMovementModal .mm-month-nav input[type="month"] {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #0f172a;
+    background: #fff;
+  }
+  #monthlyMovementModal .mm-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  #monthlyMovementModal .mm-kpi-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  #monthlyMovementModal .mm-kpi-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+  #monthlyMovementModal .mm-kpi-val {
+    font-size: 1.55rem;
+    font-weight: 900;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  #monthlyMovementModal .mm-kpi-val.is-hire { color: #059669; }
+  #monthlyMovementModal .mm-kpi-val.is-term { color: #dc2626; }
+  #monthlyMovementModal .mm-kpi-val.is-net-pos { color: #059669; }
+  #monthlyMovementModal .mm-kpi-val.is-net-neg { color: #dc2626; }
+  #monthlyMovementModal .mm-kpi-val.is-net-zero { color: #334155; }
+  #monthlyMovementModal .mm-section {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  #monthlyMovementModal .mm-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.95rem;
+    font-weight: 900;
+    color: #0f172a;
+    margin: 0 0 10px 0;
+  }
+  #monthlyMovementModal .mm-badge {
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  #monthlyMovementModal .mm-badge-hire { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  #monthlyMovementModal .mm-badge-term { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  #monthlyMovementModal .mm-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  #monthlyMovementModal table.mm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    min-width: 520px;
+  }
+  #monthlyMovementModal table.mm-table th {
+    background: #8e2f36;
+    color: #fff;
+    font-weight: 800;
+    padding: 8px 10px;
+    text-align: center;
+    border-bottom: 1px solid #74242a;
+    white-space: nowrap;
+  }
+  #monthlyMovementModal table.mm-table td {
+    padding: 8px 10px;
+    text-align: center;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
+    vertical-align: middle;
+  }
+  #monthlyMovementModal table.mm-table tbody tr:last-child td { border-bottom: none; }
+  #monthlyMovementModal table.mm-table tbody tr:nth-child(even) td { background: #f8fafc; }
+  #monthlyMovementModal .mm-empty {
+    text-align: center;
+    padding: 18px 12px;
+    color: #64748b;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+  #monthlyMovementModal .mm-status-pill {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  #monthlyMovementModal .mm-status-active { background: #dcfce7; color: #166534; }
+  #monthlyMovementModal .mm-status-archived { background: #fee2e2; color: #991b1b; }
+  #monthlyMovementModal .mm-date-rtl {
+    direction: rtl;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    #monthlyMovementModal .mm-shell { padding: 14px 12px; }
+    #monthlyMovementModal .mm-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #monthlyMovementModal .mm-kpi-card { padding: 9px 6px; }
+    #monthlyMovementModal .mm-kpi-val { font-size: 1.25rem; }
+    #monthlyMovementModal .mm-kpi-label { font-size: 0.72rem; }
+    #monthlyMovementModal .mm-actions { width: 100%; display: flex; gap: 6px; }
+    #monthlyMovementModal .mm-actions .btn { flex: 1; padding: 7px 6px !important; font-size: 0.78rem !important; }
+  }
+  @media (min-width: 1100px) {
+    #adminToolsHubModal .admin-hub-col-list { gap: 8px !important; }
+    #adminToolsHubModal .admin-hub-card { padding: 10px 12px !important; }
+  }
+  @media (max-width: 768px) {
+    #adminToolsHubModal .admin-hub-grid { grid-auto-rows: auto !important; align-items: start !important; }
+    #adminToolsHubModal .admin-hub-col,
+    #adminToolsHubModal .admin-hub-col-list { height: auto !important; min-height: 0 !important; }
+  }
+</style>
+
 </head>
 <body>
 
@@ -10522,6 +10696,10 @@ border-radius:11px; box-shadow:0 3px 10px rgba(146,52,56,0.22);">
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openProbationEvalModal)">
           <div class="admin-hub-card-title" style="white-space:nowrap;">📋 تقييم 3 شهور (<span id="probationAlertCountHub">0</span>)</div>
           <div class="admin-hub-card-desc">تنبيه قبل إتمام 3 شهور بأسبوعين (14 يوم) لقرار الاستمرار أو عدمه.</div>
+        </button>
+          <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openMonthlyMovementModal)">
+          <div class="admin-hub-card-title" style="white-space:nowrap;">📊 حركة الشهر (<span id="monthlyMovementCountHub">0</span>)</div>
+          <div class="admin-hub-card-desc">حصر التعيينات الجديدة ومنتهي الخدمة خلال الشهر مع التصدير والطباعة.</div>
         </button>
           <button type="button" class="admin-hub-card" onclick="openFromAdminHub(openTerminateDriverModal)">
           <div class="admin-hub-card-title">أرشفة منتهي خدمة</div>
@@ -36098,4 +36276,363 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     setTimeout(hookXlsx, 1200);
   })();
 </script>
+
+  <!-- نافذة حركة الشهر: تعيينات جديدة ومنتهي خدمة -->
+  <div id="monthlyMovementModal" class="modal-bg hidden" style="z-index:1280;" onclick="if(event.target===this) closeMonthlyMovementModal()">
+    <div class="modal-box mm-shell" id="monthlyMovementPrintBox">
+      <div class="mm-topbar">
+        <div>
+          <h3 style="margin:0; font-size:1.1rem; font-weight:900; color:#8e2f36;">📊 حركة الشهر (تعيين جديد / منتهي خدمة)</h3>
+          <div style="font-size:0.78rem; color:#64748b; margin-top:2px;">شركة العبد للأغذية — متابعة التعيينات ونهاية الخدمة شهرياً</div>
+        </div>
+        <div class="mm-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft" style="padding:7px 12px; font-size:0.82rem; font-weight:800; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;" onclick="exportMonthlyMovementExcel()">📥 تصدير Excel</button>
+          <button type="button" class="btn btn-soft" style="padding:7px 12px; font-size:0.82rem; font-weight:800;" onclick="printMonthlyMovement()">🖨️ طباعة / PDF</button>
+          <button type="button" class="btn btn-primary" style="padding:7px 14px; font-size:0.82rem;" onclick="closeMonthlyMovementModal()">↩ رجوع</button>
+        </div>
+      </div>
+
+      <div class="mm-controls">
+        <div class="mm-month-nav">
+          <input type="month" id="monthlyMovementMonthInput" onchange="renderMonthlyMovementModal()" aria-label="اختر الشهر">
+        </div>
+        <div id="monthlyMovementPeriodLabel" style="font-size:0.88rem; font-weight:800; color:#0f172a;"></div>
+      </div>
+
+      <div class="mm-kpi-grid">
+        <div class="mm-kpi-card">
+          <div class="mm-kpi-label">تعيينات الشهر</div>
+          <div class="mm-kpi-val is-hire" id="mmHiredCount">0</div>
+        </div>
+        <div class="mm-kpi-card">
+          <div class="mm-kpi-label">منتهي خدمة الشهر</div>
+          <div class="mm-kpi-val is-term" id="mmTermCount">0</div>
+        </div>
+        <div class="mm-kpi-card">
+          <div class="mm-kpi-label">صافي الحركة</div>
+          <div class="mm-kpi-val is-net-zero" id="mmNetCount" dir="ltr">0</div>
+        </div>
+      </div>
+
+      <div class="mm-section">
+        <div class="mm-section-title">
+          <span>🟢 التعيينات الجديدة في الشهر</span>
+          <span class="mm-badge mm-badge-hire" id="mmHiredBadge">0 سائق</span>
+        </div>
+        <div id="mmHiredTableWrap"></div>
+      </div>
+
+      <div class="mm-section">
+        <div class="mm-section-title">
+          <span>🔴 منتهي الخدمة في الشهر</span>
+          <span class="mm-badge mm-badge-term" id="mmTermBadge">0 سائق</span>
+        </div>
+        <div id="mmTermTableWrap"></div>
+      </div>
+    </div>
+  </div>
+
+
+<script id="monthlyMovementV5">
+  (function() {
+    var AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+    function toLatin(s) {
+      return String(s == null ? "" : s).replace(/[٠-٩]/g, function(d) {
+        return "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)];
+      }).trim();
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Parse common date strings into { y, m, d, ym, dmy }
+    function parseDateParts(raw) {
+      if (!raw) return null;
+      var s = toLatin(raw);
+      if (!s) return null;
+      // Match YYYY-MM-DD or YYYY/MM/DD (with optional time suffix)
+      var m1 = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m1) {
+        var y = m1[1];
+        var mo = String(parseInt(m1[2], 10)).padStart(2, "0");
+        var dy = String(parseInt(m1[3], 10)).padStart(2, "0");
+        return { y: y, m: mo, d: dy, ym: y + "-" + mo, dmy: dy + "/" + mo + "/" + y, sortKey: y + "-" + mo + "-" + dy };
+      }
+      // Match DD/MM/YYYY or DD-MM-YYYY
+      var m2 = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (m2) {
+        var dy2 = String(parseInt(m2[1], 10)).padStart(2, "0");
+        var mo2 = String(parseInt(m2[2], 10)).padStart(2, "0");
+        var y2 = m2[3];
+        return { y: y2, m: mo2, d: dy2, ym: y2 + "-" + mo2, dmy: dy2 + "/" + mo2 + "/" + y2, sortKey: y2 + "-" + mo2 + "-" + dy2 };
+      }
+      return null;
+    }
+
+    function getCurrentYm() {
+      if (typeof getTodayIso === "function") {
+        var t = toLatin(getTodayIso());
+        if (/^\d{4}-\d{2}/.test(t)) return t.slice(0, 7);
+      }
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    }
+
+    function formatYmArabic(ym) {
+      var parts = String(ym || "").split("-");
+      if (parts.length !== 2) return ym || "";
+      var mIdx = parseInt(parts[1], 10) - 1;
+      var mName = (mIdx >= 0 && mIdx < 12) ? AR_MONTHS[mIdx] : parts[1];
+      return mName + " " + parts[0];
+    }
+
+    function getMonthlyMovementData(ym) {
+      var st = (typeof state !== "undefined" && state) ? state : {};
+      var activeDrivers = Array.isArray(st.drivers) ? st.drivers : [];
+      var archivedDrivers = Array.isArray(st.archivedDrivers) ? st.archivedDrivers : [];
+
+      var hired = [];
+      var seenHireCodes = new Set();
+      function checkHire(drv, isArchived) {
+        if (!drv) return;
+        var dp = parseDateParts(drv.hireDate || drv.joinDate || drv.startDate);
+        if (!dp || dp.ym !== ym) return;
+        var code = toLatin(drv.code || "");
+        if (code && seenHireCodes.has(code)) return;
+        if (code) seenHireCodes.add(code);
+        hired.push({
+          code: code,
+          name: String(drv.name || "").trim(),
+          dateDmy: dp.dmy,
+          sortKey: dp.sortKey,
+          phone: toLatin(drv.phone || drv.mobile || drv.tel || "") || "-",
+          status: isArchived ? "Archived" : "Active",
+          statusAr: isArchived ? "مؤرشف" : "نشط"
+        });
+      }
+      activeDrivers.forEach(function(d) { checkHire(d, false); });
+      archivedDrivers.forEach(function(d) { checkHire(d, true); });
+      hired.sort(function(a, b) {
+        if (a.sortKey !== b.sortKey) return a.sortKey.localeCompare(b.sortKey);
+        return a.code.localeCompare(b.code, undefined, { numeric: true });
+      });
+
+      var terminated = [];
+      archivedDrivers.forEach(function(drv) {
+        if (!drv) return;
+        var rawEnd = drv.archivedAt || drv.terminationDate || drv.endDate || drv.lastWorkDate || drv.exitDate;
+        var dp = parseDateParts(rawEnd);
+        if (!dp || dp.ym !== ym) return;
+        terminated.push({
+          code: toLatin(drv.code || ""),
+          name: String(drv.name || "").trim(),
+          dateDmy: dp.dmy,
+          sortKey: dp.sortKey,
+          reason: String(drv.reason || drv.terminationReason || "نهاية خدمة").trim()
+        });
+      });
+      terminated.sort(function(a, b) {
+        if (a.sortKey !== b.sortKey) return a.sortKey.localeCompare(b.sortKey);
+        return a.code.localeCompare(b.code, undefined, { numeric: true });
+      });
+
+      return {
+        ym: ym,
+        hired: hired,
+        terminated: terminated,
+        net: hired.length - terminated.length
+      };
+    }
+
+    function updateHubBadge() {
+      var badge = document.getElementById("monthlyMovementCountHub");
+      if (!badge) return;
+      var data = getMonthlyMovementData(getCurrentYm());
+      badge.textContent = toLatin(data.hired.length + data.terminated.length);
+    }
+
+    window.__updateMonthlyMovementHubBadge = updateHubBadge;
+
+    window.openMonthlyMovementModal = function() {
+      var inp = document.getElementById("monthlyMovementMonthInput");
+      if (inp && !inp.value) inp.value = getCurrentYm();
+      renderMonthlyMovementModal();
+      var m = document.getElementById("monthlyMovementModal");
+      if (m) m.classList.remove("hidden");
+    };
+
+    window.closeMonthlyMovementModal = function() {
+      var m = document.getElementById("monthlyMovementModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    window.stepMonthlyMovementMonth = function(delta) {
+      var inp = document.getElementById("monthlyMovementMonthInput");
+      if (!inp) return;
+      var val = inp.value || getCurrentYm();
+      var p = val.split("-");
+      var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1 + (delta || 0), 1);
+      inp.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      renderMonthlyMovementModal();
+    };
+
+    window.renderMonthlyMovementModal = function() {
+      var inp = document.getElementById("monthlyMovementMonthInput");
+      var ym = (inp && inp.value) ? toLatin(inp.value) : getCurrentYm();
+      if (inp && !inp.value) inp.value = ym;
+
+      var data = getMonthlyMovementData(ym);
+      var lbl = document.getElementById("monthlyMovementPeriodLabel");
+      if (lbl) lbl.textContent = "شهر " + formatYmArabic(ym) + " — إجمالي الحركات: " + (data.hired.length + data.terminated.length);
+
+      var hc = document.getElementById("mmHiredCount");
+      var tc = document.getElementById("mmTermCount");
+      var nc = document.getElementById("mmNetCount");
+      if (hc) hc.textContent = String(data.hired.length);
+      if (tc) tc.textContent = String(data.terminated.length);
+      if (nc) {
+        nc.textContent = data.net > 0 ? ("+" + data.net) : String(data.net);
+        nc.className = "mm-kpi-val " + (data.net > 0 ? "is-net-pos" : (data.net < 0 ? "is-net-neg" : "is-net-zero"));
+      }
+
+      var hb = document.getElementById("mmHiredBadge");
+      var tb = document.getElementById("mmTermBadge");
+      if (hb) hb.textContent = data.hired.length + " سائق";
+      if (tb) tb.textContent = data.terminated.length + " سائق";
+
+      var hWrap = document.getElementById("mmHiredTableWrap");
+      if (hWrap) {
+        if (!data.hired.length) {
+          hWrap.innerHTML = '<div class="mm-empty">لا توجد تعيينات جديدة مسجلة خلال هذا الشهر</div>';
+        } else {
+          var hRows = data.hired.map(function(r, idx) {
+            var cls = r.status === "Archived" ? "mm-status-archived" : "mm-status-active";
+            return '<tr>' +
+              '<td>' + (idx + 1) + '</td>' +
+              '<td>' + esc(r.code) + '</td>' +
+              '<td>' + esc(r.name) + '</td>' +
+              '<td><span class="mm-date-rtl">‏' + esc(r.dateDmy) + '</span></td>' +
+              '<td dir="ltr">' + esc(r.phone) + '</td>' +
+              '<td><span class="mm-status-pill ' + cls + '">' + esc(r.statusAr) + '</span></td>' +
+            '</tr>';
+          }).join("");
+          hWrap.innerHTML = '<div class="mm-table-wrap"><table class="mm-table"><thead><tr>' +
+            '<th>#</th><th>الكود</th><th>اسم السائق</th><th>تاريخ التعيين</th><th>التليفون</th><th>الحالة</th>' +
+            '</tr></thead><tbody>' + hRows + '</tbody></table></div>';
+        }
+      }
+
+      var tWrap = document.getElementById("mmTermTableWrap");
+      if (tWrap) {
+        if (!data.terminated.length) {
+          tWrap.innerHTML = '<div class="mm-empty">لا يوجد سائقون منتهية خدمتهم خلال هذا الشهر</div>';
+        } else {
+          var tRows = data.terminated.map(function(r, idx) {
+            return '<tr>' +
+              '<td>' + (idx + 1) + '</td>' +
+              '<td>' + esc(r.code) + '</td>' +
+              '<td>' + esc(r.name) + '</td>' +
+              '<td><span class="mm-date-rtl">‏' + esc(r.dateDmy) + '</span></td>' +
+              '<td>' + esc(r.reason) + '</td>' +
+            '</tr>';
+          }).join("");
+          tWrap.innerHTML = '<div class="mm-table-wrap"><table class="mm-table"><thead><tr>' +
+            '<th>#</th><th>الكود</th><th>اسم السائق</th><th>تاريخ نهاية الخدمة</th><th>السبب</th>' +
+            '</tr></thead><tbody>' + tRows + '</tbody></table></div>';
+        }
+      }
+
+      updateHubBadge();
+    };
+
+    window.exportMonthlyMovementExcel = function() {
+      if (typeof XLSX === "undefined" || !XLSX.utils) {
+        if (typeof toast === "function") toast("مكتبة Excel غير متاحة حالياً");
+        return;
+      }
+      var inp = document.getElementById("monthlyMovementMonthInput");
+      var ym = (inp && inp.value) ? toLatin(inp.value) : getCurrentYm();
+      var data = getMonthlyMovementData(ym);
+
+      var wb = XLSX.utils.book_new();
+
+      // Sheet 1: Summary (English headers & digits only)
+      var summaryRows = [
+        ["Monthly Driver Movement Report - " + ym],
+        ["Metric", "Count"],
+        ["New Hires", data.hired.length],
+        ["Terminations", data.terminated.length],
+        ["Net Movement", data.net]
+      ];
+      var wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+      wsSummary["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Summary");
+
+      // Sheet 2: New Hires (English headers & digits, Arabic driver name only)
+      var hireRows = [
+        ["No.", "Code", "Driver Name", "Hire Date", "Phone", "Status"]
+      ];
+      data.hired.forEach(function(r, idx) {
+        hireRows.push([idx + 1, r.code, r.name, r.dateDmy, r.phone, r.status]);
+      });
+      if (!data.hired.length) hireRows.push(["-", "-", "No New Hires", "-", "-", "-"]);
+      var wsHires = XLSX.utils.aoa_to_sheet(hireRows);
+      XLSX.utils.book_append_sheet(wb, wsHires, "New Hires");
+
+      // Sheet 3: Terminations (English headers & digits, Arabic driver name only)
+      var termRows = [
+        ["No.", "Code", "Driver Name", "End Date", "Reason"]
+      ];
+      data.terminated.forEach(function(r, idx) {
+        termRows.push([idx + 1, r.code, r.name, r.dateDmy, "End of Service"]);
+      });
+      if (!data.terminated.length) termRows.push(["-", "-", "No Terminations", "-", "-"]);
+      var wsTerms = XLSX.utils.aoa_to_sheet(termRows);
+      XLSX.utils.book_append_sheet(wb, wsTerms, "Terminations");
+
+      XLSX.writeFile(wb, "Monthly_Movement_" + ym + ".xlsx");
+      if (typeof toast === "function") toast("✓ تم تصدير حركة شهر " + ym);
+    };
+
+    window.printMonthlyMovement = function() {
+      var box = document.getElementById("monthlyMovementPrintBox");
+      if (!box) return;
+      if (typeof window._runCleanA4Print === "function") {
+        window._runCleanA4Print(box);
+      } else {
+        window.print();
+      }
+    };
+
+    // Refresh hub badge whenever Admin Hub opens
+    document.addEventListener("DOMContentLoaded", function() {
+      updateHubBadge();
+      if (typeof window.openAdminToolsHub === "function" && !window.openAdminToolsHub.__mmWrapped) {
+        var orig = window.openAdminToolsHub;
+        var wrapped = function() {
+          var res = orig.apply(this, arguments);
+          try { updateHubBadge(); } catch (_) {}
+          return res;
+        };
+        wrapped.__mmWrapped = true;
+        window.openAdminToolsHub = wrapped;
+      }
+    });
+
+    // Close on Escape
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape") {
+        var m = document.getElementById("monthlyMovementModal");
+        if (m && !m.classList.contains("hidden")) closeMonthlyMovementModal();
+      }
+    });
+  })();
+</script>
+
 </body></html>
