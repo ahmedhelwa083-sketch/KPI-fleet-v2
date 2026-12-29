@@ -5500,6 +5500,26 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     waitImgs.then(_fire);
   };
 </script>
+
+<style id="auditFinalHardeningCSS">
+  /* Hide empty driver photo placeholder so browser never renders a broken image icon */
+  img[src=""], img:not([src]) { display: none !important; }
+  /* Ensure LTR isolation on cloud storage & numeric delta pills */
+  #csmPctBadge { direction: ltr; unicode-bidi: isolate; }
+  @media (max-width: 768px) {
+    /* Comfortable mobile touch targets for date stepper buttons */
+    .date-stepper-col button,
+    [onclick*="stepGlobalDate"],
+    [onclick*="__stepReadinessDay"] {
+      min-width: 32px !important;
+      min-height: 24px !important;
+    }
+    [onclick*="openGlobalDatePicker"] {
+      min-width: 34px !important;
+      min-height: 34px !important;
+    }
+  }
+</style>
 </head>
 <body>
 
@@ -12223,7 +12243,19 @@ function doPost(e) {
       }
       // 2) Try latest active local rolling backup (elabd_pre_push_meta_backup)
       try {
-        const rawLocal = localStorage.getItem("elabd_pre_push_meta_backup");
+        let rawLocal = localStorage.getItem("elabd_pre_push_meta_backup");
+        try {
+          const rawActive = localStorage.getItem(STORE_KEY);
+          if (rawActive) {
+            const pActive = JSON.parse(rawActive);
+            const pPrev = rawLocal ? JSON.parse(rawLocal) : null;
+            const actEpoch = Number(pActive && pActive.savedAtEpoch) || 0;
+            const prevEpoch = Number(pPrev && pPrev.savedAtEpoch) || 0;
+            if (pActive && Array.isArray(pActive.drivers) && pActive.drivers.length > 0 && actEpoch >= prevEpoch) {
+              rawLocal = rawActive;
+            }
+          }
+        } catch (_) {}
         if (rawLocal) {
           const parsed = JSON.parse(rawLocal);
           if (parsed && Array.isArray(parsed.drivers) && parsed.drivers.length > 0) {
@@ -12238,6 +12270,12 @@ function doPost(e) {
             state.photos = parsed.photos && typeof parsed.photos === "object" ? parsed.photos : {};
             state.shiftPresets = Array.isArray(parsed.shiftPresets) && parsed.shiftPresets.length ? parsed.shiftPresets : EXACT_ORDERED_SHIFT_PRESETS.map(p => ({ ...p }));
             state.maxMonthlyOvertime = parsed.maxMonthlyOvertime || 60;
+            if (Array.isArray(parsed.investigationLogs)) state.investigationLogs = parsed.investigationLogs;
+            if (parsed.tripsTargets && typeof parsed.tripsTargets === "object") state.tripsTargets = parsed.tripsTargets;
+            if (parsed.monthFleetRates && typeof parsed.monthFleetRates === "object") state.monthFleetRates = parsed.monthFleetRates;
+            if (Array.isArray(parsed.travelManualTrips)) state.travelManualTrips = parsed.travelManualTrips;
+            if (parsed.travelRowOverrides && typeof parsed.travelRowOverrides === "object") state.travelRowOverrides = parsed.travelRowOverrides;
+            if (parsed.travelRowHidden && typeof parsed.travelRowHidden === "object") state.travelRowHidden = parsed.travelRowHidden;
             state.serviceRefDate = getTodayIso();
             state.savedAtEpoch = Date.now();
             saveStore();
@@ -12578,12 +12616,13 @@ function doPost(e) {
 
     function calculateMonthOvertime(code, monthStr, upToDay = null) {
       const dayMap = state.logs[code] || {};
-      const isFullMonthCutoff = !upToDay || upToDay.endsWith("-99");
-      const periodRef = (!isFullMonthCutoff && upToDay && String(upToDay).length === 10)
-        ? String(upToDay)
-        : `${monthStr}-15`;
+      const isFullMonthCutoff = !upToDay || String(upToDay).endsWith("-99");
+      const mStrClean = String(monthStr || "").slice(0, 7);
+      const periodRef = (/^\d{4}-\d{2}$/.test(mStrClean))
+        ? `${mStrClean}-15`
+        : ((!isFullMonthCutoff && upToDay && String(upToDay).length === 10) ? String(upToDay) : `${mStrClean}-15`);
       const period = getHrOvertimePeriod(periodRef);
-      const maxDay = (!isFullMonthCutoff && upToDay < period.endIso) ? upToDay : period.endIso;
+      const maxDay = (!isFullMonthCutoff && upToDay && String(upToDay) < period.endIso) ? String(upToDay) : period.endIso;
       let monthOtHours = 0;
       let monthWorkedHours = 0;
       let nightDays = 0;
@@ -13116,7 +13155,7 @@ function doPost(e) {
     function buildExcelDataset(onlyCode, targetMonth) {
       const monthStr = (targetMonth && /^\d{4}-\d{2}$/.test(targetMonth))
         ? targetMonth
-        : (activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+        : (activeDay || (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA"))).slice(0, 7);
       const list = onlyCode
         ? state.drivers.filter(d => String(d.code) === String(onlyCode))
         : state.drivers.filter(d => typeof isDriverActiveInMonth !== "function" || isDriverActiveInMonth(d, monthStr));
@@ -13246,7 +13285,7 @@ function doPost(e) {
     function getSelectedExcelCenterMonth() {
       const inp = document.getElementById("expMonthPicker");
       if (inp && /^\d{4}-\d{2}$/.test(inp.value)) return inp.value;
-      return (activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+      return (activeDay || (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA"))).slice(0, 7);
     }
 
     function refreshExcelExportCenter() {
@@ -13268,7 +13307,7 @@ function doPost(e) {
     function openExcelExportCenter() {
       const inp = document.getElementById("expMonthPicker");
       if (inp && !inp.value) {
-        inp.value = (activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+        inp.value = (activeDay || (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA"))).slice(0, 7);
       }
       refreshExcelExportCenter();
       document.getElementById("excelExportModal").classList.remove("hidden");
@@ -17709,7 +17748,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       });
 
       // Include OT hours for ANY active driver missed by month filter (e.g. newly hired before day 15) + archived drivers who worked during the 16->15 HR cycle
-      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod((cutoff && cutoff.length === 10 && !cutoff.endsWith("-99")) ? cutoff : `${monthStr}-15`) : null;
+      const hrCyclePeriod = (typeof getHrOvertimePeriod === "function") ? getHrOvertimePeriod(`${monthStr}-15`) : null;
       const maxOtCap = Number(state.maxMonthlyOvertime) || 60;
       (Array.isArray(state.drivers) ? state.drivers : []).forEach(d => {
         if (!d || !d.code || seenOtCodes.has(String(d.code))) return;
@@ -18118,7 +18157,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
               <div style="font-size:0.72rem; font-weight:700; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif;">Overtime Hours</div>
             </div>
             <div style="font-size:2.05rem; font-weight:900; color:#8e2f36; line-height:1.15;">${cur.totalOt} <span style="font-size:0.88rem; color:#6e4e47;">س</span></div>
-            <div style="font-size:0.8rem; color:#8e2f36;">تخطي/قرب السقف: <strong>${cur.otAlertList.length}</strong> • ${deltaBadge(diffOt, " س", false)}${cur.otCycleDriversCnt > 0 ? `<div style="font-size:0.72rem; color:#6e4e47; margin-top:2px;">فعلي الدورة: <strong>${cur.otCycleDriversCnt}</strong> سائق${cur.archivedOtDriversCnt > 0 ? ` (منهم <strong>${cur.archivedOtDriversCnt}</strong> مؤرشف — ${cur.archivedOtIncludedHrs} س)` : ""}</div>` : ""}</div>
+            <div style="font-size:0.8rem; color:#8e2f36;">تخطي/قرب السقف: <strong>${cur.otAlertList.length}</strong> • ${deltaBadge(diffOt, " س", true)}${cur.otCycleDriversCnt > 0 ? `<div style="font-size:0.72rem; color:#6e4e47; margin-top:2px;">فعلي الدورة: <strong>${cur.otCycleDriversCnt}</strong> سائق${cur.archivedOtDriversCnt > 0 ? ` (منهم <strong>${cur.archivedOtDriversCnt}</strong> مؤرشف — ${cur.archivedOtIncludedHrs} س)` : ""}</div>` : ""}</div>
           </div>
         </div>
 
@@ -18663,7 +18702,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
 
     /* حساب بطاقة الـ 6 شهور: الغياب يصفر التقييم الفني للشهر الذي وقع فيه الغياب فقط، ولا يصفر باقي الشهور */
     function isCompleteEvaluationMonth(mStr) {
-      const todayIso = (typeof getTodayIso === "function") ? getTodayIso() : new Date().toISOString().slice(0, 10);
+      const todayIso = (typeof getTodayIso === "function") ? getTodayIso() : (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA"));
       const curMonthIso = todayIso.slice(0, 7);
       const todayDayNum = Number(todayIso.slice(8, 10)) || 1;
       const [yy, mm] = String(mStr || "").split("-").map(Number);
@@ -19331,7 +19370,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const __tryFsAutoPull = () => {
           if (window.ElAbdFirestore && typeof window.ElAbdFirestore.pull === "function" && window.firebase && firebase.firestore) {
             window.ElAbdFirestore.pull(true).catch(() => {});
-          } else if (__fsTries < 75) {
+          } else if (__fsTries < 25) {
             __fsTries++;
             setTimeout(__tryFsAutoPull, 200);
           } else if (!__rtFallbackFired && state.cloudSyncUrl && !(typeof _hasLocalUnpushedEdits !== "undefined" && _hasLocalUnpushedEdits)) {
@@ -19366,6 +19405,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       } else {
         setTimeout(runPostUnlockInit, 0);
       }
+      setTimeout(() => { if (typeof updateCloudStorageMeter === "function") updateCloudStorageMeter(); }, 900);
     }
 
     function appendAppLockDigit(d) {
@@ -24527,7 +24567,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         const activeM = (document.getElementById("travelAllowMonth") || {}).value || "";
         if (activeM) mInp.value = activeM;
       }
-      if (mInp) mInp.value = (curTo || activeDay || new Date().toISOString().slice(0, 10)).slice(0, 7);
+      if (mInp) mInp.value = (curTo || activeDay || (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA"))).slice(0, 7);
       m.classList.remove("hidden");
     }
 
@@ -25785,8 +25825,8 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
             <div>
               <label class="field-lbl" style="font-size:0.72rem; color:#8e2f36; margin-bottom:2px;">الفترة</label>
               <select id="opsCycleSelect" class="select" style="width:100%; padding:4px 7px; font-size:0.82rem; font-weight:800; background:#fdf9f8; border-color:#dfcac5; color:#8e2f36;" onchange="onOpsCycleChange()">
-                <option value="cal">الشهر الميلادي (1←آخره)</option>
-                <option value="full">دورة الإضافي (16←15)</option>
+                <option value="cal">ميلادي (1←آخره)</option>
+                <option value="full">إضافي (16←15)</option>
                 <option value="p3">10 أيام (6←15)</option>
                 <option value="p1">10 أيام (16←25)</option>
                 <option value="p2">10 أيام (26←5)</option>
@@ -27359,7 +27399,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
         targetDateInput = inp;
         const raw = (inp.value && /^\d{4}-\d{2}-\d{2}$/.test(inp.value))
           ? inp.value
-          : ((typeof activeDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(activeDay)) ? activeDay : new Date().toISOString().slice(0, 10));
+          : ((typeof activeDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(activeDay)) ? activeDay : (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA")));
         const parts = raw.split("-").map(Number);
         curY = parts[0] || 2026;
         curM = parts[1] || 1;
@@ -27404,7 +27444,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       };
 
       window.setElabdDateToday = function () {
-        const iso = (typeof getTodayIso === "function") ? getTodayIso() : new Date().toISOString().slice(0, 10);
+        const iso = (typeof getTodayIso === "function") ? getTodayIso() : (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA"));
         const parts = iso.split("-").map(Number);
         curY = parts[0]; curM = parts[1]; curD = parts[2];
         renderEdpFields();
@@ -27832,7 +27872,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
     window.stepGlobalDate = function(deltaDays) {
       const txt = document.getElementById("globalDateTextInput");
       let baseIso = (typeof parseFlexibleDateInput === "function" && txt) ? parseFlexibleDateInput(txt.value) : null;
-      if (!baseIso) baseIso = (typeof activeDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(activeDay)) ? activeDay : (typeof getTodayIso === "function" ? getTodayIso() : new Date().toISOString().slice(0, 10));
+      if (!baseIso) baseIso = (typeof activeDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(activeDay)) ? activeDay : (typeof getTodayIso === "function" ? getTodayIso() : (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA")));
       const [y, m, d] = baseIso.split("-").map(Number);
       const dt = new Date(Date.UTC(y, m - 1, d + (Number(deltaDays) || 0)));
       const nextIso = dt.toISOString().slice(0, 10);
@@ -27962,7 +28002,7 @@ document.getElementById("dailyExtraNote").value = rec.extraNote || "";
       function stepNativeDate(inp, delta) {
         let base = String(inp.value || "").trim();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(base)) {
-          base = (typeof getTodayIso === "function") ? getTodayIso() : new Date().toISOString().slice(0, 10);
+          base = (typeof getTodayIso === "function") ? getTodayIso() : (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA"));
         }
         const [y, m, d] = base.split("-").map(Number);
         const nextIso = new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
@@ -28578,7 +28618,7 @@ if ('serviceWorker' in navigator) {
         try {
           const cur = (typeof activeDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(activeDay))
             ? activeDay
-            : (document.getElementById("readinessDateInput")?.value || new Date().toISOString().slice(0, 10));
+            : (document.getElementById("readinessDateInput")?.value || (typeof getTodayIso === "function" ? getTodayIso() : new Date().toLocaleDateString("en-CA")));
           const [y, m, d] = cur.split("-").map(Number);
           const dt = new Date(y, m - 1, d + Number(delta || 0));
           const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
@@ -33465,7 +33505,7 @@ border: 1.5px solid var(--elabd-gold-border) !important;
           <div style="background:#fbf3f1; border-radius:11px; padding:13px 14px; border:1px solid #e2cac5; border-top:4px solid #8e2f36; display:flex; flex-direction:column; justify-content:space-between; gap:5px;">
             <div>
               <div style="font-size:0.88rem; font-weight:900; color:#8e2f36;">فجوة التعيين (متوسط 3 شهور)</div>
-              <div style="font-size:0.71rem; font-weight:700; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif;">3-Month Rolling Hiring Gap</div>
+              <div style="font-size:0.71rem; font-weight:700; color:#6e4e47; font-family:system-ui,Segoe UI,sans-serif; direction:ltr; unicode-bidi:isolate;" dir="ltr">3-Month Rolling Hiring Gap</div>
             </div>
             <div style="font-size:1.85rem; font-weight:900; color:${adv.hiringGap3M > 0 ? '#8a5a18' : '#166534'}; line-height:1.15;">${adv.gapMonthsCount > 0 ? adv.hiringGap3M : '—'} <span style="font-size:0.86rem; color:#6e4e47;">سائق</span></div>
             <div style="font-size:0.76rem; color:#6e4e47; font-weight:700;">${escHtml(gapSub)}</div>
@@ -34381,14 +34421,14 @@ border: 1.5px solid var(--elabd-gold-border) !important;
 
         if (usedEl) usedEl.textContent = usedMB >= 1 ? `${usedMB.toFixed(2)} MB` : `${usedKB.toFixed(1)} KB`;
         if (remEl) remEl.textContent = `${remMB.toFixed(2)} MB`;
-        if (pctEl) pctEl.textContent = pct < 0.01 ? "< 0.01%" : `${pct.toFixed(2)}%`;
+        if (pctEl) { pctEl.setAttribute("dir", "ltr"); pctEl.textContent = pct < 0.01 ? "< 0.01%" : `${pct.toFixed(2)}%`; }
         if (barEl) barEl.style.width = `${Math.max(1.2, Math.min(100, pct))}%`;
         if (subEl) subEl.textContent = `التخزين المحلي على المتصفح: ${lsKB.toFixed(1)} KB (يشمل ${drvCount} سائق نشط)`;
       } catch (e) {}
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      setTimeout(updateCloudStorageMeter, 400);
+      setTimeout(updateCloudStorageMeter, 400); setTimeout(updateCloudStorageMeter, 2800);
     });
     document.addEventListener("click", (e) => {
       if (e.target && e.target.closest && e.target.closest('#mainTabBtn_adv, #mainTabBtn_save, #mainTabBtn_settings, [onclick*="adv"], [onclick*="save"], [onclick*="push"], [onclick*="pull"]')) {
