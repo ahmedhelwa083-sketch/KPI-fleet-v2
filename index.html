@@ -5722,6 +5722,36 @@ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
     #adminToolsHubModal .admin-hub-col,
     #adminToolsHubModal .admin-hub-col-list { height: auto !important; min-height: 0 !important; }
   }
+
+  .mm-print-tbl th {
+    background: #8e2f36 !important;
+    color: #ffffff !important;
+    font-weight: 800;
+    padding: 7px 8px;
+    text-align: center;
+    border: 1px solid #74242a;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .mm-print-tbl td {
+    padding: 7px 8px;
+    text-align: center;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+  }
+  .mm-print-tbl tbody tr:nth-child(even) td {
+    background: #f8fafc !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  @media print {
+    body.print-single > #singleReport .mm-print-sheet {
+      display: block !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .mm-print-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+  }
 </style>
 
 </head>
@@ -36601,10 +36631,99 @@ border: 1.5px solid var(--elabd-gold-border) !important;
     };
 
     window.printMonthlyMovement = function() {
-      var box = document.getElementById("monthlyMovementPrintBox");
-      if (!box) return;
-      if (typeof window._runCleanA4Print === "function") {
-        window._runCleanA4Print(box);
+      var sr = document.getElementById("singleReport");
+      if (!sr) {
+        sr = document.createElement("div");
+        sr.id = "singleReport";
+        document.body.appendChild(sr);
+      }
+      var inp = document.getElementById("monthlyMovementMonthInput");
+      var ym = (inp && inp.value) ? toLatin(inp.value) : getCurrentYm();
+      var data = getMonthlyMovementData(ym);
+      var todayDmy = "";
+      if (typeof getTodayIso === "function") {
+        var tdp = parseDateParts(getTodayIso());
+        todayDmy = tdp ? tdp.dmy : toLatin(getTodayIso());
+      } else {
+        var nd = new Date();
+        todayDmy = String(nd.getDate()).padStart(2, "0") + "/" + String(nd.getMonth() + 1).padStart(2, "0") + "/" + nd.getFullYear();
+      }
+
+      var netStr = data.net > 0 ? ("+" + data.net) : String(data.net);
+      var netColor = data.net > 0 ? "#059669" : (data.net < 0 ? "#dc2626" : "#334155");
+
+      var hRowsHtml = data.hired.length
+        ? data.hired.map(function(r, idx) {
+            return '<tr>' +
+              '<td>' + (idx + 1) + '</td>' +
+              '<td>' + esc(r.code) + '</td>' +
+              '<td>' + esc(r.name) + '</td>' +
+              '<td><span style="direction:rtl; unicode-bidi:isolate; white-space:nowrap;">\u200F' + esc(r.dateDmy) + '</span></td>' +
+              '<td dir="ltr">' + esc(r.phone) + '</td>' +
+              '<td>' + esc(r.statusAr) + '</td>' +
+            '</tr>';
+          }).join("")
+        : '<tr><td colspan="6" style="padding:14px; color:#64748b;">لا توجد تعيينات جديدة مسجلة خلال هذا الشهر</td></tr>';
+
+      var tRowsHtml = data.terminated.length
+        ? data.terminated.map(function(r, idx) {
+            return '<tr>' +
+              '<td>' + (idx + 1) + '</td>' +
+              '<td>' + esc(r.code) + '</td>' +
+              '<td>' + esc(r.name) + '</td>' +
+              '<td><span style="direction:rtl; unicode-bidi:isolate; white-space:nowrap;">\u200F' + esc(r.dateDmy) + '</span></td>' +
+              '<td>' + esc(r.reason) + '</td>' +
+            '</tr>';
+          }).join("")
+        : '<tr><td colspan="5" style="padding:14px; color:#64748b;">لا يوجد سائقون منتهية خدمتهم خلال هذا الشهر</td></tr>';
+
+      var reportHtml = '' +
+        '<div class="mm-print-sheet" dir="rtl" style="font-family:Calibri, \'Cairo\', sans-serif; color:#0f172a; padding:12px 14px; background:#fff;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #8e2f36; padding-bottom:10px; margin-bottom:14px;">' +
+            '<div>' +
+              '<div style="font-size:18px; font-weight:900; color:#8e2f36;">شركة العبد للأغذية — حركة السائقين الشهرية</div>' +
+              '<div style="font-size:13px; color:#475569; margin-top:2px;">تقرير التعيينات الجديدة ومنتهي الخدمة — شهر ' + esc(formatYmArabic(ym)) + '</div>' +
+            '</div>' +
+            '<div style="text-align:left; font-size:11px; color:#475569;">' +
+              '<div>تاريخ الطباعة: <span style="direction:rtl; unicode-bidi:isolate; font-weight:700;">\u200F' + esc(todayDmy) + '</span></div>' +
+              '<div style="margin-top:2px;">الشهر: <strong dir="ltr">' + esc(ym) + '</strong></div>' +
+            '</div>' +
+          '</div>' +
+          '<table style="width:100%; border-collapse:separate; border-spacing:8px 0; margin-bottom:16px;">' +
+            '<tr>' +
+              '<td style="width:33.3%; border:1.5px solid #a7f3d0; background:#ecfdf5; border-radius:8px; padding:10px; text-align:center;">' +
+                '<div style="font-size:11px; font-weight:700; color:#065f46;">تعيينات الشهر</div>' +
+                '<div style="font-size:22px; font-weight:900; color:#059669; margin-top:2px;">' + data.hired.length + '</div>' +
+              '</td>' +
+              '<td style="width:33.3%; border:1.5px solid #fecaca; background:#fef2f2; border-radius:8px; padding:10px; text-align:center;">' +
+                '<div style="font-size:11px; font-weight:700; color:#991b1b;">منتهي خدمة الشهر</div>' +
+                '<div style="font-size:22px; font-weight:900; color:#dc2626; margin-top:2px;">' + data.terminated.length + '</div>' +
+              '</td>' +
+              '<td style="width:33.3%; border:1.5px solid #cbd5e1; background:#f8fafc; border-radius:8px; padding:10px; text-align:center;">' +
+                '<div style="font-size:11px; font-weight:700; color:#334155;">صافي الحركة</div>' +
+                '<div dir="ltr" style="font-size:22px; font-weight:900; color:' + netColor + '; margin-top:2px;">' + esc(netStr) + '</div>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+          '<div style="font-size:14px; font-weight:900; color:#047857; margin:12px 0 6px;">التعيينات الجديدة في الشهر (' + data.hired.length + ')</div>' +
+          '<table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-bottom:16px;" class="mm-print-tbl">' +
+            '<thead><tr><th>#</th><th>الكود</th><th>اسم السائق</th><th>تاريخ التعيين</th><th>التليفون</th><th>الحالة</th></tr></thead>' +
+            '<tbody>' + hRowsHtml + '</tbody>' +
+          '</table>' +
+          '<div style="font-size:14px; font-weight:900; color:#b91c1c; margin:12px 0 6px;">منتهي الخدمة في الشهر (' + data.terminated.length + ')</div>' +
+          '<table style="width:100%; border-collapse:collapse; font-size:11.5px;" class="mm-print-tbl">' +
+            '<thead><tr><th>#</th><th>الكود</th><th>اسم السائق</th><th>تاريخ نهاية الخدمة</th><th>السبب</th></tr></thead>' +
+            '<tbody>' + tRowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>';
+
+      if (sr && typeof window._runCleanA4Print === "function") {
+        sr.innerHTML = reportHtml;
+        window._runCleanA4Print(sr, {
+          onePage: false,
+          clearAfter: true,
+          title: "Monthly_Movement_" + ym
+        });
       } else {
         window.print();
       }
